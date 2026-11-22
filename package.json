@@ -1,0 +1,18 @@
+{
+  "name": "insta-news-agent",
+  "version": "1.0.0",
+  "description": "Autonomous daily AI news image and reel poster for Instagram via GitHub Actions",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "build": "tsc"
+  },
+  "dependencies": {
+    "axios": "^1.7.9",
+    "dotenv": "^16.4.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.1",
+    "typescript": "^5.7.2"
+  }
+}
