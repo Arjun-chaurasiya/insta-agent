@@ -593,6 +593,36 @@ async function renderAllStorySceneFrames(story: StoryItem, script: StoryScript, 
   return sceneFrames;
 }
 
+// Helper to reliably determine audio duration via ffprobe or ffmpeg
+function getAudioDuration(audioPath: string, fallbackSec: number = 24.0): number {
+  try {
+    const durOut = execSync(`ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "${audioPath}"`, {
+      encoding: 'utf-8',
+      stdio: ['pipe', 'pipe', 'ignore'],
+    });
+    const parsed = parseFloat(durOut.trim());
+    if (!isNaN(parsed) && parsed > 0) return parsed;
+  } catch {}
+
+  try {
+    const ffmpegOut = execSync(`ffmpeg -i "${audioPath}" 2>&1 || true`, {
+      encoding: 'utf-8',
+      stdio: ['pipe', 'pipe', 'ignore'],
+    });
+    const match = ffmpegOut.match(/Duration:\s*(\d+):(\d+):([\d.]+)/);
+    if (match) {
+      const hours = parseFloat(match[1]);
+      const minutes = parseFloat(match[2]);
+      const seconds = parseFloat(match[3]);
+      const dur = hours * 3600 + minutes * 60 + seconds;
+      if (!isNaN(dur) && dur > 0) return dur;
+    }
+  } catch {}
+
+  console.warn(`[Audio] Warning: Could not detect exact duration via ffprobe/ffmpeg for ${audioPath}. Using fallback ${fallbackSec}s.`);
+  return fallbackSec;
+}
+
 // ---------------------------------------------------------
 // 5. Render Video with Audio-Synced Pop-In & Ken Burns Motion
 // ---------------------------------------------------------
@@ -600,8 +630,7 @@ async function renderAnimatedStoryVideo(frames: SceneFrames[], audioPath: string
   console.log("Composing multi-scene Reel with audio-synced text pop-in & zoom motion...");
   const tmpDir = '/tmp';
 
-  const durOut = execSync(`ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "${audioPath}"`, { encoding: 'utf-8' });
-  const totalDuration = parseFloat(durOut.trim()) || 24.0;
+  const totalDuration = getAudioDuration(audioPath, 24.0);
   const sceneDur = totalDuration / frames.length;
   const popDelay = 0.35; // Text pops in 0.35s after voice begins
   const postDur = Math.max(1.0, sceneDur - popDelay);

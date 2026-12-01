@@ -9,6 +9,8 @@
     "viralx": "node dist/src/viralx/orchestrator.js",
     "viralx:dashboard": "node dist/src/viralx/orchestrator.js --dashboard",
     "viralx:improve": "node dist/src/viralx/devops/repo-improver.js",
+    "agent:heal": "node dist/src/viralx/devops/workflow-healer.js",
+    "agent:heal-run": "node dist/src/viralx/devops/workflow-healer.js --run",
     "test": "node dist/tests/viralx.test.js",
     "build": "tsc"
   },

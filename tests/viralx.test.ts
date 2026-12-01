@@ -5,6 +5,7 @@ import { generateHookMatrix } from '../src/viralx/research/hook-matrix.js';
 import { RepoImprover } from '../src/viralx/devops/repo-improver.js';
 import { createDashboardServer } from '../src/viralx/dashboard/server.js';
 import { MultiPromptDirector } from '../src/viralx/engine/multi-prompt-director.js';
+import { WorkflowHealer } from '../src/viralx/devops/workflow-healer.js';
 
 async function runViralXTests() {
   console.log(`\n============================================================`);
@@ -104,6 +105,31 @@ async function runViralXTests() {
     assert(typeof app.listen === 'function', 'Express app created with valid listener');
   } catch (err: any) {
     assert(false, `Dashboard server threw error: ${err.message}`);
+  }
+
+  // --- Test 8: Autonomous Workflow Healer & SRE Self-Repair ---
+  console.log('\n[Phase 6] Testing Autonomous Workflow Healer & Self-Repair Agent...');
+  try {
+    const healer = new WorkflowHealer();
+    const sampleLog = `
+      Run npm run start:story
+      Generating Hindi voiceover using hi-IN-SwaraNeural...
+      Voiceover saved: /tmp/audio.mp3
+      Composing multi-scene Reel with audio-synced text pop-in & zoom motion...
+      /bin/sh: 1: ffprobe: not found
+      Error in Story Agent: Command failed: ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "/tmp/audio.mp3"
+      /bin/sh: 1: ffprobe: not found
+      Error: Process completed with exit code 1.
+    `;
+    const snippet = healer.extractErrorSnippet(sampleLog);
+    assert(snippet.includes('ffprobe: not found'), 'Extracts critical error from raw runner logs');
+    assert(snippet.includes('exit code 1'), 'Isolates process exit failure');
+    assert(typeof healer.validateWorkspace === 'function', 'Validation gate method exists');
+    assert(Array.isArray(healer.getHealedRunIds()), 'Healed runs list is an array');
+    healer.markRunHealed(999999999);
+    assert(healer.getHealedRunIds().includes(999999999), 'Marks run as healed in tracking registry');
+  } catch (err: any) {
+    assert(false, `Workflow Healer threw error: ${err.message}`);
   }
 
   console.log(`\n============================================================`);

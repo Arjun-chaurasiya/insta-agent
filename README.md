@@ -104,6 +104,12 @@ npm run viralx:dashboard
 
 # 8. Run Autonomous GitHub AI Improver
 npm run viralx:improve
+
+# 9. Run Autonomous Workflow Healer (Auto-detects failed runs, diagnoses, fixes & reruns)
+npm run agent:heal
+
+# 10. Run any agent directly with auto-healing retry
+npm run agent:heal-run -- story
 ```
 
 ---
@@ -116,6 +122,7 @@ npm run viralx:improve
 | **Tech Agent** | `.github/workflows/insta-news-agent.yml` | Daily (`cron: 0 8 * * *`) | Publishes tech news reels / meme cards |
 | **ViralX Orchestrator** | `.github/workflows/viralx-orchestrator.yml` | Every 6 hours | Scans trends, audits channel performance, updates learning base |
 | **AI Repo Improver** | `.github/workflows/viralx-improver.yml` | Hourly (`cron: 0 * * * *`) | Analyzes repository with Gemini, tests improvements, pushes to `master` |
+| **Workflow Healer** | `.github/workflows/workflow-healer.yml` | On failure & every 30m | Auto-reads failure logs via Gemini AI, writes & commits code fix, and reruns failed runs |
 
 ---
 

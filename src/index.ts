@@ -465,6 +465,36 @@ async function generateVoiceover(script: string, outputDir: string): Promise<str
   return res.audioFilePath;
 }
 
+// Helper to reliably determine audio duration via ffprobe or ffmpeg
+function getAudioDuration(audioPath: string, fallbackSec: number = 20.0): number {
+  try {
+    const durOut = execSync(`ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "${audioPath}"`, {
+      encoding: 'utf-8',
+      stdio: ['pipe', 'pipe', 'ignore'],
+    });
+    const parsed = parseFloat(durOut.trim());
+    if (!isNaN(parsed) && parsed > 0) return parsed;
+  } catch {}
+
+  try {
+    const ffmpegOut = execSync(`ffmpeg -i "${audioPath}" 2>&1 || true`, {
+      encoding: 'utf-8',
+      stdio: ['pipe', 'pipe', 'ignore'],
+    });
+    const match = ffmpegOut.match(/Duration:\s*(\d+):(\d+):([\d.]+)/);
+    if (match) {
+      const hours = parseFloat(match[1]);
+      const minutes = parseFloat(match[2]);
+      const seconds = parseFloat(match[3]);
+      const dur = hours * 3600 + minutes * 60 + seconds;
+      if (!isNaN(dur) && dur > 0) return dur;
+    }
+  } catch {}
+
+  console.warn(`[Audio] Warning: Could not detect exact duration via ffprobe/ffmpeg for ${audioPath}. Using fallback ${fallbackSec}s.`);
+  return fallbackSec;
+}
+
 // ---------------------------------------------------------
 // 5. Render Multi-Scene Animated Video with FFmpeg
 // ---------------------------------------------------------
@@ -472,8 +502,7 @@ async function renderAnimatedTechVideo(sceneImages: string[], audioPath: string,
   console.log("Composing multi-scene animated Tech Reel with Ken Burns motion & progress bar...");
   const tmpDir = '/tmp';
 
-  const durOut = execSync(`ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "${audioPath}"`, { encoding: 'utf-8' });
-  const totalDuration = parseFloat(durOut.trim()) || 20.0;
+  const totalDuration = getAudioDuration(audioPath, 20.0);
   const sceneDur = totalDuration / sceneImages.length;
   const fps = 30;
   const framesPerScene = Math.ceil(sceneDur * fps);

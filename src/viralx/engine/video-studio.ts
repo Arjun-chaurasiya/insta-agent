@@ -71,8 +71,30 @@ export class VideoStudio {
     }
 
     // 2. Measure duration
-    const durOut = execSync(`ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "${audioPath}"`, { encoding: 'utf-8' });
-    const totalDuration = parseFloat(durOut.trim()) || 22.0;
+    let totalDuration = 22.0;
+    try {
+      const durOut = execSync(`ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "${audioPath}"`, {
+        encoding: 'utf-8',
+        stdio: ['pipe', 'pipe', 'ignore'],
+      });
+      const parsed = parseFloat(durOut.trim());
+      if (!isNaN(parsed) && parsed > 0) totalDuration = parsed;
+    } catch {
+      try {
+        const ffmpegOut = execSync(`ffmpeg -i "${audioPath}" 2>&1 || true`, {
+          encoding: 'utf-8',
+          stdio: ['pipe', 'pipe', 'ignore'],
+        });
+        const match = ffmpegOut.match(/Duration:\s*(\d+):(\d+):([\d.]+)/);
+        if (match) {
+          const h = parseFloat(match[1]);
+          const m = parseFloat(match[2]);
+          const s = parseFloat(match[3]);
+          const d = h * 3600 + m * 60 + s;
+          if (!isNaN(d) && d > 0) totalDuration = d;
+        }
+      } catch {}
+    }
 
     // 3. Render visual scenes from Multi-Prompt Director
     const sceneDur = totalDuration / pkg.scenes.length;
