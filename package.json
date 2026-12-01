@@ -8,8 +8,10 @@
     "build": "tsc"
   },
   "dependencies": {
+    "@napi-rs/canvas": "^1.2.1",
     "axios": "^1.7.9",
-    "dotenv": "^16.4.7"
+    "dotenv": "^16.4.7",
+    "msedge-tts": "^2.1.1"
   },
   "devDependencies": {
     "@types/node": "^22.10.1",
