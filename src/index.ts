@@ -13,7 +13,7 @@ if (!GEMINI_API_KEY) {
   process.exit(1);
 }
 
-const MODEL_NAME = 'gemini-2.5-flash';
+const MODEL_NAME = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 
 async function fetchTopNews(): Promise<string> {
   console.log("Fetching today's top tech & world news using Gemini...");
@@ -50,7 +50,7 @@ async function postToInstagram(imageUrl: string, caption: string) {
 
   console.log("Publishing to Instagram Business Account...");
   // Step 1: Create media container
-  const containerRes = await axios.post(`https://graph.facebook.com/v18.0/${IG_USER_ID}/media`, {
+  const containerRes = await axios.post(`https://graph.facebook.com/v22.0/${IG_USER_ID}/media`, {
     image_url: imageUrl,
     caption: caption,
     access_token: IG_ACCESS_TOKEN
@@ -60,7 +60,7 @@ async function postToInstagram(imageUrl: string, caption: string) {
   console.log("Container created:", creationId);
 
   // Step 2: Publish media container
-  const publishRes = await axios.post(`https://graph.facebook.com/v18.0/${IG_USER_ID}/media_publish`, {
+  const publishRes = await axios.post(`https://graph.facebook.com/v22.0/${IG_USER_ID}/media_publish`, {
     creation_id: creationId,
     access_token: IG_ACCESS_TOKEN
   });
