@@ -80,7 +80,7 @@ Return valid JSON with exactly these keys:
 async function generateVoiceover(script: string, outputDir: string): Promise<string> {
   console.log(`Generating AI voiceover using ${VOICE_NAME}...`);
   const tts = new MsEdgeTTS();
-  await tts.setMetadata(VOICE_NAME, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
+  await tts.setMetadata(VOICE_NAME, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
   
   const result = await tts.toFile(outputDir, script);
   console.log(`Voiceover audio saved to: ${result.audioFilePath}`);
@@ -250,15 +250,24 @@ function renderVisualCard(news: NewsData, outputPath: string) {
   }
 
   // Bottom Branding Bar
-  const footerY = 1720;
+  const footerY = 1680;
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 36px sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('@officeseghartak97', width / 2, footerY);
 
+  // Sound reminder badge
+  ctx.fillStyle = 'rgba(99, 102, 241, 0.3)';
+  ctx.beginPath();
+  ctx.roundRect(width / 2 - 190, footerY + 25, 380, 48, 24);
+  ctx.fill();
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = 'bold 22px sans-serif';
+  ctx.fillText('🔊 TAP SCREEN FOR SOUND', width / 2, footerY + 57);
+
   ctx.fillStyle = '#94a3b8';
-  ctx.font = '26px sans-serif';
-  ctx.fillText('Follow for Daily AI & Tech Briefings on Your Commute', width / 2, footerY + 50);
+  ctx.font = '24px sans-serif';
+  ctx.fillText('Follow for Daily AI & Tech Briefings on Your Commute', width / 2, footerY + 110);
 
   fs.writeFileSync(outputPath, canvas.toBuffer('image/png'));
   console.log(`Visual card generated at: ${outputPath}`);
@@ -268,9 +277,9 @@ function renderVisualCard(news: NewsData, outputPath: string) {
 // 4. Render MP4 Reel Video with FFmpeg
 // ---------------------------------------------------------
 async function renderReelVideo(cardImagePath: string, audioPath: string, outputVideoPath: string): Promise<void> {
-  console.log("Encoding 1080x1920 vertical Reel video via FFmpeg...");
+  console.log("Encoding 1080x1920 vertical Reel video via FFmpeg (44.1kHz stereo AAC + FastStart)...");
   
-  const ffmpegCmd = `ffmpeg -y -loop 1 -i "${cardImagePath}" -i "${audioPath}" -c:v libx264 -tune stillimage -c:a aac -b:a 192k -pix_fmt yuv420p -shortest "${outputVideoPath}"`;
+  const ffmpegCmd = `ffmpeg -y -loop 1 -i "${cardImagePath}" -i "${audioPath}" -c:v libx264 -tune stillimage -pix_fmt yuv420p -r 30 -g 60 -c:a aac -b:a 192k -ar 44100 -ac 2 -af "volume=2.2" -movflags +faststart -shortest "${outputVideoPath}"`;
   execSync(ffmpegCmd, { stdio: 'inherit' });
 
   if (!fs.existsSync(outputVideoPath)) {
