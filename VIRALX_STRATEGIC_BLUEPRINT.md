@@ -39,6 +39,13 @@ Short-form algorithms (Instagram Reels, YouTube Shorts) reward **retention** and
   * **Scene 2 & 4:** Slow cinematic zoom-out (`zoompan=z='max(1.15-0.0012*on,1.0)'`).
 * **Visual Duration Bar:** A dynamic progress bar (`drawbox=x=0:y=1908:w=iw*t/${totalDuration}:h=12:color=0xf59e0b@0.9:t=fill`) runs along the bottom, giving viewers visual certainty of video progress.
 
+### 5. Multi-Prompt AI Production Pipeline (4-Stage Reasoning)
+Rather than relying on a single monolithic prompt, video creation uses 4 specialized AI prompts executing sequentially:
+1. **Prompt 1 (Audience Psychologist):** Identifies the core subconscious emotion (FOMO, workplace frustration, awe) and bans generic clichés like "Hello guys" or "Did you know".
+2. **Prompt 2 (Audio & Cadence Director):** Crafts the spoken narration for a strict 25-second retention envelope: Pattern Interrupt (0-3s), Conflict Escalation (3-15s), Climax Revelation (15-22s), and Follow Loop (22-25s).
+3. **Prompt 3 (Visual Scene Designer):** Maps out 3 visual scenes with exact 0.35s audio-synced text pop-in, dark glassmorphic styling, and alternating camera zooms.
+4. **Prompt 4 (Pre-Render Algorithmic Auditor):** Acts as an Instagram algorithm retention judge. Scores retention potential (0-100) and automatically sharpens the opening hook if the score is under 88.
+
 ---
 
 ## 🔍 Part 2: Multi-Platform Market Research Architecture

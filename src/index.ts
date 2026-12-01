@@ -546,11 +546,47 @@ async function publishToSocialMedia(plan: ContentPlan, mediaUrl: string) {
     });
 
     const creationId = containerRes.data.id;
-    const pubRes = await axios.post(`https://graph.facebook.com/v22.0/${IG_USER_ID}/media_publish`, {
-      creation_id: creationId,
-      access_token: IG_ACCESS_TOKEN
-    });
-    console.log(`Successfully published Image Meme to Instagram! Post ID: ${pubRes.data.id}`);
+    console.log(`Image container created: ${creationId}. Waiting for Meta crawler to finish ingest...`);
+
+    let published = false;
+    let pubRes: any = null;
+    let attempts = 0;
+
+    while (!published && attempts < 15) {
+      attempts++;
+      await new Promise(r => setTimeout(r, 4000));
+      try {
+        pubRes = await axios.post(`https://graph.facebook.com/v22.0/${IG_USER_ID}/media_publish`, {
+          creation_id: creationId,
+          access_token: IG_ACCESS_TOKEN
+        });
+        published = true;
+        console.log(`Successfully published Image Meme to Instagram! Post ID: ${pubRes.data.id}`);
+      } catch (pubErr: any) {
+        const subcode = pubErr.response?.data?.error?.error_subcode;
+        const msg = pubErr.response?.data?.error?.message;
+        if (subcode === 2207027 || msg?.includes('not ready')) {
+          console.log(`Media container ${creationId} still being processed by Meta crawler (attempt ${attempts}/15). Waiting...`);
+        } else {
+          throw pubErr;
+        }
+      }
+    }
+
+    if (!published || !pubRes) {
+      throw new Error(`Failed to publish image container ${creationId} after multiple attempts.`);
+    }
+
+    let liveUrl = '';
+    try {
+      const pRes = await axios.get(`https://graph.facebook.com/v22.0/${pubRes.data.id}`, {
+        params: { fields: 'permalink', access_token: IG_ACCESS_TOKEN }
+      });
+      if (pRes.data?.permalink) {
+        liveUrl = pRes.data.permalink;
+        console.log(`Live Post URL: ${liveUrl}`);
+      }
+    } catch (_) {}
 
     // Facebook Cross-post
     if (FB_PAGE_ID) {
@@ -566,6 +602,7 @@ async function publishToSocialMedia(plan: ContentPlan, mediaUrl: string) {
         console.log("Facebook cross-post note:", fbErr.response?.data?.error?.message || fbErr.message);
       }
     }
+    return liveUrl;
   } else {
     // ----------------- VIDEO REEL POSTING -----------------
     console.log("Publishing Reel to Instagram...");

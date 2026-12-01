@@ -4,6 +4,7 @@ import { factCheckClaim } from '../src/viralx/research/fact-checker.js';
 import { generateHookMatrix } from '../src/viralx/research/hook-matrix.js';
 import { RepoImprover } from '../src/viralx/devops/repo-improver.js';
 import { createDashboardServer } from '../src/viralx/dashboard/server.js';
+import { MultiPromptDirector } from '../src/viralx/engine/multi-prompt-director.js';
 
 async function runViralXTests() {
   console.log(`\n============================================================`);
@@ -68,7 +69,24 @@ async function runViralXTests() {
     assert(false, `Hook matrix threw error: ${err.message}`);
   }
 
-  // --- Test 5: DevOps Repository Improver ---
+  // --- Test 5: Multi-Prompt Video & Audio Director ---
+  console.log('\n[Phase 3] Testing Multi-Prompt Production Pipeline (4-Stage Reasoning)...');
+  try {
+    const director = new MultiPromptDirector();
+    const pkg = await director.createProductionPackage(
+      'AI Code Assistants Breakthrough',
+      ['Developers reporting 40% faster sprints', 'Corporate commute discussions'],
+      'TECH_MEME_CHANNEL'
+    );
+    assert(Boolean(pkg.psychology.coreEmotion), 'Stage 1: Audience psychology extracted');
+    assert(Boolean(pkg.script.patternInterruptHook), 'Stage 2: Script with pattern interrupt hook generated');
+    assert(pkg.scenes.length === 3, 'Stage 3: 3 audio-synced scenes designed');
+    assert(pkg.retentionScore >= 75, 'Stage 4: Algorithmic retention score verified');
+  } catch (err: any) {
+    assert(false, `Multi-prompt director threw error: ${err.message}`);
+  }
+
+  // --- Test 6: DevOps Repository Improver ---
   console.log('\n[Phase 4] Testing DevOps Self-Improver & Health Auditor...');
   try {
     const improver = new RepoImprover();
@@ -79,7 +97,7 @@ async function runViralXTests() {
     assert(false, `DevOps audit threw error: ${err.message}`);
   }
 
-  // --- Test 6: Dashboard Server Routes ---
+  // --- Test 7: Dashboard Server Routes ---
   console.log('\n[Phase 5] Testing Web Dashboard Express Server Initialization...');
   try {
     const app = createDashboardServer();
