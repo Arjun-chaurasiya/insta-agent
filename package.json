@@ -4,7 +4,8 @@
   "description": "Autonomous daily AI news image and reel poster for Instagram via GitHub Actions",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js",
+    "start": "node dist/index.js",
+    "start:story": "node dist/story-agent.js",
     "build": "tsc"
   },
   "dependencies": {
