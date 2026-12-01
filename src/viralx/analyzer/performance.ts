@@ -105,9 +105,9 @@ export class PerformanceAnalyzer {
     }
 
     // Top & Weakest
-    posts.sort((a, b) => b.likeCount - a.likeCount);
-    const topPost = posts[0];
-    const weakestPost = posts[posts.length - 1];
+    posts.sort((a, b) => (b.likeCount || 0) - (a.likeCount || 0));
+    const topPost = posts.length > 0 ? posts[0] : undefined;
+    const weakestPost = posts.length > 0 ? posts[posts.length - 1] : undefined;
 
     // Hook performance aggregation
     const hookPerformance: Record<string, { count: number; totalLikes: number; avgLikes: number }> = {};
