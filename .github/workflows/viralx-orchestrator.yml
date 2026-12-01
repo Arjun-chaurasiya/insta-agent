@@ -56,3 +56,10 @@ jobs:
           git add viralx_knowledge.json viralx_latest_report.md
           git commit -m "chore(viralx): update autonomous learning knowledge base [skip ci]" || echo "No changes to commit"
           git push origin master || echo "Push skipped"
+
+      - name: Render Executive Dashboard in GitHub Actions Summary
+        if: always()
+        run: |
+          if [ -f viralx_latest_report.md ]; then
+            cat viralx_latest_report.md >> $GITHUB_STEP_SUMMARY
+          fi

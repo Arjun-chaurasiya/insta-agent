@@ -44,3 +44,10 @@ jobs:
           git add LATEST_TECH_RUN.md
           git commit -m "chore: record daily tech news & meme run log [skip ci]" || echo "No changes to commit"
           git push origin master || echo "Push skipped"
+
+      - name: Render Tech Run Summary in GitHub Actions
+        if: always()
+        run: |
+          if [ -f LATEST_TECH_RUN.md ]; then
+            cat LATEST_TECH_RUN.md >> $GITHUB_STEP_SUMMARY
+          fi

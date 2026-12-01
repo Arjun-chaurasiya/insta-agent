@@ -40,3 +40,10 @@ jobs:
           KAHANI_IG_USER_ID: ${{ secrets.KAHANI_IG_USER_ID }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+
+      - name: Render Improvement Log in GitHub Actions Summary
+        if: always()
+        run: |
+          if [ -f VIRALX_IMPROVEMENTS.md ]; then
+            cat VIRALX_IMPROVEMENTS.md >> $GITHUB_STEP_SUMMARY
+          fi

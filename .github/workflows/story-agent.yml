@@ -44,3 +44,10 @@ jobs:
           git add posted_stories.json LATEST_STORY_RUN.md
           git commit -m "chore: record posted story & update story run log [skip ci]" || echo "No changes to commit"
           git push origin master || echo "Push skipped"
+
+      - name: Render Story Run Summary in GitHub Actions
+        if: always()
+        run: |
+          if [ -f LATEST_STORY_RUN.md ]; then
+            cat LATEST_STORY_RUN.md >> $GITHUB_STEP_SUMMARY
+          fi
