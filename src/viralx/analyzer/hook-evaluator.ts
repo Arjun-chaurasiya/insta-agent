@@ -13,11 +13,11 @@ export async function evaluateContentHook(caption: string, headline?: string): P
   const contentToAnalyze = headline ? `Headline: "${headline}"\nCaption: "${caption}"` : `Caption: "${caption}"`;
 
   const prompt = `You are a viral social media retention expert with 25+ years analyzing Instagram Reels, TikToks, and YouTube Shorts.
-Analyze the following opening hook & caption:
+Analyze the following opening hook & caption, factoring in rapid technical disruption themes (like Ty 1.0 or Amazon Ergo open-weights) and developer relatable pain points (@officeseghartak97 style) to maximize curiosity and stopping power:
 ${contentToAnalyze}
 
 Evaluate:
-1. Hook strength (0-100) based on curiosity gap, emotional punch, and stopping power in the first 1-3 seconds.
+1. Hook strength (0-100) based on curiosity gap, emotional punch, technical disruption triggers, and stopping power in the first 1-3 seconds.
 2. Estimated viewer retention (HIGH, MEDIUM, LOW).
 3. 2 key strengths.
 4. 2 weaknesses / improvement points.
