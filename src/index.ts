@@ -600,11 +600,15 @@ async function publishToSocialMedia(plan: ContentPlan, mediaUrl: string) {
     });
     console.log(`Successfully published Reel to Instagram! Post ID: ${pubRes.data.id}`);
 
+    let liveUrl = '';
     try {
       const pRes = await axios.get(`https://graph.facebook.com/v22.0/${pubRes.data.id}`, {
         params: { fields: 'permalink', access_token: IG_ACCESS_TOKEN }
       });
-      if (pRes.data?.permalink) console.log(`Live Reel URL: ${pRes.data.permalink}`);
+      if (pRes.data?.permalink) {
+        liveUrl = pRes.data.permalink;
+        console.log(`Live Reel URL: ${liveUrl}`);
+      }
     } catch (_) {}
 
     // Facebook Cross-post
@@ -622,7 +626,60 @@ async function publishToSocialMedia(plan: ContentPlan, mediaUrl: string) {
         console.log("Facebook cross-post note:", fbErr.response?.data?.error?.message || fbErr.message);
       }
     }
+    return liveUrl;
   }
+}
+
+// ---------------------------------------------------------
+// Helper: Save Tech Run Markdown Log
+// ---------------------------------------------------------
+function saveTechRunMarkdown(plan: ContentPlan, mediaUrl: string, liveUrl?: string) {
+  const mdPath = path.resolve('LATEST_TECH_RUN.md');
+  const bulletLines = (plan.bulletPoints || []).map((bp: string, i: number) => `${i + 1}. ${bp}`).join('\n');
+  const bulletBullets = (plan.bulletPoints || []).map((b: string) => `• ${b}`).join('\n');
+
+  const md = `# ⚡ Latest Tech & Meme Run (@officeseghartak97)
+*Generated: ${new Date().toLocaleString()}*
+
+---
+
+## 🚀 Post Overview
+- **Headline**: ${plan.headline}
+- **Format**: \`${plan.contentType}\`
+- **Summary**: ${plan.summary}
+- **Live Instagram Post**: ${liveUrl ? `[Watch on Instagram](${liveUrl})` : 'Published to Meta API'}
+- **Media CDN Link**: [Download Asset](${mediaUrl})
+
+---
+
+## 📝 Script / Narration
+> "${plan.script || plan.summary}"
+
+---
+
+${plan.contentType === 'IMAGE_MEME' ? `## 🎭 Meme Details
+- **Setup**: "${plan.memeSetup || ''}"
+- **Punchline**: "${plan.memePunchline || ''}"
+` : `## 💡 Key Bullet Points & Scene Takeaways
+${bulletLines}
+`}
+
+---
+
+## 🏷️ Caption & Hashtags
+\`\`\`
+${plan.headline}
+
+${bulletBullets}
+
+${plan.hashtags}
+\`\`\`
+
+---
+*Generated autonomously by Office Se Ghar Tak Tech Agent.*
+`;
+  fs.writeFileSync(mdPath, md);
+  console.log(`Updated Markdown run log: ${mdPath}`);
 }
 
 // ---------------------------------------------------------
@@ -643,13 +700,15 @@ async function main() {
     if (plan.contentType === 'IMAGE_MEME') {
       renderMemeCard(plan, memeCardPath);
       const publicUrl = await hostAssetOnGitHub(memeCardPath, plan.headline);
-      await publishToSocialMedia(plan, publicUrl);
+      const liveUrl = await publishToSocialMedia(plan, publicUrl);
+      saveTechRunMarkdown(plan, publicUrl, liveUrl);
     } else {
       sceneImages = renderTechReelScenes(plan, tmpDir);
       const audioPath = await generateVoiceover(plan.script || plan.summary, tmpDir);
       await renderAnimatedTechVideo(sceneImages, audioPath, videoPath);
       const publicUrl = await hostAssetOnGitHub(videoPath, plan.headline);
-      await publishToSocialMedia(plan, publicUrl);
+      const liveUrl = await publishToSocialMedia(plan, publicUrl);
+      saveTechRunMarkdown(plan, publicUrl, liveUrl);
     }
 
     console.log("\nDaily agent run completed successfully!");

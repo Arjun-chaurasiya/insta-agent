@@ -28,10 +28,19 @@ jobs:
         run: npm run build
 
       - name: Run Instagram News Agent
-        run: node dist/index.js
+        run: npm run start
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+
+      - name: Save Tech Run Markdown Log
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add LATEST_TECH_RUN.md
+          git commit -m "chore: record daily tech news & meme run log [skip ci]" || echo "No changes to commit"
+          git push origin master || echo "Push skipped"

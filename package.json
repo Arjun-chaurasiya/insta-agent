@@ -4,10 +4,11 @@
   "description": "Autonomous daily AI news image and reel poster for Instagram via GitHub Actions",
   "main": "index.js",
   "scripts": {
-    "start": "node dist/index.js",
-    "start:story": "node dist/story-agent.js",
-    "viralx": "node dist/viralx/orchestrator.js",
-    "viralx:dashboard": "node dist/viralx/orchestrator.js --dashboard",
+    "start": "node dist/src/index.js",
+    "start:story": "node dist/src/story-agent.js",
+    "viralx": "node dist/src/viralx/orchestrator.js",
+    "viralx:dashboard": "node dist/src/viralx/orchestrator.js --dashboard",
+    "viralx:improve": "node dist/src/viralx/devops/repo-improver.js",
     "test": "node dist/tests/viralx.test.js",
     "build": "tsc"
   },

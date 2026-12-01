@@ -37,10 +37,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
 
-      - name: Save posted story history
+      - name: Save posted story history & run log
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add posted_stories.json
-          git commit -m "chore: record posted story [skip ci]" || echo "No changes to commit"
+          git add posted_stories.json LATEST_STORY_RUN.md
+          git commit -m "chore: record posted story & update story run log [skip ci]" || echo "No changes to commit"
           git push origin master || echo "Push skipped"

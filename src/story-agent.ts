@@ -5,6 +5,7 @@ import * as path from 'path';
 import { execSync } from 'child_process';
 import { createCanvas, GlobalFonts, loadImage, SKRSContext2D } from '@napi-rs/canvas';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
+import { saveStoryMarkdownReport } from './viralx/growth/markdown-reporter.js';
 
 dotenv.config();
 
@@ -718,12 +719,14 @@ async function publishStoryReel(videoUrl: string, caption: string, title: string
 
   console.log(`Successfully published to Instagram! Post ID: ${igPublishRes.data.id}`);
 
+  let liveUrl = '';
   try {
     const permalinkRes = await axios.get(`https://graph.facebook.com/v22.0/${igPublishRes.data.id}`, {
       params: { fields: 'permalink', access_token: KAHANI_ACCESS_TOKEN }
     });
     if (permalinkRes.data?.permalink) {
-      console.log(`Live Instagram Reel URL: ${permalinkRes.data.permalink}`);
+      liveUrl = permalinkRes.data.permalink;
+      console.log(`Live Instagram Reel URL: ${liveUrl}`);
     }
   } catch (_) {}
 
@@ -742,6 +745,54 @@ async function publishStoryReel(videoUrl: string, caption: string, title: string
       console.log("Facebook Page cross-posting note:", fbErr.response?.data?.error?.message || fbErr.message);
     }
   }
+
+  return liveUrl;
+}
+
+// ---------------------------------------------------------
+// Helper: Save Story Run Markdown Log
+// ---------------------------------------------------------
+function saveStoryRunMarkdown(story: StoryItem, script: StoryScript, videoUrl: string, liveUrl?: string) {
+  const mdPath = path.resolve('LATEST_STORY_RUN.md');
+  const md = `# 📖 Latest Hindi Story Reel Run (@kahanikiduniya58)
+*Generated: ${new Date().toLocaleString()}*
+
+---
+
+## 🎬 Reel Overview
+- **Title**: ${script.hindiTitle}
+- **Status / Part**: \`${script.partLabel}\`
+- **Moral (सीख)**: ${script.moral}
+- **Live Instagram Reel**: ${liveUrl ? `[Watch on Instagram](${liveUrl})` : 'Published to Meta API'}
+- **CDN Video URL**: [Download Release MP4](${videoUrl})
+
+---
+
+## 🎙️ Spoken Hindi Narration
+> "${script.fullNarration}"
+
+---
+
+## 🖼️ Visual Scene Breakdown (Audio-Synced 54px Bold Subtitles)
+${script.scenes.map((s, idx) => `### Scene ${idx + 1}: ${s.headline} (${s.badge})
+- **Subtitle Text**: "${s.captionText}"
+- **Animation**: Dynamic Ken Burns pan with gold progress bar & 0.35s audio pop-in.
+`).join('\n')}
+
+---
+
+## 📚 Book Source & Attributions
+- **Original Book**: ${story.title}
+- **Authors**: ${story.authors}
+- **Illustrators**: ${story.illustrators}
+- **Publisher**: Pratham Books (CC-BY 4.0 compliant)
+- **Call to Action**: ${script.ctaMessage}
+
+---
+*Generated autonomously by Kahani Ki Duniya Story Agent.*
+`;
+  fs.writeFileSync(mdPath, md);
+  console.log(`Updated Markdown run log: ${mdPath}`);
 }
 
 // ---------------------------------------------------------
@@ -769,7 +820,8 @@ async function runStoryAgent() {
     await renderAnimatedStoryVideo(sceneFrames, audioPath, videoPath);
 
     const videoUrl = await hostVideoOnGitHub(videoPath, `${script.hindiTitle} - ${script.partLabel}`);
-    await publishStoryReel(videoUrl, fullCaption, `${script.hindiTitle} - ${script.partLabel}`);
+    const liveUrl = await publishStoryReel(videoUrl, fullCaption, `${script.hindiTitle} - ${script.partLabel}`);
+    saveStoryRunMarkdown(story, script, videoUrl, liveUrl);
 
     // Update Story State
     const state = getStoryState();
