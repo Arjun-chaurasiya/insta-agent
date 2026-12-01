@@ -6,15 +6,20 @@
   "scripts": {
     "start": "node dist/index.js",
     "start:story": "node dist/story-agent.js",
+    "viralx": "node dist/viralx/orchestrator.js",
+    "viralx:dashboard": "node dist/viralx/orchestrator.js --dashboard",
+    "test": "node dist/tests/viralx.test.js",
     "build": "tsc"
   },
   "dependencies": {
     "@napi-rs/canvas": "^1.2.1",
     "axios": "^1.7.9",
     "dotenv": "^16.4.7",
+    "express": "^5.3.0",
     "msedge-tts": "^2.1.1"
   },
   "devDependencies": {
+    "@types/express": "^5.0.6",
     "@types/node": "^22.10.1",
     "typescript": "^5.7.2"
   }
