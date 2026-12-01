@@ -115,164 +115,240 @@ function wrapText(ctx: SKRSContext2D, text: string, maxWidth: number): string[] 
 }
 
 // ---------------------------------------------------------
-// 2. Render Vertical News Reel Card (1080x1920)
+// 2. Render 3 Distinct Animated Scenes for Tech Reel
 // ---------------------------------------------------------
-function renderReelCard(plan: ContentPlan, outputPath: string) {
-  console.log("Rendering 1080x1920 vertical Reel card...");
+function renderTechReelScenes(plan: ContentPlan, outputDir: string): string[] {
+  console.log("Rendering 3 animated visual scenes for Tech Reel...");
   const width = 1080;
   const height = 1920;
-  const canvas = createCanvas(width, height);
-  const ctx = canvas.getContext('2d');
+  const scenePaths: string[] = [];
 
-  // Background gradient: Deep futuristic slate/navy
-  const bgGrad = ctx.createLinearGradient(0, 0, width, height);
-  bgGrad.addColorStop(0, '#090d16');
-  bgGrad.addColorStop(0.4, '#0e1626');
-  bgGrad.addColorStop(1, '#05070d');
-  ctx.fillStyle = bgGrad;
-  ctx.fillRect(0, 0, width, height);
+  for (let i = 0; i < 3; i++) {
+    const canvas = createCanvas(width, height);
+    const ctx = canvas.getContext('2d');
 
-  // Ambient glow effects
-  const glow1 = ctx.createRadialGradient(250, 400, 50, 250, 400, 450);
-  glow1.addColorStop(0, 'rgba(99, 102, 241, 0.22)');
-  glow1.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = glow1;
-  ctx.fillRect(0, 0, width, height);
+    // Background gradient
+    const bgGrad = ctx.createLinearGradient(0, 0, width, height);
+    bgGrad.addColorStop(0, '#090d16');
+    bgGrad.addColorStop(0.4, '#0e1626');
+    bgGrad.addColorStop(1, '#05070d');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, width, height);
 
-  const glow2 = ctx.createRadialGradient(850, 1400, 50, 850, 1400, 500);
-  glow2.addColorStop(0, 'rgba(14, 165, 233, 0.18)');
-  glow2.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = glow2;
-  ctx.fillRect(0, 0, width, height);
+    // Dynamic glow per scene
+    const glowColor = i === 0 ? 'rgba(99, 102, 241, 0.28)' : i === 1 ? 'rgba(14, 165, 233, 0.25)' : 'rgba(168, 85, 247, 0.25)';
+    const glow = ctx.createRadialGradient(width / 2, 800, 50, width / 2, 800, 600);
+    glow.addColorStop(0, glowColor);
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, width, height);
 
-  // Top Badge
-  const badgeY = 160;
-  ctx.fillStyle = '#6366f1';
-  ctx.beginPath();
-  ctx.roundRect(140, badgeY, 800, 76, 38);
-  ctx.fill();
-
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 32px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('⚡ OFFICE SE GHAR TAK | DAILY TECH DIGEST', width / 2, badgeY + 50);
-
-  // Main Card Container
-  const cardX = 80;
-  const cardY = 280;
-  const cardWidth = 920;
-  const cardHeight = 1360;
-
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
-  ctx.beginPath();
-  ctx.roundRect(cardX, cardY, cardWidth, cardHeight, 44);
-  ctx.fill();
-
-  ctx.strokeStyle = 'rgba(99, 102, 241, 0.35)';
-  ctx.lineWidth = 3;
-  ctx.stroke();
-
-  // Category & Date
-  ctx.fillStyle = '#38bdf8';
-  ctx.font = 'bold 28px sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillText('BREAKING TECH NEWS', cardX + 60, cardY + 90);
-
-  const dateStr = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = '24px sans-serif';
-  ctx.textAlign = 'right';
-  ctx.fillText(dateStr, cardX + cardWidth - 60, cardY + 90);
-
-  // Headline
-  ctx.fillStyle = '#f8fafc';
-  ctx.font = 'bold 58px sans-serif';
-  ctx.textAlign = 'left';
-  const headlineLines = wrapText(ctx, plan.headline, cardWidth - 120);
-  let textY = cardY + 180;
-  for (const line of headlineLines.slice(0, 3)) {
-    ctx.fillText(line, cardX + 60, textY);
-    textY += 75;
-  }
-
-  // Divider Line
-  textY += 15;
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(cardX + 60, textY);
-  ctx.lineTo(cardX + cardWidth - 60, textY);
-  ctx.stroke();
-  textY += 55;
-
-  // Bullet points
-  if (plan.bulletPoints && plan.bulletPoints.length > 0) {
-    const tags = ['01', '02', '03'];
-    plan.bulletPoints.forEach((point, i) => {
-      const bulletBoxY = textY;
-      ctx.fillStyle = 'rgba(99, 102, 241, 0.25)';
-      ctx.beginPath();
-      ctx.roundRect(cardX + 60, bulletBoxY, 68, 68, 18);
-      ctx.fill();
-
-      ctx.fillStyle = '#a5b4fc';
-      ctx.font = 'bold 28px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(tags[i] || `${i + 1}`, cardX + 60 + 34, bulletBoxY + 45);
-
-      ctx.fillStyle = '#e2e8f0';
-      ctx.font = '32px sans-serif';
-      ctx.textAlign = 'left';
-      const pointLines = wrapText(ctx, point, cardWidth - 230);
-      let pointLineY = bulletBoxY + 46;
-      for (const pline of pointLines.slice(0, 2)) {
-        ctx.fillText(pline, cardX + 150, pointLineY);
-        pointLineY += 44;
-      }
-      textY += Math.max(85, pointLines.length * 44 + 35);
-    });
-  }
-
-  // Summary quote
-  if (plan.summary) {
-    const summaryBoxY = cardY + cardHeight - 340;
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.65)';
+    // Top Pill Badge
+    const badgeY = 160;
+    const badges = [
+      '🚨 BREAKING TECH NEWS [1/3]',
+      '🔍 WHAT YOU NEED TO KNOW [2/3]',
+      '⚡ 3 KEY TAKEAWAYS [3/3]'
+    ];
+    ctx.fillStyle = i === 0 ? '#ef4444' : i === 1 ? '#0ea5e9' : '#8b5cf6';
     ctx.beginPath();
-    ctx.roundRect(cardX + 50, summaryBoxY, cardWidth - 100, 280, 28);
+    ctx.roundRect(140, badgeY, 800, 76, 38);
     ctx.fill();
 
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = 'italic 28px sans-serif';
-    ctx.textAlign = 'left';
-    const sumLines = wrapText(ctx, `"${plan.summary}"`, cardWidth - 160);
-    let sumY = summaryBoxY + 60;
-    for (const sline of sumLines.slice(0, 5)) {
-      ctx.fillText(sline, cardX + 80, sumY);
-      sumY += 42;
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 32px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(badges[i], width / 2, badgeY + 50);
+
+    // Main Card Box
+    const cardX = 80;
+    const cardY = 280;
+    const cardWidth = 920;
+    const cardHeight = 1360;
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+    ctx.beginPath();
+    ctx.roundRect(cardX, cardY, cardWidth, cardHeight, 44);
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(99, 102, 241, 0.35)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    if (i === 0) {
+      // SCENE 1: THE HOOK
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 30px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('TODAY\'S BIGGEST BREAKTHROUGH', cardX + 60, cardY + 120);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 64px sans-serif';
+      const lines = wrapText(ctx, plan.headline, cardWidth - 120);
+      let ty = cardY + 230;
+      for (const line of lines.slice(0, 4)) {
+        ctx.fillText(line, cardX + 60, ty);
+        ty += 80;
+      }
+
+      // Hook graphic box
+      const hookBoxY = cardY + 680;
+      ctx.fillStyle = 'rgba(99, 102, 241, 0.15)';
+      ctx.beginPath();
+      ctx.roundRect(cardX + 60, hookBoxY, cardWidth - 120, 360, 32);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(99, 102, 241, 0.5)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#a5b4fc';
+      ctx.font = 'bold 36px sans-serif';
+      ctx.fillText('⚡ WHY EVERYONE IS TALKING ABOUT THIS:', cardX + 90, hookBoxY + 80);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '34px sans-serif';
+      const hookLines = wrapText(ctx, plan.summary, cardWidth - 180);
+      let hy = hookBoxY + 160;
+      for (const hl of hookLines.slice(0, 3)) {
+        ctx.fillText(hl, cardX + 90, hy);
+        hy += 50;
+      }
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 28px sans-serif';
+      ctx.fillText('👇 Listen to the full breakdown below...', cardX + 90, hookBoxY + 310);
+    } else if (i === 1) {
+      // SCENE 2: THE DEEP DIVE
+      ctx.fillStyle = '#0ea5e9';
+      ctx.font = 'bold 30px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('THE DETAILS EXPLAINED', cardX + 60, cardY + 120);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 50px sans-serif';
+      ctx.fillText(plan.headline, cardX + 60, cardY + 200);
+
+      // Deep dive container
+      const diveY = cardY + 280;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+      ctx.beginPath();
+      ctx.roundRect(cardX + 60, diveY, cardWidth - 120, 850, 36);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(14, 165, 233, 0.4)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '36px sans-serif';
+      const sumLines = wrapText(ctx, plan.summary, cardWidth - 200);
+      let sy = diveY + 100;
+      for (const sl of sumLines) {
+        ctx.fillText(sl, cardX + 100, sy);
+        sy += 55;
+      }
+
+      if (plan.script) {
+        sy += 40;
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 32px sans-serif';
+        ctx.fillText('VOICEOVER INSIGHT:', cardX + 100, sy);
+        sy += 60;
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'italic 30px sans-serif';
+        const scLines = wrapText(ctx, `"${plan.script}"`, cardWidth - 200);
+        for (const scl of scLines.slice(0, 5)) {
+          ctx.fillText(scl, cardX + 100, sy);
+          sy += 48;
+        }
+      }
+    } else {
+      // SCENE 3: KEY TAKEAWAYS & CTA
+      ctx.fillStyle = '#a855f7';
+      ctx.font = 'bold 30px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('CRITICAL TAKEAWAYS', cardX + 60, cardY + 120);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 52px sans-serif';
+      ctx.fillText('What This Means For You', cardX + 60, cardY + 200);
+
+      let textY = cardY + 280;
+      const tags = ['01', '02', '03'];
+      (plan.bulletPoints || []).forEach((point, idx) => {
+        const boxY = textY;
+        ctx.fillStyle = 'rgba(168, 85, 247, 0.25)';
+        ctx.beginPath();
+        ctx.roundRect(cardX + 60, boxY, 74, 74, 20);
+        ctx.fill();
+
+        ctx.fillStyle = '#d8b4fe';
+        ctx.font = 'bold 32px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(tags[idx] || `${idx + 1}`, cardX + 60 + 37, boxY + 50);
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '34px sans-serif';
+        ctx.textAlign = 'left';
+        const pLines = wrapText(ctx, point, cardWidth - 240);
+        let py = boxY + 50;
+        for (const pl of pLines.slice(0, 2)) {
+          ctx.fillText(pl, cardX + 160, py);
+          py += 46;
+        }
+        textY += Math.max(100, pLines.length * 46 + 45);
+      });
+
+      // Follow Call To Action Box
+      const ctaY = cardY + cardHeight - 340;
+      ctx.fillStyle = 'rgba(99, 102, 241, 0.25)';
+      ctx.beginPath();
+      ctx.roundRect(cardX + 60, ctaY, cardWidth - 120, 260, 32);
+      ctx.fill();
+
+      ctx.strokeStyle = '#6366f1';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 36px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🚀 STAY AHEAD IN TECH', width / 2, ctaY + 70);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '30px sans-serif';
+      ctx.fillText('Follow @officeseghartak97 for daily AI updates', width / 2, ctaY + 130);
+      ctx.fillText('on your commute home!', width / 2, ctaY + 180);
     }
+
+    // Bottom Branding & Unmute Indicator
+    const footerY = 1680;
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 36px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('@officeseghartak97', width / 2, footerY);
+
+    ctx.fillStyle = 'rgba(99, 102, 241, 0.3)';
+    ctx.beginPath();
+    ctx.roundRect(width / 2 - 190, footerY + 25, 380, 48, 24);
+    ctx.fill();
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = 'bold 22px sans-serif';
+    ctx.fillText('🔊 TAP SCREEN FOR SOUND', width / 2, footerY + 57);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '24px sans-serif';
+    ctx.fillText('Follow for Daily AI & Tech Briefings on Your Commute', width / 2, footerY + 110);
+
+    const sceneFile = path.join(outputDir, `tech-scene-${i + 1}-${Date.now()}.png`);
+    fs.writeFileSync(sceneFile, canvas.toBuffer('image/png'));
+    scenePaths.push(sceneFile);
   }
 
-  // Footer Branding & Unmute Indicator
-  const footerY = 1680;
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 36px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('@officeseghartak97', width / 2, footerY);
-
-  ctx.fillStyle = 'rgba(99, 102, 241, 0.3)';
-  ctx.beginPath();
-  ctx.roundRect(width / 2 - 190, footerY + 25, 380, 48, 24);
-  ctx.fill();
-  ctx.fillStyle = '#38bdf8';
-  ctx.font = 'bold 22px sans-serif';
-  ctx.fillText('🔊 TAP SCREEN FOR SOUND', width / 2, footerY + 57);
-
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = '24px sans-serif';
-  ctx.fillText('Follow for Daily AI & Tech Briefings on Your Commute', width / 2, footerY + 110);
-
-  fs.writeFileSync(outputPath, canvas.toBuffer('image/png'));
-  console.log(`Reel card rendered at: ${outputPath}`);
+  console.log("3 Tech scenes rendered successfully.");
+  return scenePaths;
 }
 
 // ---------------------------------------------------------
@@ -390,12 +466,48 @@ async function generateVoiceover(script: string, outputDir: string): Promise<str
 }
 
 // ---------------------------------------------------------
-// 5. Render Video with FFmpeg
+// 5. Render Multi-Scene Animated Video with FFmpeg
 // ---------------------------------------------------------
-async function renderReelVideo(cardPath: string, audioPath: string, videoPath: string): Promise<void> {
-  console.log("Encoding 1080x1920 Reel video via FFmpeg (44.1kHz stereo AAC + FastStart)...");
-  const cmd = `ffmpeg -y -loop 1 -i "${cardPath}" -i "${audioPath}" -c:v libx264 -tune stillimage -pix_fmt yuv420p -r 30 -g 60 -c:a aac -b:a 192k -ar 44100 -ac 2 -af "volume=2.2" -movflags +faststart -shortest "${videoPath}"`;
-  execSync(cmd, { stdio: 'inherit' });
+async function renderAnimatedTechVideo(sceneImages: string[], audioPath: string, outputVideoPath: string): Promise<void> {
+  console.log("Composing multi-scene animated Tech Reel with Ken Burns motion & progress bar...");
+  const tmpDir = '/tmp';
+
+  const durOut = execSync(`ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "${audioPath}"`, { encoding: 'utf-8' });
+  const totalDuration = parseFloat(durOut.trim()) || 20.0;
+  const sceneDur = totalDuration / sceneImages.length;
+  const fps = 30;
+  const framesPerScene = Math.ceil(sceneDur * fps);
+
+  console.log(`Total duration: ${totalDuration.toFixed(1)}s (${sceneDur.toFixed(1)}s per scene)`);
+
+  const clipPaths: string[] = [];
+  const motions = [
+    `zoompan=z='min(zoom+0.0012,1.2)':d=${framesPerScene}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=${fps}`,
+    `zoompan=z='max(1.15-0.0012*on,1.0)':d=${framesPerScene}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=${fps}`,
+    `zoompan=z='min(zoom+0.001,1.15)':d=${framesPerScene}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=${fps}`
+  ];
+
+  for (let i = 0; i < sceneImages.length; i++) {
+    const clipFile = path.join(tmpDir, `tech-clip-${i}-${Date.now()}.mp4`);
+    const cmd = `ffmpeg -y -loop 1 -i "${sceneImages[i]}" -vf "${motions[i]}" -t ${sceneDur} -c:v libx264 -pix_fmt yuv420p "${clipFile}"`;
+    execSync(cmd, { stdio: 'inherit' });
+    clipPaths.push(clipFile);
+  }
+
+  const concatFile = path.join(tmpDir, `tech-concat-${Date.now()}.txt`);
+  fs.writeFileSync(concatFile, clipPaths.map(p => `file '${p}'`).join('\n'));
+
+  // Stitch clips + merge audio + add animated cyan progress bar
+  const concatCmd = `ffmpeg -y -f concat -safe 0 -i "${concatFile}" -i "${audioPath}" -vf "drawbox=x=0:y=1908:w=iw*t/${totalDuration}:h=12:color=0x38bdf8@0.9:t=fill" -c:v libx264 -pix_fmt yuv420p -r 30 -g 60 -c:a aac -b:a 192k -ar 44100 -ac 2 -af "volume=2.2" -movflags +faststart -shortest "${outputVideoPath}"`;
+  execSync(concatCmd, { stdio: 'inherit' });
+
+  try {
+    clipPaths.forEach(p => fs.existsSync(p) && fs.unlinkSync(p));
+    if (fs.existsSync(concatFile)) fs.unlinkSync(concatFile);
+  } catch (_) {}
+
+  const stats = fs.statSync(outputVideoPath);
+  console.log(`Animated Tech Reel produced (${(stats.size / 1024 / 1024).toFixed(2)} MB): ${outputVideoPath}`);
 }
 
 // ---------------------------------------------------------
@@ -518,8 +630,9 @@ async function publishToSocialMedia(plan: ContentPlan, mediaUrl: string) {
 // ---------------------------------------------------------
 async function main() {
   const tmpDir = '/tmp';
-  const cardPath = path.join(tmpDir, `card-${Date.now()}.png`);
-  const videoPath = path.join(tmpDir, `reel-${Date.now()}.mp4`);
+  const memeCardPath = path.join(tmpDir, `meme-${Date.now()}.png`);
+  const videoPath = path.join(tmpDir, `tech-animated-reel-${Date.now()}.mp4`);
+  let sceneImages: string[] = [];
 
   try {
     const plan = await planDailyContent();
@@ -528,13 +641,13 @@ async function main() {
     console.log(`Summary: ${plan.summary}\n`);
 
     if (plan.contentType === 'IMAGE_MEME') {
-      renderMemeCard(plan, cardPath);
-      const publicUrl = await hostAssetOnGitHub(cardPath, plan.headline);
+      renderMemeCard(plan, memeCardPath);
+      const publicUrl = await hostAssetOnGitHub(memeCardPath, plan.headline);
       await publishToSocialMedia(plan, publicUrl);
     } else {
-      renderReelCard(plan, cardPath);
+      sceneImages = renderTechReelScenes(plan, tmpDir);
       const audioPath = await generateVoiceover(plan.script || plan.summary, tmpDir);
-      await renderReelVideo(cardPath, audioPath, videoPath);
+      await renderAnimatedTechVideo(sceneImages, audioPath, videoPath);
       const publicUrl = await hostAssetOnGitHub(videoPath, plan.headline);
       await publishToSocialMedia(plan, publicUrl);
     }
@@ -545,7 +658,8 @@ async function main() {
     process.exit(1);
   } finally {
     try {
-      if (fs.existsSync(cardPath)) fs.unlinkSync(cardPath);
+      sceneImages.forEach(p => fs.existsSync(p) && fs.unlinkSync(p));
+      if (fs.existsSync(memeCardPath)) fs.unlinkSync(memeCardPath);
       if (fs.existsSync(videoPath)) fs.unlinkSync(videoPath);
     } catch (_) {}
   }

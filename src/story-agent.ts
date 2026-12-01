@@ -37,9 +37,16 @@ interface StoryItem {
   publisher: string;
 }
 
+interface StoryScene {
+  badge: string;
+  headline: string;
+  captionText: string;
+}
+
 interface StoryScript {
   hindiTitle: string;
-  narration: string;
+  fullNarration: string;
+  scenes: StoryScene[];
   moral: string;
   caption: string;
   hashtags: string;
@@ -126,28 +133,49 @@ async function fetchStoryWeaverStory(): Promise<StoryItem> {
 }
 
 // ---------------------------------------------------------
-// 2. Adapt Story for Instagram Reel with Gemini
+// 2. Adapt Story with 4 Distinct Scenes with Gemini
 // ---------------------------------------------------------
 async function adaptStoryWithGemini(story: StoryItem): Promise<StoryScript> {
-  console.log(`Adapting "${story.title}" into Hindi video narration via Gemini (${MODEL_NAME})...`);
+  console.log(`Adapting "${story.title}" into 4-scene video story via Gemini (${MODEL_NAME})...`);
 
-  const prompt = `You are an award-winning Indian storyteller for the Instagram channel 'Kahani Ki Duniya' (@kahanikiduniya58).
-Based on this children's illustrated story from StoryWeaver:
+  const prompt = `You are a viral Indian children's storyteller for Instagram Reels (@kahanikiduniya58).
+Based on this illustrated story from StoryWeaver:
 Title: ${story.title}
 Synopsis: ${story.description}
 Author: ${story.authors}
 Illustrator: ${story.illustrators}
 
-Create a captivating, heartwarming 30-second Hindi spoken story narration for an Instagram Reel.
-Start with a charming hook, narrate the key adventurous moments, and conclude with an inspiring moral lesson for kids and parents.
+Create a captivating, multi-scene 25-30 second animated story for an Instagram Reel with exactly 4 chronological scenes.
 
-Return strictly valid JSON with these keys:
+Return strictly valid JSON:
 {
-  "hindiTitle": "कहानी का आकर्षक हिंदी शीर्षक",
-  "narration": "Spoken storytelling narration in pure, emotional Hindi (50-60 words). Smooth flow for voiceover. No English words, no asterisks, no emojis.",
-  "moral": "कहानी से क्या सीख मिलती है (एक प्रेरणादायक पंक्ति)",
+  "hindiTitle": "कहानी का आकर्षक हिंदी शीर्षक (max 5 words)",
+  "fullNarration": "Continuous, smooth spoken storytelling narration in pure, emotional Hindi (50-60 words). No English words, no asterisks, no emojis.",
+  "scenes": [
+    {
+      "badge": "✨ शुरुआत",
+      "headline": "शुरुआती दृश्य का शीर्षक",
+      "captionText": "पहले दृश्य का मुख्य संवाद (1 पंक्ति)"
+    },
+    {
+      "badge": "📖 सफर",
+      "headline": "रोमांचक सफर",
+      "captionText": "दूसरे दृश्य का मुख्य संवाद (1 पंक्ति)"
+    },
+    {
+      "badge": "⚡ मोड़",
+      "headline": "कहानी का मोड़",
+      "captionText": "तीसरे दृश्य का मुख्य संवाद (1 पंक्ति)"
+    },
+    {
+      "badge": "🌟 सीख",
+      "headline": "आज की सीख",
+      "captionText": "एक सुंदर प्रेरणादायक पंक्ति"
+    }
+  ],
+  "moral": "कहानी की मुख्य सीख (1 स्पष्ट प्रेरक वाक्य)",
   "caption": "Instagram caption in Hindi summarizing the story and moral",
-  "hashtags": "#KahaniKiDuniya #HindiKahaniya #StoryWeaver #HindiStories #BalKahani #MoralStories #HindiAudio"
+  "hashtags": "#KahaniKiDuniya #HindiKahaniya #StoryWeaver #HindiStories #BalKahani #MoralStories #KidsStory"
 }`;
 
   const response = await axios.post(
@@ -161,13 +189,21 @@ Return strictly valid JSON with these keys:
   const text = response.data.candidates?.[0]?.content?.parts?.[0]?.text;
   if (!text) throw new Error("Failed to generate story script from Gemini.");
 
-  const parsed = JSON.parse(text);
+  const p = JSON.parse(text);
+  const defaultScenes: StoryScene[] = [
+    { badge: "✨ शुरुआत", headline: story.title, captionText: "कहानी शुरू होती है..." },
+    { badge: "📖 सफर", headline: "रोमांचक सफर", captionText: story.description.slice(0, 40) },
+    { badge: "⚡ मोड़", headline: "बड़ा मोड़", captionText: "तभी कुछ ऐसा हुआ जिसने सब बदल दिया!" },
+    { badge: "🌟 सीख", headline: "आज की सीख", captionText: p.moral || "सच्चे दोस्त हमेशा साथ निभाते हैं।" }
+  ];
+
   return {
-    hindiTitle: parsed.hindiTitle || story.title,
-    narration: parsed.narration,
-    moral: parsed.moral || "हर अच्छी सोच एक नई शुरुआत लाती है।",
-    caption: parsed.caption || `${story.title}\n\n${story.description}`,
-    hashtags: parsed.hashtags || "#KahaniKiDuniya #HindiStories #BalKahani"
+    hindiTitle: p.hindiTitle || story.title,
+    fullNarration: p.fullNarration || story.description,
+    scenes: Array.isArray(p.scenes) && p.scenes.length >= 4 ? p.scenes.slice(0, 4) : defaultScenes,
+    moral: p.moral || "हर अच्छी सोच एक नई शुरुआत लाती है।",
+    caption: p.caption || `${story.title}\n\n${story.description}`,
+    hashtags: p.hashtags || "#KahaniKiDuniya #HindiStories #BalKahani"
   };
 }
 
@@ -185,7 +221,7 @@ async function generateHindiVoiceover(narration: string, outputDir: string): Pro
 }
 
 // ---------------------------------------------------------
-// 4. Render 1080x1920 Story Card with Canvas
+// Helper: Wrap Text
 // ---------------------------------------------------------
 function wrapText(ctx: SKRSContext2D, text: string, maxWidth: number): string[] {
   const words = text.split(' ');
@@ -206,128 +242,237 @@ function wrapText(ctx: SKRSContext2D, text: string, maxWidth: number): string[] 
   return lines;
 }
 
-async function renderStoryCard(story: StoryItem, script: StoryScript, outputPath: string): Promise<void> {
-  console.log("Rendering 1080x1920 vertical story card...");
+// ---------------------------------------------------------
+// 4. Render 4 Distinct Visual Scenes as Images
+// ---------------------------------------------------------
+async function renderAllStoryScenes(story: StoryItem, script: StoryScript, outputDir: string): Promise<string[]> {
+  console.log("Rendering 4 animated scenes for Story Reel...");
   const width = 1080;
   const height = 1920;
-  const canvas = createCanvas(width, height);
-  const ctx = canvas.getContext('2d');
+  const scenePaths: string[] = [];
 
-  // Background: Warm mystical storytelling gradient (Amber & Charcoal)
-  const bgGrad = ctx.createLinearGradient(0, 0, width, height);
-  bgGrad.addColorStop(0, '#1c1917');
-  bgGrad.addColorStop(0.5, '#292524');
-  bgGrad.addColorStop(1, '#0c0a09');
-  ctx.fillStyle = bgGrad;
-  ctx.fillRect(0, 0, width, height);
-
-  // Top Pill Badge
-  ctx.fillStyle = '#f59e0b';
-  ctx.beginPath();
-  ctx.roundRect(140, 130, 800, 76, 38);
-  ctx.fill();
-
-  ctx.fillStyle = '#000000';
-  ctx.font = 'bold 34px NotoSansDevanagari, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('✨ कहानी की दुनिया | आज की शिक्षाप्रद कहानी', width / 2, 182);
-
-  // Story Title in Hindi
-  ctx.fillStyle = '#fef3c7';
-  ctx.font = 'bold 54px NotoSansDevanagari, sans-serif';
-  ctx.fillText(script.hindiTitle, width / 2, 280);
-
-  // Central Illustration Frame
-  const imgX = 80;
-  const imgY = 330;
-  const imgW = 920;
-  const imgH = 820;
-
+  // Load illustration image
+  let bookImg: any = null;
   try {
-    const img = await loadImage(story.imageUrl);
-    ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(imgX, imgY, imgW, imgH, 36);
-    ctx.clip();
-    ctx.drawImage(img, imgX, imgY, imgW, imgH);
-    ctx.restore();
-
-    ctx.strokeStyle = '#f59e0b';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.roundRect(imgX, imgY, imgW, imgH, 36);
-    ctx.stroke();
-  } catch (imgErr) {
-    console.log("Could not load original image, using fallback frame.");
+    bookImg = await loadImage(story.imageUrl);
+  } catch (err) {
+    console.log("Illustration load note: Using gradient frame fallback.");
   }
 
-  // Attribution Credits (CC-BY 4.0 compliant)
-  const credY = 1180;
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-  ctx.beginPath();
-  ctx.roundRect(imgX, credY, imgW, 70, 20);
-  ctx.fill();
+  for (let i = 0; i < 4; i++) {
+    const canvas = createCanvas(width, height);
+    const ctx = canvas.getContext('2d');
+    const scene = script.scenes[i];
 
-  ctx.fillStyle = '#cbd5e1';
-  ctx.font = '24px NotoSansDevanagari, sans-serif';
-  ctx.textAlign = 'center';
-  const creditText = `लेखक: ${story.authors} | चित्रकार: ${story.illustrators} | ${story.publisher} (CC-BY 4.0)`;
-  ctx.fillText(creditText.slice(0, 70), width / 2, credY + 44);
+    // Background gradient
+    const bgGrad = ctx.createLinearGradient(0, 0, width, height);
+    bgGrad.addColorStop(0, '#1c1917');
+    bgGrad.addColorStop(0.5, '#292524');
+    bgGrad.addColorStop(1, '#0c0a09');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, width, height);
 
-  // Moral / सीख Box
-  const moralY = 1280;
-  ctx.fillStyle = 'rgba(245, 158, 11, 0.15)';
-  ctx.beginPath();
-  ctx.roundRect(imgX, moralY, imgW, 280, 32);
-  ctx.fill();
+    // Ambient glow accents
+    const glow = ctx.createRadialGradient(width / 2, 700, 50, width / 2, 700, 600);
+    glow.addColorStop(0, i === 3 ? 'rgba(245, 158, 11, 0.25)' : 'rgba(99, 102, 241, 0.18)');
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, width, height);
 
-  ctx.strokeStyle = 'rgba(245, 158, 11, 0.5)';
-  ctx.lineWidth = 3;
-  ctx.stroke();
+    // Scene indicator badge at top
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath();
+    ctx.roundRect(140, 130, 800, 74, 37);
+    ctx.fill();
 
-  ctx.fillStyle = '#f59e0b';
-  ctx.font = 'bold 36px NotoSansDevanagari, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillText('💡 कहानी की सीख:', imgX + 50, moralY + 65);
+    ctx.fillStyle = '#000000';
+    ctx.font = 'bold 34px NotoSansDevanagari, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`✨ ${scene.badge} • कहानी की दुनिया [${i + 1}/4]`, width / 2, 180);
 
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '32px NotoSansDevanagari, sans-serif';
-  const moralLines = wrapText(ctx, script.moral, imgW - 100);
-  let moralLineY = moralY + 130;
-  for (const mline of moralLines.slice(0, 3)) {
-    ctx.fillText(mline, imgX + 50, moralLineY);
-    moralLineY += 50;
+    // Story Headline for Scene
+    ctx.fillStyle = '#fef3c7';
+    ctx.font = 'bold 52px NotoSansDevanagari, sans-serif';
+    ctx.fillText(i === 0 ? script.hindiTitle : scene.headline, width / 2, 280);
+
+    // Central Illustration Frame (with variations per scene)
+    const imgX = 80;
+    const imgY = 340;
+    const imgW = 920;
+    const imgH = 800;
+
+    if (bookImg) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(imgX, imgY, imgW, imgH, 36);
+      ctx.clip();
+
+      if (i === 1) {
+        // Scene 2: Zoomed-in crop focusing on characters
+        ctx.drawImage(bookImg, imgX - 60, imgY - 40, imgW + 120, imgH + 80);
+      } else if (i === 2) {
+        // Scene 3: Shifted dramatic perspective
+        ctx.drawImage(bookImg, imgX + 30, imgY - 20, imgW + 80, imgH + 60);
+      } else {
+        // Scene 0 & 3: Full artwork
+        ctx.drawImage(bookImg, imgX, imgY, imgW, imgH);
+      }
+      ctx.restore();
+
+      ctx.strokeStyle = i === 3 ? '#fbbf24' : '#f59e0b';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(imgX, imgY, imgW, imgH, 36);
+      ctx.stroke();
+    }
+
+    // Credits Line
+    const credY = 1170;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+    ctx.beginPath();
+    ctx.roundRect(imgX, credY, imgW, 60, 18);
+    ctx.fill();
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '22px NotoSansDevanagari, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`मूल पुस्तक: ${story.title} | ${story.authors} | Pratham Books (CC-BY 4.0)`.slice(0, 72), width / 2, credY + 38);
+
+    // Scene Specific Content Card (Lower Box)
+    const boxY = 1260;
+    const boxH = 340;
+
+    if (i === 3) {
+      // Scene 4: Golden Moral & Call-To-Action Box
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.2)';
+      ctx.beginPath();
+      ctx.roundRect(imgX, boxY, imgW, boxH, 32);
+      ctx.fill();
+
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.fillStyle = '#f59e0b';
+      ctx.font = 'bold 36px NotoSansDevanagari, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('💡 आज की सीख (MORAL):', imgX + 50, boxY + 65);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '32px NotoSansDevanagari, sans-serif';
+      const moralLines = wrapText(ctx, script.moral, imgW - 100);
+      let mY = boxY + 125;
+      for (const ml of moralLines.slice(0, 3)) {
+        ctx.fillText(ml, imgX + 50, mY);
+        mY += 48;
+      }
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 28px NotoSansDevanagari, sans-serif';
+      ctx.fillText('👉 रोज़ाना नई कहानी के लिए अभी फॉलो करें!', imgX + 50, boxY + 290);
+    } else {
+      // Scenes 1, 2, 3: Narration Dialogue Card
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+      ctx.beginPath();
+      ctx.roundRect(imgX, boxY, imgW, boxH, 32);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#f59e0b';
+      ctx.font = 'bold 32px NotoSansDevanagari, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`दृश्य ${i + 1}: ${scene.headline}`, imgX + 50, boxY + 65);
+
+      ctx.fillStyle = '#f1f5f9';
+      ctx.font = '32px NotoSansDevanagari, sans-serif';
+      const captionLines = wrapText(ctx, `"${scene.captionText}"`, imgW - 100);
+      let cY = boxY + 130;
+      for (const cl of captionLines.slice(0, 4)) {
+        ctx.fillText(cl, imgX + 50, cY);
+        cY += 48;
+      }
+    }
+
+    // Footer Branding
+    const footerY = 1690;
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 38px NotoSansDevanagari, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('@kahanikiduniya58', width / 2, footerY);
+
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = 'bold 24px NotoSansDevanagari, sans-serif';
+    ctx.fillText('🔊 आवाज़ ऑन करें (TAP SCREEN FOR SOUND)', width / 2, footerY + 50);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '24px NotoSansDevanagari, sans-serif';
+    ctx.fillText('हर रोज़ एक नई सीख और प्यारी कहानी के लिए फॉलो करें', width / 2, footerY + 100);
+
+    const sceneFile = path.join(outputDir, `scene-${i + 1}-${Date.now()}.png`);
+    fs.writeFileSync(sceneFile, canvas.toBuffer('image/png'));
+    scenePaths.push(sceneFile);
   }
 
-  // Bottom Branding & Unmute Indicator
-  const footerY = 1680;
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 38px NotoSansDevanagari, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('@kahanikiduniya58', width / 2, footerY);
-
-  ctx.fillStyle = '#fbbf24';
-  ctx.font = 'bold 24px NotoSansDevanagari, sans-serif';
-  ctx.fillText('🔊 आवाज़ ऑन करें (TAP SCREEN FOR SOUND)', width / 2, footerY + 50);
-
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = '26px NotoSansDevanagari, sans-serif';
-  ctx.fillText('हर रोज़ एक नई सीख और प्यारी कहानी के लिए फॉलो करें', width / 2, footerY + 100);
-
-  fs.writeFileSync(outputPath, canvas.toBuffer('image/png'));
-  console.log(`Story card created at: ${outputPath}`);
+  console.log(`All 4 scenes rendered successfully.`);
+  return scenePaths;
 }
 
 // ---------------------------------------------------------
-// 5. Render Video with FFmpeg
+// 5. Render Multi-Scene Animated Video with FFmpeg
 // ---------------------------------------------------------
-async function renderStoryVideo(cardPath: string, audioPath: string, videoPath: string): Promise<void> {
-  console.log("Encoding 1080x1920 Story Reel via FFmpeg (44.1kHz stereo AAC)...");
-  const ffmpegCmd = `ffmpeg -y -loop 1 -i "${cardPath}" -i "${audioPath}" -c:v libx264 -tune stillimage -pix_fmt yuv420p -r 30 -g 60 -c:a aac -b:a 192k -ar 44100 -ac 2 -af "volume=2.2" -movflags +faststart -shortest "${videoPath}"`;
-  execSync(ffmpegCmd, { stdio: 'inherit' });
+async function renderAnimatedStoryVideo(sceneImages: string[], audioPath: string, outputVideoPath: string): Promise<void> {
+  console.log("Composing multi-scene animated Reel with Ken Burns motion & progress bar...");
+  const tmpDir = '/tmp';
 
-  const stats = fs.statSync(videoPath);
-  console.log(`Story video rendered (${(stats.size / 1024 / 1024).toFixed(2)} MB): ${videoPath}`);
+  // Measure audio duration
+  const durOut = execSync(`ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "${audioPath}"`, { encoding: 'utf-8' });
+  const totalDuration = parseFloat(durOut.trim()) || 24.0;
+  const sceneDur = totalDuration / sceneImages.length;
+  const fps = 30;
+  const framesPerScene = Math.ceil(sceneDur * fps);
+
+  console.log(`Total duration: ${totalDuration.toFixed(1)}s (${sceneDur.toFixed(1)}s per scene)`);
+
+  const clipPaths: string[] = [];
+  const motions = [
+    // Scene 1: Slow cinematic zoom in
+    `zoompan=z='min(zoom+0.0012,1.2)':d=${framesPerScene}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=${fps}`,
+    // Scene 2: Slow cinematic zoom out
+    `zoompan=z='max(1.15-0.0012*on,1.0)':d=${framesPerScene}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=${fps}`,
+    // Scene 3: Dynamic zoom in
+    `zoompan=z='min(zoom+0.0014,1.22)':d=${framesPerScene}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=${fps}`,
+    // Scene 4: Gentle focus zoom on moral
+    `zoompan=z='min(zoom+0.0008,1.1)':d=${framesPerScene}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=${fps}`
+  ];
+
+  for (let i = 0; i < sceneImages.length; i++) {
+    const clipFile = path.join(tmpDir, `clip-${i}-${Date.now()}.mp4`);
+    const motionFilter = motions[i] || motions[0];
+    const cmd = `ffmpeg -y -loop 1 -i "${sceneImages[i]}" -vf "${motionFilter}" -t ${sceneDur} -c:v libx264 -pix_fmt yuv420p "${clipFile}"`;
+    execSync(cmd, { stdio: 'inherit' });
+    clipPaths.push(clipFile);
+  }
+
+  // Create concat file
+  const concatFile = path.join(tmpDir, `concat-${Date.now()}.txt`);
+  const concatContent = clipPaths.map(p => `file '${p}'`).join('\n');
+  fs.writeFileSync(concatFile, concatContent);
+
+  // Stitch clips + merge audio + add animated gold progress bar
+  const concatCmd = `ffmpeg -y -f concat -safe 0 -i "${concatFile}" -i "${audioPath}" -vf "drawbox=x=0:y=1908:w=iw*t/${totalDuration}:h=12:color=0xf59e0b@0.9:t=fill" -c:v libx264 -pix_fmt yuv420p -r 30 -g 60 -c:a aac -b:a 192k -ar 44100 -ac 2 -af "volume=2.2" -movflags +faststart -shortest "${outputVideoPath}"`;
+  execSync(concatCmd, { stdio: 'inherit' });
+
+  // Cleanup clip files
+  try {
+    clipPaths.forEach(p => fs.existsSync(p) && fs.unlinkSync(p));
+    if (fs.existsSync(concatFile)) fs.unlinkSync(concatFile);
+  } catch (_) {}
+
+  const stats = fs.statSync(outputVideoPath);
+  console.log(`Animated multi-scene Reel produced (${(stats.size / 1024 / 1024).toFixed(2)} MB): ${outputVideoPath}`);
 }
 
 // ---------------------------------------------------------
@@ -424,23 +569,23 @@ async function publishStoryReel(videoUrl: string, caption: string, title: string
 // ---------------------------------------------------------
 async function runStoryAgent() {
   const tmpDir = '/tmp';
-  const cardPath = path.join(tmpDir, `story-card-${Date.now()}.png`);
-  const videoPath = path.join(tmpDir, `story-reel-${Date.now()}.mp4`);
+  const videoPath = path.join(tmpDir, `story-animated-reel-${Date.now()}.mp4`);
+  let sceneImages: string[] = [];
 
   try {
     const story = await fetchStoryWeaverStory();
     const script = await adaptStoryWithGemini(story);
 
-    console.log(`\n--- Story Script ---`);
+    console.log(`\n--- Story Script (4 Scenes) ---`);
     console.log(`Title: ${script.hindiTitle}`);
-    console.log(`Narration: ${script.narration}`);
+    console.log(`Narration: ${script.fullNarration}`);
     console.log(`Moral: ${script.moral}\n`);
 
     const fullCaption = `${script.hindiTitle}\n\n${script.moral}\n\n📖 मूल कहानी: StoryWeaver (Pratham Books)\nलेखक: ${story.authors}\nचित्रकार: ${story.illustrators} (CC-BY 4.0)\n\n${script.hashtags}`;
 
-    await renderStoryCard(story, script, cardPath);
-    const audioPath = await generateHindiVoiceover(script.narration, tmpDir);
-    await renderStoryVideo(cardPath, audioPath, videoPath);
+    sceneImages = await renderAllStoryScenes(story, script, tmpDir);
+    const audioPath = await generateHindiVoiceover(script.fullNarration, tmpDir);
+    await renderAnimatedStoryVideo(sceneImages, audioPath, videoPath);
 
     const videoUrl = await hostVideoOnGitHub(videoPath, script.hindiTitle);
     await publishStoryReel(videoUrl, fullCaption, script.hindiTitle);
@@ -452,7 +597,7 @@ async function runStoryAgent() {
     process.exit(1);
   } finally {
     try {
-      if (fs.existsSync(cardPath)) fs.unlinkSync(cardPath);
+      sceneImages.forEach(p => fs.existsSync(p) && fs.unlinkSync(p));
       if (fs.existsSync(videoPath)) fs.unlinkSync(videoPath);
     } catch (_) {}
   }
