@@ -1,4 +1,8 @@
-[
-  99,
-  195
-]
+{
+  "completedIds": [
+    99,
+    195,
+    1910
+  ],
+  "inProgress": null
+}

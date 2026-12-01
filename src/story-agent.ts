@@ -44,47 +44,93 @@ interface StoryScene {
 }
 
 interface StoryScript {
+  isMultiPart: boolean;
+  partNumber: number; // 1, 2, or 1 for complete
+  partLabel: string;  // "भाग १ / PART 1", "भाग २ / PART 2", "पूर्ण कहानी / FULL STORY"
   hindiTitle: string;
   fullNarration: string;
   scenes: StoryScene[];
   moral: string;
+  ctaMessage: string;
   caption: string;
   hashtags: string;
 }
 
+interface InProgressStory {
+  storyId: number;
+  slug: string;
+  part: number; // usually 2
+  title: string;
+  description: string;
+}
+
+interface StoryState {
+  completedIds: number[];
+  inProgress?: InProgressStory | null;
+}
+
 const POSTED_STORIES_FILE = path.resolve('posted_stories.json');
 
-function getPostedStoryIds(): number[] {
+function getStoryState(): StoryState {
   if (fs.existsSync(POSTED_STORIES_FILE)) {
     try {
-      return JSON.parse(fs.readFileSync(POSTED_STORIES_FILE, 'utf-8'));
+      const data = JSON.parse(fs.readFileSync(POSTED_STORIES_FILE, 'utf-8'));
+      if (Array.isArray(data)) {
+        return { completedIds: data, inProgress: null };
+      }
+      return {
+        completedIds: Array.isArray(data.completedIds) ? data.completedIds : [],
+        inProgress: data.inProgress || null
+      };
     } catch {
-      return [];
+      return { completedIds: [], inProgress: null };
     }
   }
-  return [];
+  return { completedIds: [], inProgress: null };
 }
 
-function markStoryAsPosted(storyId: number) {
-  const ids = getPostedStoryIds();
-  if (!ids.includes(storyId)) {
-    ids.push(storyId);
-    fs.writeFileSync(POSTED_STORIES_FILE, JSON.stringify(ids, null, 2));
+function saveStoryState(state: StoryState) {
+  fs.writeFileSync(POSTED_STORIES_FILE, JSON.stringify(state, null, 2));
+}
+
+// ---------------------------------------------------------
+// 1. Fetch Story Details (Next new story OR Part 2)
+// ---------------------------------------------------------
+async function getNextStoryToProcess(): Promise<{ story: StoryItem; targetPart: number }> {
+  const state = getStoryState();
+
+  // If there is an in-progress multi-part story waiting for Part 2:
+  if (state.inProgress && state.inProgress.part === 2) {
+    console.log(`Continuing in-progress story: Part 2 of [${state.inProgress.storyId}] "${state.inProgress.title}"...`);
+    const detailRes = await axios.get(`https://storyweaver.org.in/api/v1/stories/${state.inProgress.slug}`);
+    const d = detailRes.data?.data;
+
+    const authors = d.authors?.map((a: any) => a.name).join(', ') || 'Pratham Books';
+    const illustrators = d.illustrators?.map((i: any) => i.name).join(', ') || 'StoryWeaver Artists';
+    const sizes = d.coverImage?.sizes || [];
+    const imageUrl = sizes.length > 0 ? sizes[sizes.length - 1].url : '';
+
+    return {
+      story: {
+        id: d.id || state.inProgress.storyId,
+        title: d.name || state.inProgress.title,
+        slug: d.slug || state.inProgress.slug,
+        description: d.description || state.inProgress.description,
+        authors,
+        illustrators,
+        imageUrl,
+        publisher: d.publisher?.name || 'Pratham Books'
+      },
+      targetPart: 2
+    };
   }
-}
 
-// ---------------------------------------------------------
-// 1. Fetch Top Rated Hindi Story from StoryWeaver API
-// ---------------------------------------------------------
-async function fetchStoryWeaverStory(): Promise<StoryItem> {
+  // Otherwise, fetch a brand new story from StoryWeaver API
   console.log("Fetching top-rated Hindi stories from StoryWeaver API...");
-  const postedIds = getPostedStoryIds();
-
   let selectedSummary: any = null;
   let page = 1;
 
-  // Search through pages to find the first unposted story
-  while (!selectedSummary && page <= 15) {
+  while (!selectedSummary && page <= 20) {
     const searchRes = await axios.get('https://storyweaver.org.in/api/v1/books-search', {
       params: {
         'languages[]': 'Hindi',
@@ -95,23 +141,22 @@ async function fetchStoryWeaverStory(): Promise<StoryItem> {
     });
 
     const stories = searchRes.data?.data || [];
-    selectedSummary = stories.find((s: any) => !postedIds.includes(s.id));
+    selectedSummary = stories.find((s: any) => !state.completedIds.includes(s.id));
     if (!selectedSummary) {
       page++;
     }
   }
 
   if (!selectedSummary) {
-    console.log("Cycling from first story...");
+    console.log("Cycling from beginning of catalog...");
     const fallbackRes = await axios.get('https://storyweaver.org.in/api/v1/books-search', {
       params: { 'languages[]': 'Hindi', sort: 'Most Liked', page: 1, per_page: 1 }
     });
     selectedSummary = fallbackRes.data?.data?.[0];
   }
 
-  console.log(`Selected story: [${selectedSummary.id}] "${selectedSummary.title}" (slug: ${selectedSummary.slug})`);
+  console.log(`Selected new story: [${selectedSummary.id}] "${selectedSummary.title}" (slug: ${selectedSummary.slug})`);
 
-  // Fetch full details of selected story
   const detailRes = await axios.get(`https://storyweaver.org.in/api/v1/stories/${selectedSummary.slug}`);
   const d = detailRes.data?.data;
 
@@ -121,62 +166,123 @@ async function fetchStoryWeaverStory(): Promise<StoryItem> {
   const imageUrl = sizes.length > 0 ? sizes[sizes.length - 1].url : selectedSummary.coverImage?.sizes?.[0]?.url;
 
   return {
-    id: d.id || selectedSummary.id,
-    title: d.name || selectedSummary.title,
-    slug: d.slug || selectedSummary.slug,
-    description: d.description || selectedSummary.title,
-    authors,
-    illustrators,
-    imageUrl,
-    publisher: d.publisher?.name || 'Pratham Books'
+    story: {
+      id: d.id || selectedSummary.id,
+      title: d.name || selectedSummary.title,
+      slug: d.slug || selectedSummary.slug,
+      description: d.description || selectedSummary.title,
+      authors,
+      illustrators,
+      imageUrl,
+      publisher: d.publisher?.name || 'Pratham Books'
+    },
+    targetPart: 1
   };
 }
 
 // ---------------------------------------------------------
-// 2. Adapt Story with 4 Distinct Scenes with Gemini
+// 2. Adapt Story with Gemini (Complete Arc OR Part 1/2)
 // ---------------------------------------------------------
-async function adaptStoryWithGemini(story: StoryItem): Promise<StoryScript> {
-  console.log(`Adapting "${story.title}" into 4-scene video story via Gemini (${MODEL_NAME})...`);
+async function adaptStoryWithGemini(story: StoryItem, targetPart: number): Promise<StoryScript> {
+  console.log(`Adapting "${story.title}" (target part: ${targetPart}) via Gemini (${MODEL_NAME})...`);
 
-  const prompt = `You are a viral Indian children's storyteller for Instagram Reels (@kahanikiduniya58).
+  let prompt = '';
+
+  if (targetPart === 2) {
+    // PART 2 (FINAL RESOLUTION & MORAL)
+    prompt = `You are a viral Indian children's storyteller for Instagram Reels (@kahanikiduniya58).
+You are writing PART 2 (FINAL PART / अंतिम भाग) of this story:
+Title: ${story.title}
+Synopsis: ${story.description}
+Author: ${story.authors}
+
+Part 1 ended on an exciting cliffhanger.
+Now in Part 2:
+- Resolve the mystery or challenge in a heartwarming, clever way.
+- Finish the entire story with a satisfying, memorable conclusion.
+- Conclude with the inspiring moral lesson for children and families.
+
+Return strictly valid JSON:
+{
+  "isMultiPart": true,
+  "partNumber": 2,
+  "partLabel": "भाग २ (अंतिम भाग) / PART 2 (FINAL)",
+  "hindiTitle": "कहानी का शीर्षक (भाग २)",
+  "fullNarration": "Continuous, exciting spoken storytelling narration in pure, emotional Hindi (50-60 words). Conclude the story fully. No English words, no asterisks, no emojis.",
+  "scenes": [
+    {
+      "badge": "⚡ बड़ा मोड़",
+      "headline": "दृश्य का शीर्षक",
+      "captionText": "पहले दृश्य का मुख्य संवाद (1 पंक्ति)"
+    },
+    {
+      "badge": "🔍 राज़ खुला",
+      "headline": "रहस्य का खुलासा",
+      "captionText": "दूसरे दृश्य का मुख्य संवाद (1 पंक्ति)"
+    },
+    {
+      "badge": "🎉 सुखद अंत",
+      "headline": "कहानी का समापन",
+      "captionText": "तीसरे दृश्य का मुख्य संवाद (1 पंक्ति)"
+    },
+    {
+      "badge": "🌟 अंतिम सीख",
+      "headline": "कहानी की सीख",
+      "captionText": "एक सुंदर प्रेरणादायक पंक्ति"
+    }
+  ],
+  "moral": "कहानी से मिली मुख्य सीख (1 स्पष्ट प्रेरक वाक्य)",
+  "ctaMessage": "रोज़ाना ऐसी ही प्यारी कहानियों के लिए फॉलो करें: @kahanikiduniya58",
+  "caption": "Instagram caption in Hindi celebrating the finale of the story and sharing the moral",
+  "hashtags": "#KahaniKiDuniya #Part2 #HindiKahaniya #StoryWeaver #MoralStories #HindiStories"
+}`;
+  } else {
+    // NEW STORY: Decide between COMPLETE story or PART 1
+    prompt = `You are a viral Indian children's storyteller for Instagram Reels (@kahanikiduniya58).
 Based on this illustrated story from StoryWeaver:
 Title: ${story.title}
 Synopsis: ${story.description}
 Author: ${story.authors}
-Illustrator: ${story.illustrators}
 
-Create a captivating, multi-scene 25-30 second animated story for an Instagram Reel with exactly 4 chronological scenes.
+Decide the best structure:
+1. If the story has a simple, sweet moral that can be 100% completed from start to finish with a satisfying resolution in 25-30 seconds: set isMultiPart=false (partLabel="पूर्ण कहानी / FULL STORY").
+2. If the story has an exciting mystery, adventure, or conflict that works best as a 2-part cliffhanger: set isMultiPart=true (partLabel="भाग १ / PART 1"). End the narration with a suspenseful cliffhanger hook and ask viewers to follow to see Part 2!
 
 Return strictly valid JSON:
 {
+  "isMultiPart": boolean,
+  "partNumber": 1,
+  "partLabel": "पूर्ण कहानी / FULL STORY" OR "भाग १ / PART 1",
   "hindiTitle": "कहानी का आकर्षक हिंदी शीर्षक (max 5 words)",
-  "fullNarration": "Continuous, smooth spoken storytelling narration in pure, emotional Hindi (50-60 words). No English words, no asterisks, no emojis.",
+  "fullNarration": "Continuous spoken storytelling narration in pure, emotional Hindi (50-60 words). If isMultiPart=true: build suspense and end with an exciting cliffhanger hook. If isMultiPart=false: complete the story from start to finish with a moral. No English words, no asterisks, no emojis.",
   "scenes": [
     {
-      "badge": "✨ शुरुआत",
-      "headline": "शुरुआती दृश्य का शीर्षक",
-      "captionText": "पहले दृश्य का मुख्य संवाद (1 पंक्ति)"
+      "badge": "✨ दृश्य १",
+      "headline": "...",
+      "captionText": "..."
     },
     {
-      "badge": "📖 सफर",
-      "headline": "रोमांचक सफर",
-      "captionText": "दूसरे दृश्य का मुख्य संवाद (1 पंक्ति)"
+      "badge": "📖 दृश्य २",
+      "headline": "...",
+      "captionText": "..."
     },
     {
-      "badge": "⚡ मोड़",
-      "headline": "कहानी का मोड़",
-      "captionText": "तीसरे दृश्य का मुख्य संवाद (1 पंक्ति)"
+      "badge": "⚡ दृश्य ३",
+      "headline": "...",
+      "captionText": "..."
     },
     {
-      "badge": "🌟 सीख",
-      "headline": "आज की सीख",
-      "captionText": "एक सुंदर प्रेरणादायक पंक्ति"
+      "badge": "🌟 दृश्य ४",
+      "headline": "...",
+      "captionText": "..."
     }
   ],
-  "moral": "कहानी की मुख्य सीख (1 स्पष्ट प्रेरक वाक्य)",
-  "caption": "Instagram caption in Hindi summarizing the story and moral",
-  "hashtags": "#KahaniKiDuniya #HindiKahaniya #StoryWeaver #HindiStories #BalKahani #MoralStories #KidsStory"
+  "moral": "कहानी की मुख्य सीख (या भाग १ का सस्पेंस सबक)",
+  "ctaMessage": "If isMultiPart: 'भाग २ देखने के लिए अभी फॉलो करें: @kahanikiduniya58' If complete: 'रोज़ाना नई कहानी के लिए अभी फॉलो करें: @kahanikiduniya58'",
+  "caption": "Instagram caption in Hindi with hooks and context",
+  "hashtags": "#KahaniKiDuniya #HindiKahaniya #StoryWeaver #HindiStories #BalKahani #MoralStories"
 }`;
+  }
 
   const response = await axios.post(
     `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${GEMINI_API_KEY}`,
@@ -190,18 +296,23 @@ Return strictly valid JSON:
   if (!text) throw new Error("Failed to generate story script from Gemini.");
 
   const p = JSON.parse(text);
+
   const defaultScenes: StoryScene[] = [
     { badge: "✨ शुरुआत", headline: story.title, captionText: "कहानी शुरू होती है..." },
     { badge: "📖 सफर", headline: "रोमांचक सफर", captionText: story.description.slice(0, 40) },
     { badge: "⚡ मोड़", headline: "बड़ा मोड़", captionText: "तभी कुछ ऐसा हुआ जिसने सब बदल दिया!" },
-    { badge: "🌟 सीख", headline: "आज की सीख", captionText: p.moral || "सच्चे दोस्त हमेशा साथ निभाते हैं।" }
+    { badge: "🌟 सीख", headline: "अंतिम दृश्य", captionText: p.moral || "सच्चे दोस्त हमेशा साथ निभाते हैं।" }
   ];
 
   return {
+    isMultiPart: p.isMultiPart !== undefined ? Boolean(p.isMultiPart) : (targetPart === 2),
+    partNumber: targetPart,
+    partLabel: p.partLabel || (targetPart === 2 ? "भाग २ (अंतिम भाग) / PART 2" : p.isMultiPart ? "भाग १ / PART 1" : "पूर्ण कहानी / FULL STORY"),
     hindiTitle: p.hindiTitle || story.title,
     fullNarration: p.fullNarration || story.description,
     scenes: Array.isArray(p.scenes) && p.scenes.length >= 4 ? p.scenes.slice(0, 4) : defaultScenes,
     moral: p.moral || "हर अच्छी सोच एक नई शुरुआत लाती है।",
+    ctaMessage: p.ctaMessage || (p.isMultiPart && targetPart === 1 ? "भाग २ देखने के लिए अभी फॉलो करें!" : "रोज़ाना नई कहानी के लिए फॉलो करें!"),
     caption: p.caption || `${story.title}\n\n${story.description}`,
     hashtags: p.hashtags || "#KahaniKiDuniya #HindiStories #BalKahani"
   };
@@ -243,15 +354,14 @@ function wrapText(ctx: SKRSContext2D, text: string, maxWidth: number): string[] 
 }
 
 // ---------------------------------------------------------
-// 4. Render 4 Distinct Visual Scenes as Images
+// 4. Render 4 Distinct Visual Scenes with Part Labels & Cliffhanger
 // ---------------------------------------------------------
 async function renderAllStoryScenes(story: StoryItem, script: StoryScript, outputDir: string): Promise<string[]> {
-  console.log("Rendering 4 animated scenes for Story Reel...");
+  console.log(`Rendering 4 animated scenes for Story Reel [${script.partLabel}]...`);
   const width = 1080;
   const height = 1920;
   const scenePaths: string[] = [];
 
-  // Load illustration image
   let bookImg: any = null;
   try {
     bookImg = await loadImage(story.imageUrl);
@@ -274,28 +384,33 @@ async function renderAllStoryScenes(story: StoryItem, script: StoryScript, outpu
 
     // Ambient glow accents
     const glow = ctx.createRadialGradient(width / 2, 700, 50, width / 2, 700, 600);
-    glow.addColorStop(0, i === 3 ? 'rgba(245, 158, 11, 0.25)' : 'rgba(99, 102, 241, 0.18)');
+    const glowColor = (script.isMultiPart && script.partNumber === 1 && i === 3)
+      ? 'rgba(239, 68, 68, 0.3)' // Red dramatic glow for cliffhanger
+      : i === 3
+      ? 'rgba(245, 158, 11, 0.28)'
+      : 'rgba(99, 102, 241, 0.2)';
+    glow.addColorStop(0, glowColor);
     glow.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, width, height);
 
-    // Scene indicator badge at top
-    ctx.fillStyle = '#f59e0b';
+    // Top Pill Badge with Prominent Part Indicator
+    ctx.fillStyle = (script.isMultiPart && script.partNumber === 1) ? '#ef4444' : '#f59e0b';
     ctx.beginPath();
-    ctx.roundRect(140, 130, 800, 74, 37);
+    ctx.roundRect(120, 130, 840, 76, 38);
     ctx.fill();
 
     ctx.fillStyle = '#000000';
-    ctx.font = 'bold 34px NotoSansDevanagari, sans-serif';
+    ctx.font = 'bold 32px NotoSansDevanagari, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`✨ ${scene.badge} • कहानी की दुनिया [${i + 1}/4]`, width / 2, 180);
+    ctx.fillText(`✨ ${script.partLabel} | कहानी की दुनिया [${i + 1}/4]`, width / 2, 180);
 
     // Story Headline for Scene
     ctx.fillStyle = '#fef3c7';
-    ctx.font = 'bold 52px NotoSansDevanagari, sans-serif';
+    ctx.font = 'bold 50px NotoSansDevanagari, sans-serif';
     ctx.fillText(i === 0 ? script.hindiTitle : scene.headline, width / 2, 280);
 
-    // Central Illustration Frame (with variations per scene)
+    // Central Illustration Frame
     const imgX = 80;
     const imgY = 340;
     const imgW = 920;
@@ -308,18 +423,15 @@ async function renderAllStoryScenes(story: StoryItem, script: StoryScript, outpu
       ctx.clip();
 
       if (i === 1) {
-        // Scene 2: Zoomed-in crop focusing on characters
         ctx.drawImage(bookImg, imgX - 60, imgY - 40, imgW + 120, imgH + 80);
       } else if (i === 2) {
-        // Scene 3: Shifted dramatic perspective
         ctx.drawImage(bookImg, imgX + 30, imgY - 20, imgW + 80, imgH + 60);
       } else {
-        // Scene 0 & 3: Full artwork
         ctx.drawImage(bookImg, imgX, imgY, imgW, imgH);
       }
       ctx.restore();
 
-      ctx.strokeStyle = i === 3 ? '#fbbf24' : '#f59e0b';
+      ctx.strokeStyle = (script.isMultiPart && script.partNumber === 1 && i === 3) ? '#ef4444' : '#f59e0b';
       ctx.lineWidth = 4;
       ctx.beginPath();
       ctx.roundRect(imgX, imgY, imgW, imgH, 36);
@@ -336,40 +448,72 @@ async function renderAllStoryScenes(story: StoryItem, script: StoryScript, outpu
     ctx.fillStyle = '#cbd5e1';
     ctx.font = '22px NotoSansDevanagari, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`मूल पुस्तक: ${story.title} | ${story.authors} | Pratham Books (CC-BY 4.0)`.slice(0, 72), width / 2, credY + 38);
+    const creditText = `मूल पुस्तक: ${story.title} | ${story.authors} | Pratham Books (CC-BY 4.0)`;
+    ctx.fillText(creditText.slice(0, 72), width / 2, credY + 38);
 
     // Scene Specific Content Card (Lower Box)
     const boxY = 1260;
     const boxH = 340;
 
     if (i === 3) {
-      // Scene 4: Golden Moral & Call-To-Action Box
-      ctx.fillStyle = 'rgba(245, 158, 11, 0.2)';
-      ctx.beginPath();
-      ctx.roundRect(imgX, boxY, imgW, boxH, 32);
-      ctx.fill();
+      // Scene 4: EITHER Cliffhanger Callout (Part 1) OR Moral Resolution (Part 2 / Complete)
+      if (script.isMultiPart && script.partNumber === 1) {
+        // CLIFFHANGER CALLOUT
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.2)';
+        ctx.beginPath();
+        ctx.roundRect(imgX, boxY, imgW, boxH, 32);
+        ctx.fill();
 
-      ctx.strokeStyle = '#f59e0b';
-      ctx.lineWidth = 3;
-      ctx.stroke();
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 3;
+        ctx.stroke();
 
-      ctx.fillStyle = '#f59e0b';
-      ctx.font = 'bold 36px NotoSansDevanagari, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText('💡 आज की सीख (MORAL):', imgX + 50, boxY + 65);
+        ctx.fillStyle = '#fca5a5';
+        ctx.font = 'bold 36px NotoSansDevanagari, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('⏳ क्या होगा आगे? (CLIFFHANGER):', imgX + 50, boxY + 65);
 
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '32px NotoSansDevanagari, sans-serif';
-      const moralLines = wrapText(ctx, script.moral, imgW - 100);
-      let mY = boxY + 125;
-      for (const ml of moralLines.slice(0, 3)) {
-        ctx.fillText(ml, imgX + 50, mY);
-        mY += 48;
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '32px NotoSansDevanagari, sans-serif';
+        const cliffLines = wrapText(ctx, `कहानी का रोमांचक मोड़ आ गया है! आगे क्या हुआ जानने के लिए भाग २ ज़रूर देखें!`, imgW - 100);
+        let cy = boxY + 125;
+        for (const cl of cliffLines.slice(0, 2)) {
+          ctx.fillText(cl, imgX + 50, cy);
+          cy += 48;
+        }
+
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = 'bold 30px NotoSansDevanagari, sans-serif';
+        ctx.fillText('👉 भाग २ देखने के लिए अभी फॉलो करें!', imgX + 50, boxY + 285);
+      } else {
+        // MORAL RESOLUTION
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.2)';
+        ctx.beginPath();
+        ctx.roundRect(imgX, boxY, imgW, boxH, 32);
+        ctx.fill();
+
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.fillStyle = '#f59e0b';
+        ctx.font = 'bold 36px NotoSansDevanagari, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('💡 आज की सीख (MORAL):', imgX + 50, boxY + 65);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '32px NotoSansDevanagari, sans-serif';
+        const moralLines = wrapText(ctx, script.moral, imgW - 100);
+        let mY = boxY + 125;
+        for (const ml of moralLines.slice(0, 3)) {
+          ctx.fillText(ml, imgX + 50, mY);
+          mY += 48;
+        }
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 28px NotoSansDevanagari, sans-serif';
+        ctx.fillText('👉 रोज़ाना नई कहानी के लिए अभी फॉलो करें!', imgX + 50, boxY + 285);
       }
-
-      ctx.fillStyle = '#38bdf8';
-      ctx.font = 'bold 28px NotoSansDevanagari, sans-serif';
-      ctx.fillText('👉 रोज़ाना नई कहानी के लिए अभी फॉलो करें!', imgX + 50, boxY + 290);
     } else {
       // Scenes 1, 2, 3: Narration Dialogue Card
       ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
@@ -416,7 +560,6 @@ async function renderAllStoryScenes(story: StoryItem, script: StoryScript, outpu
     scenePaths.push(sceneFile);
   }
 
-  console.log(`All 4 scenes rendered successfully.`);
   return scenePaths;
 }
 
@@ -427,7 +570,6 @@ async function renderAnimatedStoryVideo(sceneImages: string[], audioPath: string
   console.log("Composing multi-scene animated Reel with Ken Burns motion & progress bar...");
   const tmpDir = '/tmp';
 
-  // Measure audio duration
   const durOut = execSync(`ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "${audioPath}"`, { encoding: 'utf-8' });
   const totalDuration = parseFloat(durOut.trim()) || 24.0;
   const sceneDur = totalDuration / sceneImages.length;
@@ -438,34 +580,25 @@ async function renderAnimatedStoryVideo(sceneImages: string[], audioPath: string
 
   const clipPaths: string[] = [];
   const motions = [
-    // Scene 1: Slow cinematic zoom in
     `zoompan=z='min(zoom+0.0012,1.2)':d=${framesPerScene}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=${fps}`,
-    // Scene 2: Slow cinematic zoom out
     `zoompan=z='max(1.15-0.0012*on,1.0)':d=${framesPerScene}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=${fps}`,
-    // Scene 3: Dynamic zoom in
     `zoompan=z='min(zoom+0.0014,1.22)':d=${framesPerScene}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=${fps}`,
-    // Scene 4: Gentle focus zoom on moral
     `zoompan=z='min(zoom+0.0008,1.1)':d=${framesPerScene}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=${fps}`
   ];
 
   for (let i = 0; i < sceneImages.length; i++) {
     const clipFile = path.join(tmpDir, `clip-${i}-${Date.now()}.mp4`);
-    const motionFilter = motions[i] || motions[0];
-    const cmd = `ffmpeg -y -loop 1 -i "${sceneImages[i]}" -vf "${motionFilter}" -t ${sceneDur} -c:v libx264 -pix_fmt yuv420p "${clipFile}"`;
+    const cmd = `ffmpeg -y -loop 1 -i "${sceneImages[i]}" -vf "${motions[i]}" -t ${sceneDur} -c:v libx264 -pix_fmt yuv420p "${clipFile}"`;
     execSync(cmd, { stdio: 'inherit' });
     clipPaths.push(clipFile);
   }
 
-  // Create concat file
   const concatFile = path.join(tmpDir, `concat-${Date.now()}.txt`);
-  const concatContent = clipPaths.map(p => `file '${p}'`).join('\n');
-  fs.writeFileSync(concatFile, concatContent);
+  fs.writeFileSync(concatFile, clipPaths.map(p => `file '${p}'`).join('\n'));
 
-  // Stitch clips + merge audio + add animated gold progress bar
   const concatCmd = `ffmpeg -y -f concat -safe 0 -i "${concatFile}" -i "${audioPath}" -vf "drawbox=x=0:y=1908:w=iw*t/${totalDuration}:h=12:color=0xf59e0b@0.9:t=fill" -c:v libx264 -pix_fmt yuv420p -r 30 -g 60 -c:a aac -b:a 192k -ar 44100 -ac 2 -af "volume=2.2" -movflags +faststart -shortest "${outputVideoPath}"`;
   execSync(concatCmd, { stdio: 'inherit' });
 
-  // Cleanup clip files
   try {
     clipPaths.forEach(p => fs.existsSync(p) && fs.unlinkSync(p));
     if (fs.existsSync(concatFile)) fs.unlinkSync(concatFile);
@@ -573,25 +706,46 @@ async function runStoryAgent() {
   let sceneImages: string[] = [];
 
   try {
-    const story = await fetchStoryWeaverStory();
-    const script = await adaptStoryWithGemini(story);
+    const { story, targetPart } = await getNextStoryToProcess();
+    const script = await adaptStoryWithGemini(story, targetPart);
 
-    console.log(`\n--- Story Script (4 Scenes) ---`);
+    console.log(`\n--- Story Script [${script.partLabel}] ---`);
     console.log(`Title: ${script.hindiTitle}`);
     console.log(`Narration: ${script.fullNarration}`);
-    console.log(`Moral: ${script.moral}\n`);
+    console.log(`Moral: ${script.moral}`);
+    console.log(`CTA: ${script.ctaMessage}\n`);
 
-    const fullCaption = `${script.hindiTitle}\n\n${script.moral}\n\n📖 मूल कहानी: StoryWeaver (Pratham Books)\nलेखक: ${story.authors}\nचित्रकार: ${story.illustrators} (CC-BY 4.0)\n\n${script.hashtags}`;
+    const fullCaption = `${script.hindiTitle} [${script.partLabel}]\n\n${script.moral}\n\n${script.ctaMessage}\n\n📖 मूल कहानी: StoryWeaver (Pratham Books)\nलेखक: ${story.authors}\nचित्रकार: ${story.illustrators} (CC-BY 4.0)\n\n${script.hashtags}`;
 
     sceneImages = await renderAllStoryScenes(story, script, tmpDir);
     const audioPath = await generateHindiVoiceover(script.fullNarration, tmpDir);
     await renderAnimatedStoryVideo(sceneImages, audioPath, videoPath);
 
-    const videoUrl = await hostVideoOnGitHub(videoPath, script.hindiTitle);
-    await publishStoryReel(videoUrl, fullCaption, script.hindiTitle);
+    const videoUrl = await hostVideoOnGitHub(videoPath, `${script.hindiTitle} - ${script.partLabel}`);
+    await publishStoryReel(videoUrl, fullCaption, `${script.hindiTitle} - ${script.partLabel}`);
 
-    markStoryAsPosted(story.id);
-    console.log(`\nStory [${story.id}] "${story.title}" successfully completed and marked as posted!`);
+    // Update Story State
+    const state = getStoryState();
+    if (script.isMultiPart && targetPart === 1) {
+      // Part 1 posted! Save inProgress so the very next run posts Part 2
+      state.inProgress = {
+        storyId: story.id,
+        slug: story.slug,
+        part: 2,
+        title: story.title,
+        description: story.description
+      };
+      console.log(`\nPart 1 published! Part 2 queued for the next automated run.`);
+    } else {
+      // Completed (either full single story or finished Part 2)
+      if (!state.completedIds.includes(story.id)) {
+        state.completedIds.push(story.id);
+      }
+      state.inProgress = null;
+      console.log(`\nStory [${story.id}] "${story.title}" fully completed and marked as finished!`);
+    }
+
+    saveStoryState(state);
   } catch (err: any) {
     console.error("Error in Story Agent:", err.response?.data || err.message);
     process.exit(1);
