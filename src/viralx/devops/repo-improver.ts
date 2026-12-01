@@ -45,7 +45,7 @@ export class RepoImprover {
     const md = `# 🛠️ ViralX Autonomous GitHub Self-Improvement Log
 *Last Cycle: ${new Date().toLocaleString()}*
 
-ViralX runs an autonomous engineering loop every 6 hours on GitHub Actions to evaluate the repository, optimize prompts, enhance viral hooks, and commit verified updates directly to \`master\`.
+ViralX runs an autonomous engineering loop hourly on GitHub Actions to evaluate the repository, optimize prompts, enhance viral hooks, and commit verified updates directly to \`master\`.
 
 ---
 
@@ -108,7 +108,7 @@ ${history
    🛠️ VIRALX: AUTONOMOUS AI REPOSITORY IMPROVER
 ============================================================
 Time: ${new Date().toLocaleString()}
-Mode: 6-Hour Scheduled AI Self-Enhancement Loop
+Mode: Hourly Scheduled AI Self-Enhancement Loop
 `);
 
     if (!CONFIG.gemini.apiKey) {
@@ -136,8 +136,8 @@ Mode: 6-Hour Scheduled AI Self-Enhancement Loop
       'src/index.ts',
     ];
 
-    // Pick candidate based on 6-hour time window slot
-    const slot = Math.floor(Date.now() / (1000 * 60 * 60 * 6)) % candidateFiles.length;
+    // Pick candidate based on 1-hour time window slot
+    const slot = Math.floor(Date.now() / (1000 * 60 * 60)) % candidateFiles.length;
     const targetFile = candidateFiles[slot];
     const fileContent = fs.readFileSync(path.resolve(targetFile), 'utf-8');
 

@@ -26,7 +26,7 @@ ViralX operates as a senior digital content strategist, video producer, and DevO
    PHASE 1                 PHASE 2                  PHASE 3                 PHASE 4
 Performance &          Trend Scout &            Video Creation          Autonomous GitHub
 Analytics Engine        Hook Matrix                 Studio                Self-Improver
- (Meta API v22.0)    (A/B/C Hook Testing)     (Multi-Scene Reels)     (Every 6 Hours to master)
+ (Meta API v22.0)    (A/B/C Hook Testing)     (Multi-Scene Reels)     (Hourly to master)
        │                       │                        │                       │
        └───────────────────────┼────────────────────────┴───────────────────────┘
                                ▼
@@ -54,7 +54,7 @@ Analytics Engine        Hook Matrix                 Studio                Self-I
 * Manages pre-generated draft reels in `data/viralx/drafts/`.
 
 ### 4. Autonomous GitHub Self-Improver (`src/viralx/devops/`)
-* Runs an automated self-enhancement loop **every 6 hours** on GitHub Actions (`.github/workflows/viralx-improver.yml`).
+* Runs an automated self-enhancement loop **every 1 hour** on GitHub Actions (`.github/workflows/viralx-improver.yml`).
 * Evaluates the repository codebase with Gemini AI for viral retention hooks, performance, and code quality.
 * Validates changes with `npm run build && npm test` (100% test passing required).
 * Automatically commits and pushes verified improvements directly to `master` so the next scheduled run immediately uses the latest code.
@@ -114,7 +114,7 @@ npm run viralx:improve
 | **Story Agent** | `.github/workflows/story-agent.yml` | Hourly (`cron: 0 * * * *`) | Publishes illustrated Hindi story reels with Part 1/2 cliffhangers |
 | **Tech Agent** | `.github/workflows/insta-news-agent.yml` | Daily (`cron: 0 8 * * *`) | Publishes tech news reels / meme cards |
 | **ViralX Orchestrator** | `.github/workflows/viralx-orchestrator.yml` | Every 6 hours | Scans trends, audits channel performance, updates learning base |
-| **AI Repo Improver** | `.github/workflows/viralx-improver.yml` | Every 6 hours | Analyzes repository with Gemini, tests improvements, pushes to `master` |
+| **AI Repo Improver** | `.github/workflows/viralx-improver.yml` | Hourly (`cron: 0 * * * *`) | Analyzes repository with Gemini, tests improvements, pushes to `master` |
 
 ---
 
