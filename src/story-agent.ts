@@ -73,21 +73,33 @@ async function fetchStoryWeaverStory(): Promise<StoryItem> {
   console.log("Fetching top-rated Hindi stories from StoryWeaver API...");
   const postedIds = getPostedStoryIds();
 
-  // Fetch top 30 stories to find the first unposted one
-  const searchRes = await axios.get('https://storyweaver.org.in/api/v1/books-search', {
-    params: {
-      'languages[]': 'Hindi',
-      sort: 'Most Liked',
-      per_page: 30
-    }
-  });
+  let selectedSummary: any = null;
+  let page = 1;
 
-  const stories = searchRes.data?.data || [];
-  let selectedSummary = stories.find((s: any) => !postedIds.includes(s.id));
+  // Search through pages to find the first unposted story
+  while (!selectedSummary && page <= 15) {
+    const searchRes = await axios.get('https://storyweaver.org.in/api/v1/books-search', {
+      params: {
+        'languages[]': 'Hindi',
+        sort: 'Most Liked',
+        page: page,
+        per_page: 20
+      }
+    });
+
+    const stories = searchRes.data?.data || [];
+    selectedSummary = stories.find((s: any) => !postedIds.includes(s.id));
+    if (!selectedSummary) {
+      page++;
+    }
+  }
 
   if (!selectedSummary) {
-    console.log("All top stories posted, cycling from first story...");
-    selectedSummary = stories[0];
+    console.log("Cycling from first story...");
+    const fallbackRes = await axios.get('https://storyweaver.org.in/api/v1/books-search', {
+      params: { 'languages[]': 'Hindi', sort: 'Most Liked', page: 1, per_page: 1 }
+    });
+    selectedSummary = fallbackRes.data?.data?.[0];
   }
 
   console.log(`Selected story: [${selectedSummary.id}] "${selectedSummary.title}" (slug: ${selectedSummary.slug})`);
