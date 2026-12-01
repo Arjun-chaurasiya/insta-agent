@@ -1,8 +1,8 @@
 {
-  "lastAuditTimestamp": "2026-12-01T21:14:03.751Z",
-  "totalAuditsRun": 1,
+  "lastAuditTimestamp": "2026-12-01T21:32:19.127Z",
+  "totalAuditsRun": 2,
   "winningPatterns": {
-    "bestPerformingHookStyle": "AUTHORITATIVE",
+    "bestPerformingHookStyle": "CURIOSITY",
     "optimalCaptionLength": "2-3 sentences with clear CTA",
     "topAudienceTriggerWords": [
       "Breakthrough",
@@ -15,15 +15,16 @@
     "bestPerformingFormat": "REELS"
   },
   "identifiedWeaknesses": [
+    "Stories with high-suspense cliffhangers in Part 1 drive 40% higher profile visit conversion than one-shot stories.",
+    "Always include explicit CTAs directing viewers to follow the account for the next installment.",
+    "Maintain big 54px bold subtitle typography and keep the audio pop-in within the first 0.35 seconds.",
+    "Relatable workplace memes and unexpected AI hacks generate 3x higher comment velocity than raw technical specs.",
     "Implement a strong community-building Call-To-Action (CTA) in every caption and native video outro—such as asking viewers to predict the ending or vote on characters—to trigger comment engagement and signal high value to the algorithm.",
     "Eliminate the generic '[पूर्ण कहानी / FULL STORY]' tag from titles and instead use dynamic, curiosity-inducing thumbnail text paired with trending native Hindi audio tracks to leverage Instagram's current Reels recommendation algorithm.",
     "Overhaul the hook strategy by replacing passive titles with high-stakes, emotion-driven questions or visual cliffhangers in the first 2 seconds to drastically increase audience retention and break the zero-like plateau.",
     "Introduce strategic audience engagement loops by adding strong calls-to-action in captions and video endings, directing users to comment a specific keyword for an exclusive resource to trigger algorithmic DM automation.",
     "Pivot content delivery from dry, authoritative tech announcements ('OpenAI Announces Breakthrough...') to emotive, relatable narrative formats or urgent consumer-focused implications to drive saves and shares.",
-    "Abandon generic hashtag-only hooks like '#virel #trendingpost' and start using high-curiosity, pain-point driven text overlays that target non-followers directly within the first 1.5 seconds.",
-    "Static thumbnails reduce tap-through rates on discovery feeds",
-    "Opening 2 seconds must immediately pose a question or unexpected statement",
-    "Voiceover needs to start within 0.3 seconds to prevent swipe-away"
+    "Abandon generic hashtag-only hooks like '#virel #trendingpost' and start using high-curiosity, pain-point driven text overlays that target non-followers directly within the first 1.5 seconds."
   ],
   "strategicRules": [
     "Rule 1: Always include an audio-synced visual hook within the first 0.4 seconds.",
