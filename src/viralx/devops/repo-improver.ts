@@ -4,9 +4,17 @@ import { execSync } from 'child_process';
 import axios from 'axios';
 import { CONFIG } from '../config.js';
 
+export interface ResearchBrief {
+  trendingInsight: string;
+  actionableHypothesis: string;
+  targetDomain: 'HOOK_STRATEGY' | 'VIDEO_PACING' | 'PROMPT_ENGINEERING' | 'TREND_SCOUTING' | 'ANALYTICS';
+  recommendedFile: string;
+}
+
 export interface ImprovementRecord {
   id: string;
   category: 'PERFORMANCE' | 'PROMPTS' | 'ARCHITECTURE' | 'RELIABILITY' | 'DOCUMENTATION';
+  researchInsight?: string;
   description: string;
   filesModified: string[];
   testPassed: boolean;
@@ -43,23 +51,23 @@ export class RepoImprover {
   private updateMarkdownLog(history: ImprovementRecord[]) {
     const mdPath = path.resolve('VIRALX_IMPROVEMENTS.md');
     const md = `# 🛠️ ViralX Autonomous GitHub Self-Improvement Log
-*Last Cycle: ${new Date().toLocaleString()}*
+*Last Hourly Cycle: ${new Date().toLocaleString()}*
 
-ViralX runs an autonomous engineering loop hourly on GitHub Actions to evaluate the repository, optimize prompts, enhance viral hooks, and commit verified updates directly to \`master\`.
+ViralX runs an autonomous research-and-engineering loop **every 1 hour** on GitHub Actions. It scans live industry signals, researches viral short-form retention techniques, formulates an actionable hypothesis, tests the code, and commits verified updates directly to \`master\`.
 
 ---
 
-| Timestamp | Category | Improvement Description | Verification Status | Commit Status |
-| :--- | :--- | :--- | :--- | :--- |
+| Timestamp | Category | Research Insight & Improvement | Files Modified | Verification | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- |
 ${history
   .map(
     h =>
-      `| ${new Date(h.timestamp).toLocaleString()} | \`${h.category}\` | ${h.description} | ${h.testPassed ? '✓ Tests Passed' : '✗ Failed'} | **${h.status}** |`
+      `| ${new Date(h.timestamp).toLocaleString()} | \`${h.category}\` | ${h.researchInsight ? `**[Research: ${h.researchInsight}]**<br>` : ''}${h.description} | \`${h.filesModified.join(', ')}\` | ${h.testPassed ? '✓ Tests Passed' : '✗ Failed'} | **${h.status}** |`
   )
   .join('\n')}
 
 ---
-*Maintained autonomously by ViralX DevOps Engine.*
+*Maintained autonomously by ViralX Research & DevOps Engine.*
 `;
     fs.writeFileSync(mdPath, md);
   }
@@ -91,24 +99,96 @@ ${history
       }
     } catch {}
 
-    // 4. Performance & caching check
-    if (!fs.existsSync(CONFIG.paths.dataDir)) {
-      recommendations.push('Initialize ViralX runtime data directory.');
-    }
-
     const healthy = issuesFound.length === 0;
     console.log(`[ViralX DevOps] Audit complete. Status: ${healthy ? 'HEALTHY' : 'ATTENTION NEEDED'}`);
-
     return { healthy, issuesFound, recommendations };
+  }
+
+  private async conductHourlyResearch(): Promise<ResearchBrief | null> {
+    console.log('[ViralX Research] Conducting hourly viral content & technology research sweep...');
+
+    // 1. Fetch live external tech signals
+    const signals: string[] = [];
+    try {
+      const hnRes = await axios.get('https://hacker-news.firebaseio.com/v0/topstories.json');
+      const topIds = (hnRes.data || []).slice(0, 5);
+      const promises = topIds.map((id: number) =>
+        axios.get(`https://hacker-news.firebaseio.com/v0/item/${id}.json`).catch(() => null)
+      );
+      const items = await Promise.all(promises);
+      for (const it of items) {
+        if (it?.data?.title) signals.push(it.data.title);
+      }
+    } catch {}
+
+    // 2. Load existing knowledge base
+    let knowledgeSnippet = '';
+    const knowledgePath = path.resolve('viralx_knowledge.json');
+    if (fs.existsSync(knowledgePath)) {
+      try {
+        const k = JSON.parse(fs.readFileSync(knowledgePath, 'utf-8'));
+        knowledgeSnippet = JSON.stringify(k.winningPatterns || {});
+      } catch {}
+    }
+
+    const prompt = `You are the Lead Research Director & Growth Scientist for ViralX.
+We operate two automated Instagram video channels:
+1. @officeseghartak97 (Tech news, AI tools, developer relatable memes)
+2. @kahanikiduniya58 (Hindi illustrated stories from StoryWeaver with morals)
+
+Current Live Market Signals:
+${signals.map(s => `- ${s}`).join('\n') || '- Next-Gen AI agent automation and daily productivity'}
+
+Current Winning Knowledge:
+${knowledgeSnippet}
+
+Conduct an hourly research synthesis:
+1. Identify an emerging viral trend, psychological retention technique, or audio/visual pacing improvement relevant to our channels.
+2. Formulate a concrete research hypothesis: "By enhancing X in file Y, we will increase viewer retention or output quality because Z".
+3. Select the best candidate file to update:
+   - "src/viralx/research/hook-matrix.ts"
+   - "src/viralx/research/trend-scout.ts"
+   - "src/viralx/analyzer/hook-evaluator.ts"
+   - "src/viralx/engine/video-studio.ts"
+   - "src/viralx/growth/learning-matrix.ts"
+   - "src/story-agent.ts"
+   - "src/index.ts"
+
+Return strictly valid JSON:
+{
+  "trendingInsight": "Concise summary of the discovered trend / retention technique",
+  "actionableHypothesis": "Exact reason and expected improvement",
+  "targetDomain": "HOOK_STRATEGY" | "VIDEO_PACING" | "PROMPT_ENGINEERING" | "TREND_SCOUTING" | "ANALYTICS",
+  "recommendedFile": "src/..."
+}`;
+
+    try {
+      const res = await axios.post(
+        `https://generativelanguage.googleapis.com/v1beta/models/${CONFIG.gemini.model}:generateContent?key=${CONFIG.gemini.apiKey}`,
+        {
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: 'application/json' },
+        }
+      );
+
+      const parsed = JSON.parse(res.data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
+      if (parsed.trendingInsight && parsed.recommendedFile && fs.existsSync(parsed.recommendedFile)) {
+        return parsed as ResearchBrief;
+      }
+    } catch (err: any) {
+      console.warn('[ViralX Research] Note on research sweep:', err.message);
+    }
+
+    return null;
   }
 
   public async runAutonomousAICycle(): Promise<void> {
     console.log(`
 ============================================================
-   🛠️ VIRALX: AUTONOMOUS AI REPOSITORY IMPROVER
+   🛠️ VIRALX: HOURLY AI RESEARCH & CODE IMPROVEMENT LOOP
 ============================================================
 Time: ${new Date().toLocaleString()}
-Mode: Hourly Scheduled AI Self-Enhancement Loop
+Mode: Hourly Autonomous Deep Research -> Verified Code Update
 `);
 
     if (!CONFIG.gemini.apiKey) {
@@ -117,66 +197,47 @@ Mode: Hourly Scheduled AI Self-Enhancement Loop
       return;
     }
 
-    // Read README for high-level repository context
-    let repoContext = '';
-    const readmePath = path.resolve('README.md');
-    if (fs.existsSync(readmePath)) {
-      repoContext = fs.readFileSync(readmePath, 'utf-8').slice(0, 1500);
+    // Step 1: Conduct Hourly Research
+    const research = await this.conductHourlyResearch();
+    if (!research) {
+      console.log('[ViralX DevOps] Research concluded with baseline stability. Running health audit.');
+      this.runAudit();
+      return;
     }
 
-    // Candidate files across the entire agent suite
-    const candidateFiles = [
-      'src/viralx/analyzer/hook-evaluator.ts',
-      'src/viralx/research/trend-scout.ts',
-      'src/viralx/research/hook-matrix.ts',
-      'src/viralx/analyzer/performance.ts',
-      'src/viralx/growth/learning-matrix.ts',
-      'src/viralx/engine/video-studio.ts',
-      'src/story-agent.ts',
-      'src/index.ts',
-    ];
+    console.log(`\n--- 🔍 Hourly Research Findings ---`);
+    console.log(`Insight: "${research.trendingInsight}"`);
+    console.log(`Hypothesis: "${research.actionableHypothesis}"`);
+    console.log(`Target File: ${research.recommendedFile}\n`);
 
-    // Pick candidate based on 1-hour time window slot
-    const slot = Math.floor(Date.now() / (1000 * 60 * 60)) % candidateFiles.length;
-    const targetFile = candidateFiles[slot];
+    const targetFile = research.recommendedFile;
     const fileContent = fs.readFileSync(path.resolve(targetFile), 'utf-8');
 
-    console.log(`[ViralX DevOps] Selected candidate file for improvement: ${targetFile}...`);
+    // Step 2: Formulate surgical code update based on research
+    const prompt = `You are the Principal AI Software Engineer for ViralX.
+Your mission: implement the following research improvement in "${targetFile}":
 
-    const prompt = `You are the Principal AI Architect & Growth Strategist for ViralX.
-Your objective: inspect this repository and target file, and provide ONE safe, high-value incremental code enhancement.
+Research Finding: "${research.trendingInsight}"
+Actionable Hypothesis: "${research.actionableHypothesis}"
+Target Domain: "${research.targetDomain}"
 
-Repository Goals:
-- Autonomous Instagram video agents (@officeseghartak97 for tech news/memes, @kahanikiduniya58 for Hindi stories)
-- Maximize audience retention, viral hooks, reliable rendering, and type-safe architecture.
-
-README Context:
-\`\`\`markdown
-${repoContext}
-\`\`\`
-
-Target Source File: "${targetFile}":
+Source Code of "${targetFile}":
 \`\`\`typescript
 ${fileContent.slice(0, 8000)}
 \`\`\`
 
-Rules for Improvement:
+Rules for Implementation:
 1. Must be 100% type-safe and compile cleanly with TypeScript (tsc).
 2. Must NOT break any existing function signatures or exports.
 3. Must NOT touch secrets, .env, or credentials.
-4. Focus on:
-   - Smarter AI prompts / viral psychological triggers
-   - Enhanced error handling or defensive null checks
-   - Optimized animations / typography readability
-   - Better data validation or caching
-5. Provide an EXACT "searchString" (unique literal block of 3-10 lines copied VERBATIM from the file) and an improved "replacementString".
-6. The replacement must NOT introduce new undeclared types or new external packages. Use only existing imports and variables in the file.
+4. Provide an EXACT "searchString" (unique literal block of 3-10 lines copied VERBATIM from the file) and an improved "replacementString".
+5. The replacement must NOT introduce new undeclared types or new external packages. Use only existing imports and variables in the file.
 
 Return strictly valid JSON:
 {
   "category": "PERFORMANCE" | "PROMPTS" | "ARCHITECTURE" | "RELIABILITY",
-  "title": "Short improvement title",
-  "rationale": "1-2 sentences on why this enhances the agent",
+  "title": "Short title describing the change",
+  "rationale": "1-2 sentences on how this code change fulfills the research insight",
   "searchString": "exact block to replace",
   "replacementString": "improved replacement code"
 }`;
@@ -192,16 +253,16 @@ Return strictly valid JSON:
 
       const parsed = JSON.parse(res.data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
       if (!parsed.searchString || !parsed.replacementString || !fileContent.includes(parsed.searchString)) {
-        console.log('[ViralX DevOps] No safe unambiguous replacement identified in this cycle. Logging health audit.');
+        console.log('[ViralX DevOps] Proposed replacement was ambiguous. Preserving existing code.');
         this.runAudit();
         return;
       }
 
-      console.log(`[ViralX DevOps] Applying AI proposed improvement: "${parsed.title}"...`);
+      console.log(`[ViralX DevOps] Applying researched improvement: "${parsed.title}"...`);
       const updatedContent = fileContent.replace(parsed.searchString, parsed.replacementString);
       fs.writeFileSync(path.resolve(targetFile), updatedContent);
 
-      // Verify with build and test
+      // Step 3: Mandatory Validation Gate
       let verified = false;
       try {
         execSync('npm run build && npm test', { stdio: 'pipe' });
@@ -219,7 +280,8 @@ Return strictly valid JSON:
 
           this.logImprovement({
             id: `imp-${Date.now()}`,
-            category: parsed.category || 'PERFORMANCE',
+            category: parsed.category || 'PROMPTS',
+            researchInsight: research.trendingInsight,
             description: `${parsed.title}: ${parsed.rationale}`,
             filesModified: [targetFile, 'VIRALX_IMPROVEMENTS.md'],
             testPassed: true,
@@ -228,17 +290,21 @@ Return strictly valid JSON:
           });
 
           execSync(`git add ${targetFile} VIRALX_IMPROVEMENTS.md`);
-          execSync(`git commit -m "feat(viralx-improver): ${parsed.title} - ${parsed.rationale}"`);
+          execSync(
+            `git commit -m "feat(viralx-ai): [Research: ${research.trendingInsight.slice(0, 45)}] ${parsed.title}"`
+          );
 
-          // Push to master branch
+          // Push to master
           const token = CONFIG.github.token;
           if (token && CONFIG.github.repository) {
-            execSync(`git push https://x-access-token:${token}@github.com/${CONFIG.github.repository}.git master`);
+            execSync(
+              `git push https://x-access-token:${token}@github.com/${CONFIG.github.repository}.git master`
+            );
           } else {
             execSync(`git push origin master`);
           }
 
-          console.log(`[ViralX DevOps] Successfully pushed autonomous improvement to master! Next run will use latest code.`);
+          console.log(`[ViralX DevOps] Successfully pushed researched improvement to master! Next run will use latest code.`);
         } catch (gitErr: any) {
           console.log('Git push note:', gitErr.message);
         }
@@ -246,6 +312,7 @@ Return strictly valid JSON:
         this.logImprovement({
           id: `imp-${Date.now()}`,
           category: parsed.category || 'RELIABILITY',
+          researchInsight: research.trendingInsight,
           description: `Attempted: ${parsed.title} (reverted on test failure)`,
           filesModified: [targetFile],
           testPassed: false,
