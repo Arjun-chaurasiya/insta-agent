@@ -278,18 +278,25 @@ Return strictly valid JSON:
           execSync(`git config user.name "github-actions[bot]" || true`);
           execSync(`git config user.email "github-actions[bot]@users.noreply.github.com" || true`);
 
+          // Append to VIRALX_STRATEGIC_BLUEPRINT.md
+          const blueprintPath = path.resolve('VIRALX_STRATEGIC_BLUEPRINT.md');
+          if (fs.existsSync(blueprintPath)) {
+            const entry = `\n- **[${new Date().toLocaleString()}] ${parsed.title}**: ${research.trendingInsight} (Target: \`${targetFile}\`)`;
+            fs.appendFileSync(blueprintPath, entry);
+          }
+
           this.logImprovement({
             id: `imp-${Date.now()}`,
             category: parsed.category || 'PROMPTS',
             researchInsight: research.trendingInsight,
             description: `${parsed.title}: ${parsed.rationale}`,
-            filesModified: [targetFile, 'VIRALX_IMPROVEMENTS.md'],
+            filesModified: [targetFile, 'VIRALX_IMPROVEMENTS.md', 'VIRALX_STRATEGIC_BLUEPRINT.md'],
             testPassed: true,
             status: 'COMMITTED',
             timestamp: new Date().toISOString(),
           });
 
-          execSync(`git add ${targetFile} VIRALX_IMPROVEMENTS.md`);
+          execSync(`git add ${targetFile} VIRALX_IMPROVEMENTS.md VIRALX_STRATEGIC_BLUEPRINT.md`);
           execSync(
             `git commit -m "feat(viralx-ai): [Research: ${research.trendingInsight.slice(0, 45)}] ${parsed.title}"`
           );

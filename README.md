@@ -70,6 +70,7 @@ Analytics Engine        Hook Matrix                 Studio                Self-I
 
 Every autonomous run maintains transparent, human-readable Markdown logs:
 
+* [`VIRALX_STRATEGIC_BLUEPRINT.md`](./VIRALX_STRATEGIC_BLUEPRINT.md): Master architecture covering audio-video precision standards, multi-platform market research (Google Trends, Reddit, Instagram), and long-term enterprise reliability.
 * [`LATEST_STORY_RUN.md`](./LATEST_STORY_RUN.md): Full narration, 4 scene breakdowns, moral, and live Instagram/CDN links for `@kahanikiduniya58`.
 * [`LATEST_TECH_RUN.md`](./LATEST_TECH_RUN.md): Tech news headline, visual plan, audio script, and live links for `@officeseghartak97`.
 * [`viralx_latest_report.md`](./viralx_latest_report.md): Latest executive audit of both channels, engagement rates, and scouted viral opportunities.
