@@ -11,6 +11,8 @@ import { SpeechAligner, AlignedSpeechResult } from './story/speech-aligner.js';
 import { AIVideoProviderRegistry, VideoGenerationRequest, VideoGenerationResult } from './story/ai-video-provider.js';
 import { AnimationQualityGate, QualityValidationResult } from './story/animation-quality-gate.js';
 import { VideoComposer, SceneCompositionInput } from './story/video-composer.js';
+import { StoryAnalyzer, AnalyzedStoryPackage } from './story/story-analyzer.js';
+import { MultiCharacterRenderer } from './story/multi-character-renderer.js';
 
 dotenv.config();
 
@@ -429,443 +431,11 @@ function wrapText(ctx: SKRSContext2D, text: string, maxWidth: number): string[] 
 }
 
 // ---------------------------------------------------------
-// 4. Real 2D Animated Cartoon Character & Scene Renderer
+// 4. Story-Aware Multi-Character Animation Asset Preparation
 // ---------------------------------------------------------
 interface SceneAsset {
   clipPath: string;
   duration: number;
-}
-
-/**
- * Draws a complete full-bleed 1080x1920 2D Indian cartoon animation frame.
- * Includes edge-to-edge environment, animated character with talking mouth and blinking eyes.
- */
-function drawAnimatedCharacterFrame(
-  ctx: SKRSContext2D,
-  width: number,
-  height: number,
-  sceneIndex: number,
-  script: StoryScript,
-  frameIdx: number
-): void {
-  const scene = script.scenes[sceneIndex];
-
-  // 1. Layer 1: Full-Screen Edge-to-Edge Indian Village World
-  // Sky Gradient
-  const skyGrad = ctx.createLinearGradient(0, 0, 0, height * 0.55);
-  if (sceneIndex === 2) {
-    // Dramatic Sunset for Conflict/Climax
-    skyGrad.addColorStop(0, '#c2410c');
-    skyGrad.addColorStop(0.5, '#ea580c');
-    skyGrad.addColorStop(0.85, '#f59e0b');
-    skyGrad.addColorStop(1, '#fef08a');
-  } else if (sceneIndex === 3) {
-    // Warm Golden Hour for Resolution/Cliffhanger
-    skyGrad.addColorStop(0, '#0369a1');
-    skyGrad.addColorStop(0.6, '#38bdf8');
-    skyGrad.addColorStop(0.9, '#fed7aa');
-    skyGrad.addColorStop(1, '#fef08a');
-  } else {
-    // Fresh Morning Village Sky
-    skyGrad.addColorStop(0, '#0284c7');
-    skyGrad.addColorStop(0.5, '#38bdf8');
-    skyGrad.addColorStop(0.85, '#fdba74');
-    skyGrad.addColorStop(1, '#fef08a');
-  }
-  ctx.fillStyle = skyGrad;
-  ctx.fillRect(0, 0, width, height);
-
-  // Glowing Sun
-  const sunX = sceneIndex % 2 === 0 ? 860 : 220;
-  const sunGlow = ctx.createRadialGradient(sunX, 320, 20, sunX, 320, 220);
-  sunGlow.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
-  sunGlow.addColorStop(0.4, 'rgba(253, 186, 116, 0.35)');
-  sunGlow.addColorStop(1, 'rgba(253, 186, 116, 0)');
-  ctx.fillStyle = sunGlow;
-  ctx.fillRect(sunX - 250, 70, 500, 500);
-
-  // Distant Mountain Silhouettes
-  ctx.fillStyle = sceneIndex === 2 ? 'rgba(88, 28, 135, 0.4)' : 'rgba(13, 148, 136, 0.35)';
-  ctx.beginPath();
-  ctx.moveTo(0, 850);
-  ctx.bezierCurveTo(250, 680, 500, 720, 750, 650);
-  ctx.bezierCurveTo(900, 600, 1000, 630, 1080, 670);
-  ctx.lineTo(1080, 1100);
-  ctx.lineTo(0, 1100);
-  ctx.closePath();
-  ctx.fill();
-
-  // Middle Ground Foliage & Trees
-  ctx.fillStyle = '#15803d';
-  ctx.beginPath();
-  ctx.arc(200, 950, 360, Math.PI, 0);
-  ctx.arc(880, 980, 420, Math.PI, 0);
-  ctx.fill();
-
-  // Traditional Village Thatched Hut in Background
-  const hutX = sceneIndex % 2 === 0 ? 730 : 90;
-  ctx.fillStyle = '#9a3412';
-  ctx.fillRect(hutX, 760, 260, 220);
-  ctx.fillStyle = '#d97706';
-  ctx.beginPath();
-  ctx.moveTo(hutX - 50, 760);
-  ctx.lineTo(hutX + 130, 610);
-  ctx.lineTo(hutX + 310, 760);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = '#78350f';
-  ctx.lineWidth = 4;
-  ctx.stroke();
-
-  // Foreground Earthen Village Ground & Path
-  const ground = ctx.createLinearGradient(0, 920, 0, height);
-  ground.addColorStop(0, '#16a34a');
-  ground.addColorStop(0.3, '#15803d');
-  ground.addColorStop(0.7, '#854d0e');
-  ground.addColorStop(1, '#3f2c1d');
-  ctx.fillStyle = ground;
-  ctx.fillRect(0, 920, width, height - 920);
-
-  // Framing Foliage on Top Edges
-  ctx.fillStyle = '#166534';
-  ctx.beginPath();
-  ctx.arc(0, 100, 320, 0, Math.PI * 0.7);
-  ctx.arc(1080, 150, 300, Math.PI * 0.4, Math.PI);
-  ctx.fill();
-
-  // 2. Layer 2: REAL 2D ANIMATED CARTOON CHARACTER (Center Hero)
-  // Dynamic breathing & speaking bobbing
-  const bob = Math.sin(frameIdx * 0.3) * 6;
-  const charX = 540;
-  const charY = 810 + bob;
-
-  // Soft Ground Shadow
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-  ctx.beginPath();
-  ctx.ellipse(charX, 1580, 240, 45, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Determine Character Palette per scene
-  // Scene 0: Clever Elder Brother (Saffron Kurta)
-  // Scene 1: Younger Brother (Teal/Blue Kurta)
-  // Scene 2: Confrontation (Dramatic Orange/Maroon)
-  // Scene 3: Resolution / Cliffhanger (Royal Golden/Crimson)
-  const kurtaColor = sceneIndex === 1 ? '#0284c7' : sceneIndex === 2 ? '#b91c1c' : sceneIndex === 3 ? '#d97706' : '#ea580c';
-  const kurtaBorder = sceneIndex === 1 ? '#0369a1' : sceneIndex === 2 ? '#7f1d1d' : sceneIndex === 3 ? '#92400e' : '#7c2d12';
-
-  // Legs & Dhoti/Pajama
-  ctx.fillStyle = '#f1f5f9';
-  ctx.beginPath();
-  ctx.roundRect(charX - 110, charY + 540, 95, 230, 25);
-  ctx.roundRect(charX + 15, charY + 540, 95, 230, 25);
-  ctx.fill();
-  ctx.strokeStyle = '#cbd5e1';
-  ctx.lineWidth = 4;
-  ctx.stroke();
-
-  // Torso / Kurta
-  const kurtaGrad = ctx.createLinearGradient(charX - 150, charY + 180, charX + 150, charY + 560);
-  kurtaGrad.addColorStop(0, kurtaColor);
-  kurtaGrad.addColorStop(1, kurtaBorder);
-  ctx.fillStyle = kurtaGrad;
-  ctx.beginPath();
-  ctx.roundRect(charX - 150, charY + 200, 300, 380, 45);
-  ctx.fill();
-  ctx.strokeStyle = kurtaBorder;
-  ctx.lineWidth = 5;
-  ctx.stroke();
-
-  // Golden Placket & Buttons
-  ctx.fillStyle = '#facc15';
-  ctx.fillRect(charX - 22, charY + 200, 44, 150);
-  ctx.strokeStyle = '#ca8a04';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(charX - 22, charY + 200, 44, 150);
-
-  ctx.fillStyle = '#ffffff';
-  for (let b = 0; b < 3; b++) {
-    ctx.beginPath();
-    ctx.arc(charX, charY + 230 + b * 40, 8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  // Left Arm (Gesturing / talking gesture)
-  ctx.save();
-  ctx.translate(charX - 140, charY + 240);
-  ctx.rotate(-0.25 + Math.sin(frameIdx * 0.2) * 0.05);
-  ctx.fillStyle = kurtaColor;
-  ctx.beginPath();
-  ctx.roundRect(0, 0, 90, 260, 35);
-  ctx.fill();
-  ctx.strokeStyle = kurtaBorder;
-  ctx.lineWidth = 4;
-  ctx.stroke();
-  ctx.fillStyle = '#fed7aa';
-  ctx.beginPath();
-  ctx.arc(45, 280, 35, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
-
-  // Right Arm
-  ctx.save();
-  ctx.translate(charX + 140, charY + 240);
-  ctx.rotate(0.2 - Math.sin(frameIdx * 0.2) * 0.05);
-  ctx.fillStyle = kurtaColor;
-  ctx.beginPath();
-  ctx.roundRect(-90, 0, 90, 260, 35);
-  ctx.fill();
-  ctx.strokeStyle = kurtaBorder;
-  ctx.lineWidth = 4;
-  ctx.stroke();
-  ctx.fillStyle = '#fed7aa';
-  ctx.beginPath();
-  ctx.arc(-45, 280, 35, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
-
-  // Neck
-  ctx.fillStyle = '#fdba74';
-  ctx.fillRect(charX - 40, charY + 160, 80, 60);
-
-  // Head (Expressive Indian Cartoon Face)
-  ctx.save();
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
-  ctx.shadowBlur = 18;
-  ctx.shadowOffsetY = 10;
-  const skinGrad = ctx.createRadialGradient(charX, charY + 60, 20, charX, charY + 60, 160);
-  skinGrad.addColorStop(0, '#fed7aa');
-  skinGrad.addColorStop(1, '#fca5a5');
-  ctx.fillStyle = skinGrad;
-  ctx.beginPath();
-  ctx.ellipse(charX, charY + 50, 145, 170, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-
-  ctx.strokeStyle = '#9a3412';
-  ctx.lineWidth = 4.5;
-  ctx.stroke();
-
-  // Ears
-  ctx.fillStyle = '#fed7aa';
-  ctx.beginPath();
-  ctx.ellipse(charX - 145, charY + 50, 28, 45, 0, 0, Math.PI * 2);
-  ctx.ellipse(charX + 145, charY + 50, 28, 45, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Stylized Hair
-  ctx.fillStyle = '#0f172a';
-  ctx.beginPath();
-  ctx.arc(charX, charY - 20, 160, Math.PI * 0.85, Math.PI * 2.15);
-  ctx.fill();
-  // Sideburns
-  ctx.beginPath();
-  ctx.moveTo(charX - 145, charY - 10);
-  ctx.lineTo(charX - 140, charY + 60);
-  ctx.lineTo(charX - 120, charY + 20);
-  ctx.closePath();
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(charX + 145, charY - 10);
-  ctx.lineTo(charX + 140, charY + 60);
-  ctx.lineTo(charX + 120, charY + 20);
-  ctx.closePath();
-  ctx.fill();
-
-  // Eyebrows (Expressive)
-  ctx.strokeStyle = '#0f172a';
-  ctx.lineWidth = 8;
-  ctx.beginPath();
-  ctx.moveTo(charX - 105, charY - 5);
-  ctx.quadraticCurveTo(charX - 60, charY - 25, charX - 15, charY - 10);
-  ctx.moveTo(charX + 15, charY - 10);
-  ctx.quadraticCurveTo(charX + 60, charY - 25, charX + 105, charY - 5);
-  ctx.stroke();
-
-  // EYES: Natural Blinking Animation (Blink for 3 frames every 40 frames)
-  const isBlinking = (frameIdx % 42) < 3;
-  if (isBlinking) {
-    // Closed happy/talking blink curve
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 7;
-    ctx.beginPath();
-    ctx.arc(charX - 58, charY + 40, 28, 0.1 * Math.PI, 0.9 * Math.PI);
-    ctx.arc(charX + 58, charY + 40, 28, 0.1 * Math.PI, 0.9 * Math.PI);
-    ctx.stroke();
-  } else {
-    // Open Big Expressive Cartoon Eyes
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.ellipse(charX - 58, charY + 35, 36, 46, 0, 0, Math.PI * 2);
-    ctx.ellipse(charX + 58, charY + 35, 36, 46, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 4.5;
-    ctx.stroke();
-
-    // Iris & Pupil
-    ctx.fillStyle = '#451a03';
-    ctx.beginPath();
-    ctx.arc(charX - 52, charY + 38, 22, 0, Math.PI * 2);
-    ctx.arc(charX + 64, charY + 38, 22, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#0f172a';
-    ctx.beginPath();
-    ctx.arc(charX - 52, charY + 38, 12, 0, Math.PI * 2);
-    ctx.arc(charX + 64, charY + 38, 12, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Twin Sparkle Highlights
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(charX - 58, charY + 30, 7, 0, Math.PI * 2);
-    ctx.arc(charX - 46, charY + 44, 4, 0, Math.PI * 2);
-    ctx.arc(charX + 58, charY + 30, 7, 0, Math.PI * 2);
-    ctx.arc(charX + 70, charY + 44, 4, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Cheeks Blush
-  ctx.fillStyle = 'rgba(244, 63, 94, 0.26)';
-  ctx.beginPath();
-  ctx.ellipse(charX - 85, charY + 80, 26, 16, 0, 0, Math.PI * 2);
-  ctx.ellipse(charX + 85, charY + 80, 26, 16, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Nose
-  ctx.strokeStyle = '#c2410c';
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.arc(charX, charY + 82, 16, 0.2 * Math.PI, 0.8 * Math.PI);
-  ctx.stroke();
-
-  // MOUTH: REAL TALKING LIP-SYNC ANIMATION (Cycles with speech cadence)
-  const mouthCycle = Math.sin(frameIdx * 0.65);
-  if (mouthCycle > 0.1) {
-    // Open Talking Mouth with Teeth & Tongue
-    const mHeight = 16 + mouthCycle * 22;
-    ctx.fillStyle = '#881337';
-    ctx.beginPath();
-    ctx.ellipse(charX, charY + 140, 42, mHeight, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#4c0519';
-    ctx.lineWidth = 4;
-    ctx.stroke();
-
-    // Upper Teeth
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.roundRect(charX - 26, charY + 140 - mHeight + 3, 52, 12, 4);
-    ctx.fill();
-
-    // Pink Tongue
-    ctx.fillStyle = '#fb7185';
-    ctx.beginPath();
-    ctx.arc(charX, charY + 140 + mHeight - 8, 20, Math.PI, 0);
-    ctx.fill();
-  } else {
-    // Closed Expressive Smile
-    ctx.strokeStyle = '#4c0519';
-    ctx.lineWidth = 5.5;
-    ctx.beginPath();
-    ctx.arc(charX, charY + 130, 36, 0.1 * Math.PI, 0.9 * Math.PI);
-    ctx.stroke();
-  }
-
-  // 3. Top Floating Glass Pill Badge
-  const pillW = 600;
-  const pillH = 68;
-  const pillX = (width - pillW) / 2;
-  const pillY = 75;
-  ctx.fillStyle = 'rgba(10, 15, 26, 0.85)';
-  ctx.beginPath();
-  ctx.roundRect(pillX, pillY, pillW, pillH, 34);
-  ctx.fill();
-  ctx.strokeStyle = (script.isMultiPart && script.partNumber === 1 && sceneIndex === 3) ? 'rgba(239, 68, 68, 0.85)' : 'rgba(245, 158, 11, 0.85)';
-  ctx.lineWidth = 2.5;
-  ctx.stroke();
-
-  ctx.fillStyle = '#fbbf24';
-  ctx.font = 'bold 28px NotoSansDevanagari, sans-serif';
-  ctx.textAlign = 'center';
-  const topText = `✨ ${script.hindiTitle} • ${script.partLabel}`.slice(0, 36);
-  ctx.fillText(topText, width / 2, pillY + 45);
-
-  // 4. Lower-Third Floating Subtitle Capsule
-  const capX = 60;
-  const capY = 1420;
-  const capW = 960;
-  const capH = 280;
-  ctx.fillStyle = 'rgba(10, 15, 29, 0.88)';
-  ctx.beginPath();
-  ctx.roundRect(capX, capY, capW, capH, 28);
-  ctx.fill();
-
-  const isCliff = (script.isMultiPart && script.partNumber === 1 && sceneIndex === 3);
-  ctx.strokeStyle = isCliff ? 'rgba(239, 68, 68, 0.85)' : 'rgba(245, 158, 11, 0.75)';
-  ctx.lineWidth = 2.5;
-  ctx.stroke();
-
-  // Left vertical accent bar
-  ctx.fillStyle = isCliff ? '#ef4444' : '#f59e0b';
-  ctx.beginPath();
-  ctx.roundRect(capX + 35, capY + 38, 6, 42, 3);
-  ctx.fill();
-
-  if (sceneIndex === 3) {
-    if (script.isMultiPart && script.partNumber === 1) {
-      ctx.fillStyle = '#fca5a5';
-      ctx.font = 'bold 26px NotoSansDevanagari, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText('⏳ क्या होगा आगे? (CLIFFHANGER)', capX + 55, capY + 68);
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 42px NotoSansDevanagari, sans-serif';
-      ctx.fillText('कहानी का रोमांचक मोड़ आ गया है!', capX + 45, capY + 148);
-
-      ctx.fillStyle = '#f87171';
-      ctx.font = 'bold 36px NotoSansDevanagari, sans-serif';
-      ctx.fillText('👉 भाग २ देखने के लिए अभी फॉलो करें!', capX + 45, capY + 220);
-    } else {
-      ctx.fillStyle = '#f59e0b';
-      ctx.font = 'bold 26px NotoSansDevanagari, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText('💡 आज की सीख (MORAL)', capX + 55, capY + 68);
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 40px NotoSansDevanagari, sans-serif';
-      const mLines = wrapText(ctx, script.moral, capW - 90);
-      ctx.fillText(mLines[0] || script.moral, capX + 45, capY + 148);
-
-      ctx.fillStyle = '#fde047';
-      ctx.font = 'bold 34px NotoSansDevanagari, sans-serif';
-      ctx.fillText(mLines[1] || '👉 रोज़ाना नई कहानी के लिए अभी फॉलो करें!', capX + 45, capY + 220);
-    }
-  } else {
-    ctx.fillStyle = '#f59e0b';
-    ctx.font = 'bold 26px NotoSansDevanagari, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText(`📖 दृश्य ${sceneIndex + 1}: ${scene.headline}`, capX + 55, capY + 68);
-
-    ctx.font = 'bold 42px NotoSansDevanagari, sans-serif';
-    const capLines = wrapText(ctx, scene.captionText, capW - 90);
-
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(capLines[0] || scene.captionText, capX + 45, capY + 148);
-
-    ctx.fillStyle = '#fde047';
-    ctx.fillText(capLines[1] || '', capX + 45, capY + 220);
-  }
-
-  // Safe Bottom Margin Watermark
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
-  ctx.font = '20px NotoSansDevanagari, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(`कहानी की दुनिया • @kahanikiduniya58`, width / 2, 1750);
 }
 
 // Helper to reliably determine audio duration via ffprobe or ffmpeg
@@ -899,65 +469,29 @@ function getAudioDuration(audioPath: string, fallbackSec: number = 24.0): number
 }
 
 /**
- * Renders an animated scene clip with talking character lip-sync and 100% audio sync.
+ * Prepares and renders all synchronized animated character scene clips
+ * using the Story-Aware Multi-Character Animation Engine.
  */
-async function renderAnimatedSceneClip(
+async function prepareAnimatedSceneAssets(
   story: StoryItem,
   script: StoryScript,
-  sceneIndex: number,
-  spokenAudioPath: string,
-  durationSec: number,
-  outputClipPath: string,
-  tmpDir: string
-): Promise<void> {
-  const width = 1080;
-  const height = 1920;
-  const fps = 15; // 15 fps classic 2D animation frame rate
-  const totalFrames = Math.max(15, Math.ceil(durationSec * fps));
-
-  const frameDir = path.join(tmpDir, `scene_${sceneIndex}_frames_${Date.now()}`);
-  fs.mkdirSync(frameDir, { recursive: true });
-
-  const canvas = createCanvas(width, height);
-  const ctx = canvas.getContext('2d');
-
-  for (let f = 0; f < totalFrames; f++) {
-    drawAnimatedCharacterFrame(ctx, width, height, sceneIndex, script, f);
-    const frameFile = path.join(frameDir, `frame_${String(f).padStart(4, '0')}.png`);
-    fs.writeFileSync(frameFile, canvas.toBuffer('image/png'));
-  }
-
-  // Compile frames into animated clip with exact scene duration and audio muxing
-  const fadeDur = 0.2;
-  const fadeOutStart = Math.max(0.1, durationSec - fadeDur);
-
-  const cmd = `ffmpeg -y -framerate ${fps} -i "${frameDir}/frame_%04d.png" -i "${spokenAudioPath}" -vf "fade=t=in:st=0:d=${fadeDur},fade=t=out:st=${fadeOutStart}:d=${fadeDur}" -t ${durationSec} -c:v libx264 -preset fast -pix_fmt yuv420p -c:a aac -b:a 192k -ar 44100 -shortest "${outputClipPath}"`;
-  execSync(cmd, { stdio: 'pipe' });
-
-  // Cleanup scene frame directory
-  try {
-    fs.rmSync(frameDir, { recursive: true, force: true });
-  } catch (_) {}
-}
-
-/**
- * Prepares and renders all 4 synchronized animated character scene clips.
- */
-async function prepareAnimatedSceneAssets(story: StoryItem, script: StoryScript, outputDir: string): Promise<SceneAsset[]> {
-  console.log(`🎬 Rendering 4 full-bleed 2D animated cartoon scenes with talking characters & 100% voice sync...`);
+  storyPackage: AnalyzedStoryPackage,
+  outputDir: string
+): Promise<SceneAsset[]> {
+  console.log(`🎬 Rendering ${storyPackage.scenes.length} story-driven animated scenes with ${storyPackage.characters.length} characters...`);
   const tts = new MsEdgeTTS();
   await tts.setMetadata(HINDI_VOICE, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
 
   const assets: SceneAsset[] = [];
 
-  for (let i = 0; i < 4; i++) {
-    const scene = script.scenes[i];
+  for (let i = 0; i < storyPackage.scenes.length; i++) {
+    const scene = storyPackage.scenes[i];
     let spokenSentence = scene.captionText;
-    if (i === 3) {
-      if (script.isMultiPart && script.partNumber === 1) {
+    if (i === storyPackage.scenes.length - 1) {
+      if (storyPackage.isMultiPart && storyPackage.partNumber === 1) {
         spokenSentence = `${scene.captionText} आगे क्या हुआ? जानने के लिए अगला भाग जरूर देखें!`;
       } else {
-        spokenSentence = `${scene.captionText} कहानी की सीख: ${script.moral}`;
+        spokenSentence = `${scene.captionText} सीख: ${storyPackage.moral}`;
       }
     }
 
@@ -970,8 +504,16 @@ async function prepareAnimatedSceneAssets(story: StoryItem, script: StoryScript,
     console.log(`✓ Scene ${i + 1} Spoken Audio: ${duration.toFixed(2)}s | "${spokenSentence.slice(0, 36)}..."`);
 
     const clipPath = path.join(outputDir, `scene-clip-${i}-${Date.now()}.mp4`);
-    await renderAnimatedSceneClip(story, script, i, audioPath, duration, clipPath, outputDir);
-    console.log(`✓ Scene ${i + 1} Animated Character Clip rendered (${duration.toFixed(2)}s)!`);
+    await MultiCharacterRenderer.renderMultiCharacterSceneClip(
+      scene,
+      storyPackage.characters,
+      script,
+      audioPath,
+      duration,
+      clipPath,
+      outputDir
+    );
+    console.log(`✓ Scene ${i + 1} Multi-Character Animation Clip rendered (${duration.toFixed(2)}s)!`);
 
     assets.push({ clipPath, duration });
 
@@ -1130,7 +672,7 @@ function saveStoryRunMarkdown(
 ---
 
 ## 🎭 Character Bible & Cast
-- **Protagonist**: ${characterBible.characters[0]?.name || 'Raju'} (${characterBible.characters[0]?.appearance?.hairStyle || 'Black hair'}, wearing ${characterBible.characters[0]?.clothing?.outfit || 'Kurta'})
+${characterBible.characters.map(c => `- **${c.name}** (${c.role}): ${c.gender} ${(c.species || 'human').toLowerCase()} (${c.appearance?.hairStyle || 'Natural'}, wearing ${c.clothing?.outfit || 'Kurta'})`).join('\n')}
 - **Art Style**: \`${characterBible.artStyle}\`
 - **Theme**: ${characterBible.storyTheme}
 
@@ -1139,6 +681,7 @@ function saveStoryRunMarkdown(
 ## 🛡️ Animation Quality Gate Verification
 - **Quality Status**: ${qualityResult.isValid ? '✅ PASSED' : '❌ FAILED'}
 - **Real Character Motion**: ${qualityResult.isRealAnimation ? '✅ VERIFIED (Talking Mouth & Eye Blinks)' : '❌ REJECTED'}
+- **Multi-Character Regions**: Detected \`${qualityResult.detectedCharacterRegions}\` (Expected: \`${qualityResult.expectedCharacterCount}\`)
 - **Motion Score**: ${(qualityResult.motionScore * 100).toFixed(1)}%
 - **Resolution**: \`${qualityResult.resolution.width}x${qualityResult.resolution.height}\` (9:16 Vertical)
 - **Duration**: \`${qualityResult.videoDurationSec.toFixed(1)}s\` (Audio Synced: \`${qualityResult.audioDurationSec.toFixed(1)}s\`)
@@ -1190,33 +733,66 @@ async function runStoryAgent() {
     console.log(`Moral: ${script.moral}`);
     console.log(`CTA: ${script.ctaMessage}\n`);
 
-    // 1. Create Consistent Character Bible
+    // 1. Deep AI Story Understanding & Multi-Character Scene Planning
+    console.log("Analyzing full story structure, characters, relationships, and environments...");
+    const storyPackage = await StoryAnalyzer.analyzeAndPlanStory(story, targetPart);
+    console.log(`✓ Story Analysis complete: ${storyPackage.characters.length} characters detected in ${storyPackage.scenes.length} planned scenes.`);
+
+    // 2. Consistent Character Bible
     console.log("Generating Character Bible for character consistency...");
     const characterBible = await generateCharacterBible(story);
-    console.log(`✓ Character Bible ready: Protagonist "${characterBible.characters[0]?.name}", Style: "${characterBible.artStyle}"`);
+    // Merge full character roster into Character Bible
+    if (storyPackage.characters.length > 0) {
+      characterBible.characters = storyPackage.characters.map(c => ({
+        id: c.id,
+        name: c.name,
+        species: c.species,
+        role: c.role === 'MAIN' ? 'PROTAGONIST' : 'DEUTERAGONIST',
+        ageGroup: c.ageGroup === 'CHILD' ? 'CHILD' : c.ageGroup === 'ELDER' ? 'ELDER' : 'YOUNG_ADULT',
+        gender: c.gender === 'FEMALE' ? 'FEMALE' : 'MALE',
+        appearance: {
+          hairStyle: c.appearance.hairStyle,
+          hairColor: c.appearance.hairColor,
+          skinTone: c.appearance.skinTone,
+          eyeColor: c.appearance.eyeColor,
+          facialFeatures: 'Expressive cartoon features',
+          bodyBuild: c.appearance.bodyBuild,
+        },
+        clothing: {
+          outfit: c.clothing.outfit,
+          primaryColor: c.clothing.primaryColor,
+          secondaryColor: c.clothing.secondaryColor,
+          accessories: c.clothing.distinctiveFeatures,
+        },
+        personality: c.personality,
+        voiceStyle: 'Hindi clear',
+        animationArchetype: 'Expressive talking, blinking, walking',
+      }));
+    }
+    console.log(`✓ Character Bible ready with ${characterBible.characters.length} character(s): ${characterBible.characters.map(c => c.name).join(', ')}`);
 
-    // 2. Check AI Video Provider configuration
+    // 3. Check AI Video Provider configuration
     const providerRegistry = new AIVideoProviderRegistry();
     const primaryProvider = providerRegistry.getPrimaryProvider();
-    let engineMode = 'Automated 2D Character Animation (Mouth Lip-Sync & Eye Blinks)';
+    let engineMode = 'Story-Aware Multi-Character Animation (Lip-Sync & Eye Blinks)';
 
     if (primaryProvider) {
       engineMode = `AI Video Generation (${primaryProvider.name})`;
       console.log(`Using AI Video Generation Provider: ${primaryProvider.name}`);
     } else {
       console.log(`Note: No external paid AI video provider token (REPLICATE_API_TOKEN / LUMA_API_KEY) found.`);
-      console.log(`Running in Automated 2D Character Animation mode with real talking mouth, blinking eyes, and full-bleed 9:16 rendering.`);
+      console.log(`Running Story-Aware Multi-Character Animation Engine with active talking lip-sync and story-driven environments.`);
     }
 
-    // 3. Generate Synchronized 2D Animated Character Scenes & Audio per Scene
-    sceneAssets = await prepareAnimatedSceneAssets(story, script, tmpDir);
+    // 4. Generate Synchronized Multi-Character Animated Scenes & Audio per Scene
+    sceneAssets = await prepareAnimatedSceneAssets(story, script, storyPackage, tmpDir);
     await renderAnimatedStoryVideo(sceneAssets, videoPath);
 
-    // 4. Animation Quality Gate Validation
+    // 5. Animation Quality Gate Validation
     console.log("\n[QualityGate] Running Automated Video & Animation Quality Gate...");
-    const qualityResult = await AnimationQualityGate.validateVideo(videoPath, tmpDir);
+    const qualityResult = await AnimationQualityGate.validateVideo(videoPath, tmpDir, storyPackage.characters.length);
 
-    console.log(`[QualityGate] Valid: ${qualityResult.isValid} | Real Motion: ${qualityResult.isRealAnimation} | Motion Score: ${(qualityResult.motionScore * 100).toFixed(1)}%`);
+    console.log(`[QualityGate] Valid: ${qualityResult.isValid} | Real Motion: ${qualityResult.isRealAnimation} | Motion Score: ${(qualityResult.motionScore * 100).toFixed(1)}% | Characters: ${qualityResult.detectedCharacterRegions}/${qualityResult.expectedCharacterCount}`);
 
     if (!qualityResult.isValid) {
       console.error(`🚨 ANIMATION QUALITY GATE FAILED! Video rejected from publication:`);

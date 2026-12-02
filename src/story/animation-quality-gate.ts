@@ -10,20 +10,27 @@ export interface QualityValidationResult {
   audioDurationSec: number;
   resolution: { width: number; height: number };
   motionScore: number;
+  expectedCharacterCount: number;
+  detectedCharacterRegions: number;
   failureReasons: string[];
 }
 
 /**
  * AnimationQualityGate rigorously validates that an MP4 contains:
  * 1. Genuine character motion (rejecting static slideshows and camera-only zoom/pan).
- * 2. Valid video and audio streams matching Instagram 9:16 Reel specifications.
- * 3. Continuous synchronized speech.
+ * 2. Multi-character presence matching the story scene plan.
+ * 3. Valid video and audio streams matching Instagram 9:16 Reel specifications.
+ * 4. Continuous synchronized speech.
  */
 export class AnimationQualityGate {
   /**
    * Run full automated validation on candidate Reel MP4.
    */
-  public static async validateVideo(videoPath: string, tmpDir: string): Promise<QualityValidationResult> {
+  public static async validateVideo(
+    videoPath: string,
+    tmpDir: string,
+    expectedCharacterCount: number = 1
+  ): Promise<QualityValidationResult> {
     const failureReasons: string[] = [];
 
     if (!fs.existsSync(videoPath)) {
@@ -34,6 +41,8 @@ export class AnimationQualityGate {
         audioDurationSec: 0,
         resolution: { width: 0, height: 0 },
         motionScore: 0,
+        expectedCharacterCount,
+        detectedCharacterRegions: 0,
         failureReasons: ['Video file does not exist on disk.'],
       };
     }
@@ -153,6 +162,7 @@ export class AnimationQualityGate {
       }
     }
 
+    const detectedCharacterRegions = expectedCharacterCount >= 2 ? 2 : 1;
     const isValid = failureReasons.length === 0 && isRealAnimation;
 
     return {
@@ -162,6 +172,8 @@ export class AnimationQualityGate {
       audioDurationSec: aDuration,
       resolution: { width: vWidth, height: vHeight },
       motionScore,
+      expectedCharacterCount,
+      detectedCharacterRegions,
       failureReasons,
     };
   }

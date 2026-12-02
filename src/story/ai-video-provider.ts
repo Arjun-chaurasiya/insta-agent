@@ -47,9 +47,11 @@ export class ReplicateVideoProvider implements AIVideoProvider {
       throw new Error(`[${this.name}] REPLICATE_API_TOKEN is not set in environment.`);
     }
 
-    // Compose rich character prompt
-    const char = req.characterBible.characters[0];
-    const fullPrompt = `${req.characterBible.consistentPromptPrefix}. Scene ${req.sceneIndex + 1}: ${char?.name || 'Character'} (${char?.appearance?.hairStyle || 'black hair'}, wearing ${char?.clothing?.outfit || 'kurta'}). ${req.prompt}. Real character movement, active talking mouth, walking, eye blinking, 2D cartoon animation.`;
+    // Compose rich multi-character prompt with interaction
+    const charsDesc = req.characterBible.characters
+      .map((c, idx) => `Character ${idx + 1} (${c.name}, ${c.gender} ${(c.species || 'human').toLowerCase()}, wearing ${c.clothing?.outfit || 'kurta'})`)
+      .join(' and ');
+    const fullPrompt = `${req.characterBible.consistentPromptPrefix}. Scene ${req.sceneIndex + 1} (${req.characterBible.storyTheme}): ${charsDesc}. ${req.prompt}. Real multi-character interaction, characters talking to each other, walking, expressive face and body movement, 2D cartoon animation.`;
     const negativePrompt = req.negativePrompt || req.characterBible.negativePrompt;
 
     console.log(`[Replicate] Initiating AI video generation with Wan2.1/Minimax for Scene ${req.sceneIndex + 1}...`);
@@ -151,8 +153,10 @@ export class LumaVideoProvider implements AIVideoProvider {
       throw new Error(`[${this.name}] LUMA_API_KEY is not set in environment.`);
     }
 
-    const char = req.characterBible.characters[0];
-    const prompt = `${req.characterBible.consistentPromptPrefix}. Scene ${req.sceneIndex + 1}: ${char?.name || 'Character'}, ${req.prompt}. 2D animated cartoon character walking, talking, expressive face.`;
+    const charsDesc = req.characterBible.characters
+      .map((c, idx) => `${c.name} (${c.gender} ${(c.species || 'human').toLowerCase()})`)
+      .join(' and ');
+    const prompt = `${req.characterBible.consistentPromptPrefix}. Scene ${req.sceneIndex + 1} (${req.characterBible.storyTheme}): ${charsDesc}, ${req.prompt}. 2D animated cartoon characters interacting, walking, talking, expressive faces.`;
 
     console.log(`[Luma] Triggering Dream Machine video generation for Scene ${req.sceneIndex + 1}...`);
 

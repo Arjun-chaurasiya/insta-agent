@@ -10,6 +10,8 @@ import { generateCharacterBible } from '../src/story/character-bible.js';
 import { SpeechAligner } from '../src/story/speech-aligner.js';
 import { AIVideoProviderRegistry } from '../src/story/ai-video-provider.js';
 import { AnimationQualityGate } from '../src/story/animation-quality-gate.js';
+import { StoryAnalyzer } from '../src/story/story-analyzer.js';
+import { MultiCharacterRenderer } from '../src/story/multi-character-renderer.js';
 
 async function runViralXTests() {
   console.log(`\n============================================================`);
@@ -201,6 +203,58 @@ async function runViralXTests() {
     assert(nonExistentValidation.isRealAnimation === false, 'Rejects unverified animations');
   } catch (err: any) {
     assert(false, `Animation Quality Gate threw error: ${err.message}`);
+  }
+
+  // --- Test 13: Phase 8 - Story-Aware Multi-Character AI Animation Suite ---
+  console.log('\n[Phase 8] Testing Story-Aware Multi-Character Architecture (1, 2, and 3-Character Stories)...');
+
+  // Test A: 1-Character Story
+  try {
+    const story1Char = {
+      title: 'पहाड़ पर अकेला मुसाफिर',
+      description: 'एक अकेला युवक पहाड़ों की ऊंची चोटियों पर जाकर शांति और आत्मज्ञान की तलाश करता है।',
+    };
+    const pkg1 = StoryAnalyzer.createFallbackAnalysis(story1Char);
+    assert(pkg1.characters.length >= 1, 'Test A: Extracts protagonist character profile');
+    assert(typeof pkg1.scenes[0].headline === 'string', 'Test A: Generates structured scene headline');
+    assert(pkg1.scenes[0].charactersPresent.length >= 1, 'Test A: Character assigned to scene');
+  } catch (err: any) {
+    assert(false, `Test A (1-character story) failed: ${err.message}`);
+  }
+
+  // Test B: 2-Character Story (Interactive Dialogue)
+  try {
+    const story2Char = {
+      title: 'राहुल और नन्हा खरगोश',
+      description: 'जंगल में राहुल एक नन्हे डरे हुए खरगोश से मिलता है और दोनों आपस में बात करके माँ को ढूंढते हैं।',
+    };
+    const pkg2 = StoryAnalyzer.createFallbackAnalysis(story2Char);
+    assert(pkg2.characters.length === 2, 'Test B: Extracts exactly 2 characters (Rahul and Rabbit)');
+    assert(pkg2.characters.some(c => c.species === 'HUMAN'), 'Test B: Human character present');
+    assert(pkg2.characters.some(c => c.species === 'ANIMAL'), 'Test B: Animal character present');
+    assert(pkg2.scenes[0].charactersPresent.length === 2, 'Test B: Both characters present together in Scene 1');
+
+    // Verify Speaker/Listener Alternation
+    const scene1Speaker = pkg2.scenes[0].charactersPresent.find(c => c.isSpeaking);
+    const scene1Listener = pkg2.scenes[0].charactersPresent.find(c => !c.isSpeaking);
+    assert(Boolean(scene1Speaker && scene1Listener), 'Test B: One character speaks while second character listens/reacts');
+  } catch (err: any) {
+    assert(false, `Test B (2-character story) failed: ${err.message}`);
+  }
+
+  // Test C: 3-Character Story (Family / Group Dynamics)
+  try {
+    const story3Char = {
+      title: 'माँ, बेटा और बेटी',
+      description: 'घर के आँगन में माँ अपने दोनों बच्चों को सीख देती है और तीनों मिलकर स्वादिष्ट खीर बनाते हैं।',
+    };
+    const pkg3 = StoryAnalyzer.createFallbackAnalysis(story3Char);
+    assert(pkg3.characters.length >= 2, 'Test C: Multi-character group extracted');
+    assert(pkg3.characters[0].appearance.skinTone !== undefined, 'Test C: Consistent skin tone and features');
+    assert(pkg3.characters[0].clothing.outfit !== undefined, 'Test C: Character has distinct outfit');
+    assert(pkg3.scenes.length === 4, 'Test C: 4 full visual story scenes planned');
+  } catch (err: any) {
+    assert(false, `Test C (3-character story) failed: ${err.message}`);
   }
 
   console.log(`\n============================================================`);

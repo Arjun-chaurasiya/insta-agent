@@ -4,6 +4,7 @@ import { CONFIG } from '../viralx/config.js';
 export interface CharacterProfile {
   id: string;
   name: string;
+  species?: string;
   role: 'PROTAGONIST' | 'ANTAGONIST' | 'DEUTERAGONIST' | 'MENTOR';
   ageGroup: 'CHILD' | 'YOUNG_ADULT' | 'ELDER';
   gender: 'MALE' | 'FEMALE';
