@@ -184,8 +184,10 @@ async function getNextStoryToProcess(): Promise<{ story: StoryItem; targetPart: 
     };
   }
 
-  // Otherwise, fetch a brand new story from StoryWeaver API
-  console.log("Fetching top-rated Hindi stories from StoryWeaver API...");
+  // Target human character stories (friends, brothers, family, children, villagers)
+  const humanThemes = ['दोस्त', 'भाई', 'बच्चे', 'परिवार', 'दादी', 'किसान', 'स्कूल', 'कहानी'];
+  const themeQuery = humanThemes[Math.floor(Math.random() * humanThemes.length)];
+  console.log(`Fetching top-rated Hindi human character stories (Theme: "${themeQuery}")...`);
   let selectedSummary: any = null;
   let page = 1;
 
@@ -193,6 +195,7 @@ async function getNextStoryToProcess(): Promise<{ story: StoryItem; targetPart: 
     const searchRes = await axios.get('https://storyweaver.org.in/api/v1/books-search', {
       params: {
         'languages[]': 'Hindi',
+        query: themeQuery,
         sort: 'Most Liked',
         page: page,
         per_page: 20
@@ -209,7 +212,7 @@ async function getNextStoryToProcess(): Promise<{ story: StoryItem; targetPart: 
   if (!selectedSummary) {
     console.log("Cycling from beginning of catalog...");
     const fallbackRes = await axios.get('https://storyweaver.org.in/api/v1/books-search', {
-      params: { 'languages[]': 'Hindi', sort: 'Most Liked', page: 1, per_page: 1 }
+      params: { 'languages[]': 'Hindi', query: 'दोस्त', sort: 'Most Liked', page: 1, per_page: 1 }
     });
     selectedSummary = fallbackRes.data?.data?.[0];
   }
@@ -421,239 +424,264 @@ function wrapText(ctx: SKRSContext2D, text: string, maxWidth: number): string[] 
 }
 
 // ---------------------------------------------------------
-// 4. Render Pre & Post (Audio-Synced Pop-In) Scene Images
+// 4. Per-Scene Audio & Character Video Asset Preparation
 // ---------------------------------------------------------
-interface SceneFrames {
-  prePath: string;
-  postPath: string;
+interface SceneAsset {
+  framePath: string;
+  audioPath: string;
+  duration: number;
 }
 
-async function renderAllStorySceneFrames(story: StoryItem, script: StoryScript, outputDir: string): Promise<SceneFrames[]> {
-  console.log(`Rendering 4 full-bleed cinematic scenes with real characters (storybox776 style) [${script.partLabel}]...`);
+/**
+ * Renders the full-bleed 9:16 frame for a single scene with the character artwork.
+ */
+async function renderSingleSceneFrame(
+  story: StoryItem,
+  script: StoryScript,
+  sceneIndex: number,
+  imageUrl: string,
+  outputDir: string
+): Promise<string> {
   const width = 1080;
   const height = 1920;
-  const sceneFrames: SceneFrames[] = [];
+  const scene = script.scenes[sceneIndex];
+  const canvas = createCanvas(width, height);
+  const ctx = canvas.getContext('2d');
+
+  let currentImg: any = null;
+  try {
+    currentImg = await loadImage(imageUrl);
+  } catch {
+    try {
+      currentImg = await loadImage(story.imageUrl);
+    } catch {
+      console.warn(`[Scene ${sceneIndex + 1}] Illustration load note: using gradient fallback`);
+    }
+  }
+
+  // 1. Layer 1: Atmospheric Full-Bleed Blurred Background (1080x1920)
+  if (currentImg) {
+    ctx.save();
+    ctx.filter = 'blur(36px) brightness(0.55)';
+    ctx.drawImage(currentImg, -80, -80, width + 160, height + 160);
+    ctx.restore();
+  } else {
+    const bgGrad = ctx.createLinearGradient(0, 0, width, height);
+    bgGrad.addColorStop(0, '#0f172a');
+    bgGrad.addColorStop(0.5, '#1e293b');
+    bgGrad.addColorStop(1, '#020617');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, width, height);
+  }
+
+  // 2. Layer 2: Cinematic Lighting & Bottom Vignette Gradient
+  const vignette = ctx.createLinearGradient(0, 0, 0, height);
+  vignette.addColorStop(0, 'rgba(0, 0, 0, 0.40)');
+  vignette.addColorStop(0.15, 'rgba(0, 0, 0, 0.05)');
+  vignette.addColorStop(0.60, 'rgba(0, 0, 0, 0.15)');
+  vignette.addColorStop(0.85, 'rgba(5, 8, 18, 0.85)');
+  vignette.addColorStop(1, 'rgba(3, 5, 12, 0.98)');
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, width, height);
+
+  // 3. Layer 3: Hero Character Artwork (Upper/Center Screen: 1000px wide, 1180px high)
+  const cardX = 40;
+  const cardY = 160;
+  const cardW = 1000;
+  const cardH = 1180;
+
+  if (currentImg) {
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
+    ctx.shadowBlur = 45;
+    ctx.shadowOffsetY = 15;
+    ctx.beginPath();
+    ctx.roundRect(cardX, cardY, cardW, cardH, 32);
+    ctx.fillStyle = '#000000';
+    ctx.fill();
+    ctx.restore();
+
+    // Draw Hero Artwork with Dynamic Multi-Scene Framing
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(cardX, cardY, cardW, cardH, 32);
+    ctx.clip();
+
+    const imgAspect = currentImg.width / currentImg.height;
+    const cardAspect = cardW / cardH;
+    let sW, sH, sX, sY;
+
+    if (imgAspect > cardAspect) {
+      sH = currentImg.height;
+      sW = currentImg.height * cardAspect;
+      sY = 0;
+      if (sceneIndex === 1) sX = 0;
+      else if (sceneIndex === 2) sX = currentImg.width - sW;
+      else sX = (currentImg.width - sW) / 2;
+    } else {
+      sW = currentImg.width;
+      sH = currentImg.width / cardAspect;
+      sX = 0;
+      sY = (currentImg.height - sH) / 2;
+    }
+
+    ctx.drawImage(currentImg, sX, sY, sW, sH, cardX, cardY, cardW, cardH);
+    ctx.restore();
+
+    const isCliffhanger = (script.isMultiPart && script.partNumber === 1 && sceneIndex === 3);
+    ctx.strokeStyle = isCliffhanger ? 'rgba(239, 68, 68, 0.6)' : 'rgba(245, 158, 11, 0.45)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(cardX, cardY, cardW, cardH, 32);
+    ctx.stroke();
+  }
+
+  // 4. Layer 4: Minimalist Top Floating Glass Pill (storybox776 style)
+  const pillW = 560;
+  const pillH = 64;
+  const pillX = (width - pillW) / 2;
+  const pillY = 70;
+
+  ctx.save();
+  ctx.fillStyle = 'rgba(10, 15, 26, 0.85)';
+  ctx.beginPath();
+  ctx.roundRect(pillX, pillY, pillW, pillH, 32);
+  ctx.fill();
+
+  ctx.strokeStyle = (script.isMultiPart && script.partNumber === 1) ? 'rgba(239, 68, 68, 0.8)' : 'rgba(245, 158, 11, 0.8)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = '#fbbf24';
+  ctx.font = 'bold 26px NotoSansDevanagari, sans-serif';
+  ctx.textAlign = 'center';
+  const topText = `✨ ${script.hindiTitle} • ${script.partLabel}`.slice(0, 36);
+  ctx.fillText(topText, width / 2, pillY + 42);
+  ctx.restore();
+
+  // 5. Layer 5: Lower-Third Floating Subtitle Capsule
+  const capX = 60;
+  const capY = 1380;
+  const capW = 960;
+  const capH = 300;
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+  ctx.shadowBlur = 30;
+  ctx.shadowOffsetY = 10;
+  ctx.fillStyle = 'rgba(10, 15, 29, 0.88)';
+  ctx.beginPath();
+  ctx.roundRect(capX, capY, capW, capH, 28);
+  ctx.fill();
+  ctx.restore();
+
+  const isCliff = (script.isMultiPart && script.partNumber === 1 && sceneIndex === 3);
+  ctx.strokeStyle = isCliff ? 'rgba(239, 68, 68, 0.8)' : 'rgba(245, 158, 11, 0.65)';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.roundRect(capX, capY, capW, capH, 28);
+  ctx.stroke();
+
+  // Left vertical accent bar
+  ctx.fillStyle = isCliff ? '#ef4444' : '#f59e0b';
+  ctx.beginPath();
+  ctx.roundRect(capX + 35, capY + 38, 6, 42, 3);
+  ctx.fill();
+
+  if (sceneIndex === 3) {
+    if (script.isMultiPart && script.partNumber === 1) {
+      ctx.fillStyle = '#fca5a5';
+      ctx.font = 'bold 26px NotoSansDevanagari, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('⏳ क्या होगा आगे? (CLIFFHANGER)', capX + 55, capY + 68);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 42px NotoSansDevanagari, sans-serif';
+      ctx.fillText('कहानी का रोमांचक मोड़ आ गया है!', capX + 45, capY + 148);
+
+      ctx.fillStyle = '#f87171';
+      ctx.font = 'bold 36px NotoSansDevanagari, sans-serif';
+      ctx.fillText('👉 भाग २ देखने के लिए अभी फॉलो करें!', capX + 45, capY + 220);
+    } else {
+      ctx.fillStyle = '#f59e0b';
+      ctx.font = 'bold 26px NotoSansDevanagari, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('💡 आज की सीख (MORAL)', capX + 55, capY + 68);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 40px NotoSansDevanagari, sans-serif';
+      const mLines = wrapText(ctx, script.moral, capW - 90);
+      ctx.fillText(mLines[0] || script.moral, capX + 45, capY + 148);
+
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 34px NotoSansDevanagari, sans-serif';
+      ctx.fillText(mLines[1] || '👉 रोज़ाना नई कहानी के लिए अभी फॉलो करें!', capX + 45, capY + 220);
+    }
+  } else {
+    ctx.fillStyle = '#f59e0b';
+    ctx.font = 'bold 26px NotoSansDevanagari, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`📖 दृश्य ${sceneIndex + 1}: ${scene.headline}`, capX + 55, capY + 68);
+
+    ctx.font = 'bold 42px NotoSansDevanagari, sans-serif';
+    const capLines = wrapText(ctx, scene.captionText, capW - 90);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(capLines[0] || scene.captionText, capX + 45, capY + 148);
+
+    ctx.fillStyle = '#fde047';
+    ctx.fillText(capLines[1] || '', capX + 45, capY + 220);
+  }
+
+  // 6. Layer 6: Safe Bottom Margin Watermark
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+  ctx.font = '20px NotoSansDevanagari, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`पुस्तक: ${story.title} • StoryWeaver (CC-BY 4.0)`, width / 2, 1750);
+
+  const framePath = path.join(outputDir, `scene-${sceneIndex + 1}-cinematic-${Date.now()}.png`);
+  fs.writeFileSync(framePath, canvas.toBuffer('image/png'));
+  return framePath;
+}
+
+/**
+ * Prepares audio and video assets per scene for 100% voice-to-text synchronization.
+ */
+async function prepareSceneAssets(story: StoryItem, script: StoryScript, outputDir: string): Promise<SceneAsset[]> {
+  console.log(`Preparing 4 scene assets with per-scene Edge TTS audio (100% voice-text sync)...`);
+  const tts = new MsEdgeTTS();
+  await tts.setMetadata(HINDI_VOICE, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
 
   const sceneImageUrls = (story.sceneImages && story.sceneImages.length >= 4)
     ? story.sceneImages
     : [story.imageUrl, story.imageUrl, story.imageUrl, story.imageUrl];
 
+  const assets: SceneAsset[] = [];
+
   for (let i = 0; i < 4; i++) {
     const scene = script.scenes[i];
-    const canvas = createCanvas(width, height);
-    const ctx = canvas.getContext('2d');
-
-    // Load unique character illustration for this specific scene
-    let currentImg: any = null;
-    try {
-      currentImg = await loadImage(sceneImageUrls[i]);
-    } catch {
-      try {
-        currentImg = await loadImage(story.imageUrl);
-      } catch {
-        console.warn(`[Scene ${i + 1}] Illustration load note: using gradient fallback`);
-      }
-    }
-
-    // 1. Layer 1: Atmospheric Full-Bleed Blurred Background (1080x1920)
-    if (currentImg) {
-      ctx.save();
-      ctx.filter = 'blur(36px) brightness(0.55)';
-      ctx.drawImage(currentImg, -80, -80, width + 160, height + 160);
-      ctx.restore();
-    } else {
-      const bgGrad = ctx.createLinearGradient(0, 0, width, height);
-      bgGrad.addColorStop(0, '#0f172a');
-      bgGrad.addColorStop(0.5, '#1e293b');
-      bgGrad.addColorStop(1, '#020617');
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, width, height);
-    }
-
-    // 2. Layer 2: Cinematic Lighting & Bottom Vignette Gradient
-    const vignette = ctx.createLinearGradient(0, 0, 0, height);
-    vignette.addColorStop(0, 'rgba(0, 0, 0, 0.40)');
-    vignette.addColorStop(0.15, 'rgba(0, 0, 0, 0.05)');
-    vignette.addColorStop(0.60, 'rgba(0, 0, 0, 0.15)');
-    vignette.addColorStop(0.85, 'rgba(5, 8, 18, 0.85)');
-    vignette.addColorStop(1, 'rgba(3, 5, 12, 0.98)');
-    ctx.fillStyle = vignette;
-    ctx.fillRect(0, 0, width, height);
-
-    // 3. Layer 3: Hero Character Artwork (Upper/Center Screen: 1000px wide, 1180px high)
-    const cardX = 40;
-    const cardY = 160;
-    const cardW = 1000;
-    const cardH = 1180;
-
-    if (currentImg) {
-      ctx.save();
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
-      ctx.shadowBlur = 45;
-      ctx.shadowOffsetY = 15;
-      ctx.beginPath();
-      ctx.roundRect(cardX, cardY, cardW, cardH, 32);
-      ctx.fillStyle = '#000000';
-      ctx.fill();
-      ctx.restore();
-
-      // Draw Hero Artwork with Dynamic Multi-Scene Framing
-      ctx.save();
-      ctx.beginPath();
-      ctx.roundRect(cardX, cardY, cardW, cardH, 32);
-      ctx.clip();
-
-      const imgAspect = currentImg.width / currentImg.height;
-      const cardAspect = cardW / cardH;
-      let sW, sH, sX, sY;
-
-      if (imgAspect > cardAspect) {
-        sH = currentImg.height;
-        sW = currentImg.height * cardAspect;
-        sY = 0;
-        // Shift focal area per scene for visual variety
-        if (i === 1) {
-          sX = 0; // Focus left
-        } else if (i === 2) {
-          sX = currentImg.width - sW; // Focus right
-        } else {
-          sX = (currentImg.width - sW) / 2; // Focus center
-        }
-      } else {
-        sW = currentImg.width;
-        sH = currentImg.width / cardAspect;
-        sX = 0;
-        sY = (currentImg.height - sH) / 2;
-      }
-
-      ctx.drawImage(currentImg, sX, sY, sW, sH, cardX, cardY, cardW, cardH);
-      ctx.restore();
-
-      // Golden accent border on hero artwork
-      const isCliffhanger = (script.isMultiPart && script.partNumber === 1 && i === 3);
-      ctx.strokeStyle = isCliffhanger ? 'rgba(239, 68, 68, 0.6)' : 'rgba(245, 158, 11, 0.45)';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.roundRect(cardX, cardY, cardW, cardH, 32);
-      ctx.stroke();
-    }
-
-    // 4. Layer 4: Minimalist Top Floating Glass Pill (storybox776 style)
-    const pillW = 560;
-    const pillH = 64;
-    const pillX = (width - pillW) / 2;
-    const pillY = 70;
-
-    ctx.save();
-    ctx.fillStyle = 'rgba(10, 15, 26, 0.85)';
-    ctx.beginPath();
-    ctx.roundRect(pillX, pillY, pillW, pillH, 32);
-    ctx.fill();
-
-    ctx.strokeStyle = (script.isMultiPart && script.partNumber === 1) ? 'rgba(239, 68, 68, 0.8)' : 'rgba(245, 158, 11, 0.8)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    ctx.fillStyle = '#fbbf24';
-    ctx.font = 'bold 26px NotoSansDevanagari, sans-serif';
-    ctx.textAlign = 'center';
-    const topText = `✨ ${script.hindiTitle} • ${script.partLabel}`.slice(0, 36);
-    ctx.fillText(topText, width / 2, pillY + 42);
-    ctx.restore();
-
-    // 5. Layer 5: Lower-Third Floating Subtitle Capsule
-    const capX = 60;
-    const capY = 1380;
-    const capW = 960;
-    const capH = 300;
-
-    ctx.save();
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
-    ctx.shadowBlur = 30;
-    ctx.shadowOffsetY = 10;
-    ctx.fillStyle = 'rgba(10, 15, 29, 0.88)';
-    ctx.beginPath();
-    ctx.roundRect(capX, capY, capW, capH, 28);
-    ctx.fill();
-    ctx.restore();
-
-    const isCliff = (script.isMultiPart && script.partNumber === 1 && i === 3);
-    ctx.strokeStyle = isCliff ? 'rgba(239, 68, 68, 0.8)' : 'rgba(245, 158, 11, 0.65)';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.roundRect(capX, capY, capW, capH, 28);
-    ctx.stroke();
-
-    // Left vertical accent bar
-    ctx.fillStyle = isCliff ? '#ef4444' : '#f59e0b';
-    ctx.beginPath();
-    ctx.roundRect(capX + 35, capY + 38, 6, 42, 3);
-    ctx.fill();
-
+    let spokenSentence = scene.captionText;
     if (i === 3) {
       if (script.isMultiPart && script.partNumber === 1) {
-        // Scene 4: Cliffhanger End
-        ctx.fillStyle = '#fca5a5';
-        ctx.font = 'bold 26px NotoSansDevanagari, sans-serif';
-        ctx.textAlign = 'left';
-        ctx.fillText('⏳ क्या होगा आगे? (CLIFFHANGER)', capX + 55, capY + 68);
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 42px NotoSansDevanagari, sans-serif';
-        ctx.fillText('कहानी का रोमांचक मोड़ आ गया है!', capX + 45, capY + 148);
-
-        ctx.fillStyle = '#f87171';
-        ctx.font = 'bold 36px NotoSansDevanagari, sans-serif';
-        ctx.fillText('👉 भाग २ देखने के लिए अभी फॉलो करें!', capX + 45, capY + 220);
+        spokenSentence = `${scene.captionText} आगे क्या हुआ? जानने के लिए अगला भाग जरूर देखें!`;
       } else {
-        // Scene 4: Moral of the story
-        ctx.fillStyle = '#f59e0b';
-        ctx.font = 'bold 26px NotoSansDevanagari, sans-serif';
-        ctx.textAlign = 'left';
-        ctx.fillText('💡 आज की सीख (MORAL)', capX + 55, capY + 68);
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 40px NotoSansDevanagari, sans-serif';
-        const mLines = wrapText(ctx, script.moral, capW - 90);
-        ctx.fillText(mLines[0] || script.moral, capX + 45, capY + 148);
-
-        ctx.fillStyle = '#fde047';
-        ctx.font = 'bold 34px NotoSansDevanagari, sans-serif';
-        ctx.fillText(mLines[1] || '👉 रोज़ाना नई कहानी के लिए अभी फॉलो करें!', capX + 45, capY + 220);
+        spokenSentence = `${scene.captionText} सीख: ${script.moral}`;
       }
-    } else {
-      // Scenes 1, 2, 3: Cinematic Dialogue & Narration Subtitles
-      ctx.fillStyle = '#f59e0b';
-      ctx.font = 'bold 26px NotoSansDevanagari, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText(`📖 दृश्य ${i + 1}: ${scene.headline}`, capX + 55, capY + 68);
-
-      ctx.font = 'bold 42px NotoSansDevanagari, sans-serif';
-      const capLines = wrapText(ctx, scene.captionText, capW - 90);
-
-      // Line 1: Crisp White
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(capLines[0] || scene.captionText, capX + 45, capY + 148);
-
-      // Line 2: Warm Amber Dialogue Highlight
-      ctx.fillStyle = '#fde047';
-      ctx.fillText(capLines[1] || '', capX + 45, capY + 220);
     }
 
-    // 6. Layer 6: Safe Bottom Margin Watermark
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
-    ctx.font = '20px NotoSansDevanagari, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(`पुस्तक: ${story.title} • StoryWeaver (CC-BY 4.0)`, width / 2, 1750);
+    // Generate audio for this exact scene sentence
+    const res = await tts.toFile(outputDir, spokenSentence);
+    const audioPath = path.join(outputDir, `scene-audio-${i}-${Date.now()}.mp3`);
+    fs.renameSync(res.audioFilePath, audioPath);
 
-    const framePath = path.join(outputDir, `scene-${i + 1}-cinematic-${Date.now()}.png`);
-    fs.writeFileSync(framePath, canvas.toBuffer('image/png'));
+    const duration = getAudioDuration(audioPath, 5.0);
+    console.log(`✓ Scene ${i + 1} Spoken Audio: ${duration.toFixed(2)}s | "${spokenSentence.slice(0, 40)}..."`);
 
-    // Both pre and post use the pristine full-bleed cinematic frame
-    sceneFrames.push({ prePath: framePath, postPath: framePath });
+    const framePath = await renderSingleSceneFrame(story, script, i, sceneImageUrls[i], outputDir);
+    assets.push({ framePath, audioPath, duration });
   }
 
-  return sceneFrames;
+  return assets;
 }
 
 // Helper to reliably determine audio duration via ffprobe or ffmpeg
@@ -687,47 +715,46 @@ function getAudioDuration(audioPath: string, fallbackSec: number = 24.0): number
 }
 
 // ---------------------------------------------------------
-// 5. Render Video with Smooth Ken Burns Motion (storybox776 Style)
+// 5. Render Video with Exact Per-Scene Duration & Audio Muxing
 // ---------------------------------------------------------
-async function renderAnimatedStoryVideo(frames: SceneFrames[], audioPath: string, outputVideoPath: string): Promise<void> {
-  console.log("Composing multi-scene Reel with silky-smooth Ken Burns motion & progress bar...");
+async function renderAnimatedStoryVideo(assets: SceneAsset[], outputVideoPath: string): Promise<void> {
+  console.log("Composing multi-scene Reel with 100% audio-synced character animation & progress bar...");
   const tmpDir = '/tmp';
-
-  const totalDuration = getAudioDuration(audioPath, 24.0);
-  const sceneDur = totalDuration / frames.length;
   const fps = 30;
-  const framesPerScene = Math.ceil(sceneDur * fps);
 
-  console.log(`Total duration: ${totalDuration.toFixed(1)}s (${sceneDur.toFixed(1)}s per scene, ${framesPerScene} frames/scene)`);
+  const totalDuration = assets.reduce((sum, a) => sum + a.duration, 0);
+  console.log(`Total synchronized duration: ${totalDuration.toFixed(2)}s across ${assets.length} scenes`);
 
   const sceneClipPaths: string[] = [];
-  const fadeDuration = 0.25;
-  const fadeOutStart = Math.max(0.1, sceneDur - fadeDuration);
 
-  // Smooth, distinct Ken Burns cinematography for each scene
+  // Smooth character breathing & speaking animation motions
   const motions = [
-    `zoompan=z='min(zoom+0.0008,1.12)':d=${framesPerScene}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=${fps}`,
-    `zoompan=z='min(zoom+0.0006,1.10)':d=${framesPerScene}:x='iw/2-(iw/zoom/2)+sin(on*0.015)*25':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=${fps}`,
-    `zoompan=z='max(1.12-0.0008*on,1.0)':d=${framesPerScene}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=${fps}`,
-    `zoompan=z='min(zoom+0.0007,1.10)':d=${framesPerScene}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=${fps}`,
+    (d: number) => `zoompan=z='min(zoom+0.0008,1.12)':d=${d}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=30`,
+    (d: number) => `zoompan=z='min(zoom+0.0006,1.10)':d=${d}:x='iw/2-(iw/zoom/2)+sin(on*0.015)*25':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=30`,
+    (d: number) => `zoompan=z='max(1.12-0.0008*on,1.0)':d=${d}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=30`,
+    (d: number) => `zoompan=z='min(zoom+0.0007,1.10)':d=${d}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=30`,
   ];
 
-  for (let i = 0; i < frames.length; i++) {
-    const sceneClip = path.join(tmpDir, `sc-cinematic-${i}-${Date.now()}.mp4`);
-    const motion = motions[i % motions.length];
+  for (let i = 0; i < assets.length; i++) {
+    const asset = assets[i];
+    const sceneClip = path.join(tmpDir, `sc-synced-${i}-${Date.now()}.mp4`);
+    const framesCount = Math.ceil(asset.duration * fps);
+    const motion = motions[i % motions.length](framesCount);
+    const fadeDuration = 0.2;
+    const fadeOutStart = Math.max(0.1, asset.duration - fadeDuration);
 
-    // High quality slow preset H.264 encoding with smooth crossfade
-    const sceneCmd = `ffmpeg -y -loop 1 -i "${frames[i].postPath}" -vf "${motion},fade=t=in:st=0:d=${fadeDuration},fade=t=out:st=${fadeOutStart}:d=${fadeDuration}" -t ${sceneDur} -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p "${sceneClip}"`;
+    // Render video clip with exact scene duration and mux its exact spoken audio
+    const sceneCmd = `ffmpeg -y -loop 1 -i "${asset.framePath}" -i "${asset.audioPath}" -vf "${motion},fade=t=in:st=0:d=${fadeDuration},fade=t=out:st=${fadeOutStart}:d=${fadeDuration}" -t ${asset.duration} -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k -ar 44100 -ac 2 -af "volume=2.2" -shortest "${sceneClip}"`;
     execSync(sceneCmd, { stdio: 'inherit' });
 
     sceneClipPaths.push(sceneClip);
   }
 
-  // Concatenate all 4 scenes + mix studio voice audio + add gold progress bar
+  // Concatenate all 4 scene clips into seamless final video + add bottom gold progress bar
   const finalConcatFile = path.join(tmpDir, `final-concat-${Date.now()}.txt`);
   fs.writeFileSync(finalConcatFile, sceneClipPaths.map(p => `file '${p}'`).join('\n'));
 
-  const finalCmd = `ffmpeg -y -f concat -safe 0 -i "${finalConcatFile}" -i "${audioPath}" -vf "drawbox=x=0:y=1910:w=iw*t/${totalDuration}:h=10:color=0xf59e0b@0.9:t=fill" -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -r 30 -g 60 -b:v 5000k -c:a aac -b:a 192k -ar 44100 -ac 2 -af "volume=2.2" -movflags +faststart -shortest "${outputVideoPath}"`;
+  const finalCmd = `ffmpeg -y -f concat -safe 0 -i "${finalConcatFile}" -vf "drawbox=x=0:y=1910:w=iw*t/${totalDuration}:h=10:color=0xf59e0b@0.9:t=fill" -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -r 30 -g 60 -b:v 5000k -c:a aac -b:a 192k -ar 44100 -ac 2 -movflags +faststart "${outputVideoPath}"`;
   execSync(finalCmd, { stdio: 'inherit' });
 
   try {
@@ -736,7 +763,7 @@ async function renderAnimatedStoryVideo(frames: SceneFrames[], audioPath: string
   } catch (_) {}
 
   const stats = fs.statSync(outputVideoPath);
-  console.log(`✓ High-Quality Cinematic Story Reel produced (${(stats.size / 1024 / 1024).toFixed(2)} MB): ${outputVideoPath}`);
+  console.log(`✓ Synchronized Cinematic Story Reel produced (${(stats.size / 1024 / 1024).toFixed(2)} MB): ${outputVideoPath}`);
 }
 
 // ---------------------------------------------------------
@@ -883,7 +910,7 @@ ${script.scenes.map((s, idx) => `### Scene ${idx + 1}: ${s.headline} (${s.badge}
 async function runStoryAgent() {
   const tmpDir = '/tmp';
   const videoPath = path.join(tmpDir, `story-animated-reel-${Date.now()}.mp4`);
-  let sceneFrames: SceneFrames[] = [];
+  let sceneAssets: SceneAsset[] = [];
 
   try {
     const { story, targetPart } = await getNextStoryToProcess();
@@ -897,9 +924,9 @@ async function runStoryAgent() {
 
     const fullCaption = `${script.hindiTitle} [${script.partLabel}]\n\n${script.moral}\n\n${script.ctaMessage}\n\n📖 मूल कहानी: StoryWeaver (Pratham Books)\nलेखक: ${story.authors}\nचित्रकार: ${story.illustrators} (CC-BY 4.0)\n\n${script.hashtags}`;
 
-    sceneFrames = await renderAllStorySceneFrames(story, script, tmpDir);
-    const audioPath = await generateHindiVoiceover(script.fullNarration, tmpDir);
-    await renderAnimatedStoryVideo(sceneFrames, audioPath, videoPath);
+    // Generate synchronized audio & animated frames per scene
+    sceneAssets = await prepareSceneAssets(story, script, tmpDir);
+    await renderAnimatedStoryVideo(sceneAssets, videoPath);
 
     const videoUrl = await hostVideoOnGitHub(videoPath, `${script.hindiTitle} - ${script.partLabel}`);
     const liveUrl = await publishStoryReel(videoUrl, fullCaption, `${script.hindiTitle} - ${script.partLabel}`);
@@ -930,9 +957,9 @@ async function runStoryAgent() {
     process.exit(1);
   } finally {
     try {
-      sceneFrames.forEach(f => {
-        if (fs.existsSync(f.prePath)) fs.unlinkSync(f.prePath);
-        if (fs.existsSync(f.postPath)) fs.unlinkSync(f.postPath);
+      sceneAssets.forEach(a => {
+        if (fs.existsSync(a.framePath)) fs.unlinkSync(a.framePath);
+        if (fs.existsSync(a.audioPath)) fs.unlinkSync(a.audioPath);
       });
       if (fs.existsSync(videoPath)) fs.unlinkSync(videoPath);
     } catch (_) {}
