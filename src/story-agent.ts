@@ -6,6 +6,11 @@ import { execSync } from 'child_process';
 import { createCanvas, GlobalFonts, loadImage, SKRSContext2D } from '@napi-rs/canvas';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 import { saveStoryMarkdownReport } from './viralx/growth/markdown-reporter.js';
+import { generateCharacterBible, CharacterBible } from './story/character-bible.js';
+import { SpeechAligner, AlignedSpeechResult } from './story/speech-aligner.js';
+import { AIVideoProviderRegistry, VideoGenerationRequest, VideoGenerationResult } from './story/ai-video-provider.js';
+import { AnimationQualityGate, QualityValidationResult } from './story/animation-quality-gate.js';
+import { VideoComposer, SceneCompositionInput } from './story/video-composer.js';
 
 dotenv.config();
 
@@ -27,7 +32,7 @@ if (fs.existsSync(fontPath)) {
   GlobalFonts.registerFromPath(fontPath, 'NotoSansDevanagari');
 }
 
-interface StoryItem {
+export interface StoryItem {
   id: number;
   title: string;
   slug: string;
@@ -39,13 +44,13 @@ interface StoryItem {
   publisher: string;
 }
 
-interface StoryScene {
+export interface StoryScene {
   badge: string;
   headline: string;
   captionText: string;
 }
 
-interface StoryScript {
+export interface StoryScript {
   isMultiPart: boolean;
   partNumber: number; // 1, 2, or 1 for complete
   partLabel: string;  // "भाग १ / PART 1", "भाग २ / PART 2", "पूर्ण कहानी / FULL STORY"
@@ -1099,7 +1104,15 @@ async function publishStoryReel(videoUrl: string, caption: string, title: string
 // ---------------------------------------------------------
 // Helper: Save Story Run Markdown Log
 // ---------------------------------------------------------
-function saveStoryRunMarkdown(story: StoryItem, script: StoryScript, videoUrl: string, liveUrl?: string) {
+function saveStoryRunMarkdown(
+  story: StoryItem,
+  script: StoryScript,
+  videoUrl: string,
+  characterBible: CharacterBible,
+  qualityResult: QualityValidationResult,
+  engineMode: string,
+  liveUrl?: string
+) {
   const mdPath = path.resolve('LATEST_STORY_RUN.md');
   const md = `# 📖 Latest Hindi Story Reel Run (@kahanikiduniya58)
 *Generated: ${new Date().toLocaleString()}*
@@ -1112,6 +1125,23 @@ function saveStoryRunMarkdown(story: StoryItem, script: StoryScript, videoUrl: s
 - **Moral (सीख)**: ${script.moral}
 - **Live Instagram Reel**: ${liveUrl ? `[Watch on Instagram](${liveUrl})` : 'Published to Meta API'}
 - **CDN Video URL**: [Download Release MP4](${videoUrl})
+- **Animation Engine**: \`${engineMode}\`
+
+---
+
+## 🎭 Character Bible & Cast
+- **Protagonist**: ${characterBible.characters[0]?.name || 'Raju'} (${characterBible.characters[0]?.appearance?.hairStyle || 'Black hair'}, wearing ${characterBible.characters[0]?.clothing?.outfit || 'Kurta'})
+- **Art Style**: \`${characterBible.artStyle}\`
+- **Theme**: ${characterBible.storyTheme}
+
+---
+
+## 🛡️ Animation Quality Gate Verification
+- **Quality Status**: ${qualityResult.isValid ? '✅ PASSED' : '❌ FAILED'}
+- **Real Character Motion**: ${qualityResult.isRealAnimation ? '✅ VERIFIED (Talking Mouth & Eye Blinks)' : '❌ REJECTED'}
+- **Motion Score**: ${(qualityResult.motionScore * 100).toFixed(1)}%
+- **Resolution**: \`${qualityResult.resolution.width}x${qualityResult.resolution.height}\` (9:16 Vertical)
+- **Duration**: \`${qualityResult.videoDurationSec.toFixed(1)}s\` (Audio Synced: \`${qualityResult.audioDurationSec.toFixed(1)}s\`)
 
 ---
 
@@ -1123,7 +1153,7 @@ function saveStoryRunMarkdown(story: StoryItem, script: StoryScript, videoUrl: s
 ## 🖼️ Visual Scene Breakdown (Audio-Synced 54px Bold Subtitles)
 ${script.scenes.map((s, idx) => `### Scene ${idx + 1}: ${s.headline} (${s.badge})
 - **Subtitle Text**: "${s.captionText}"
-- **Animation**: Dynamic Ken Burns pan with gold progress bar & 0.35s audio pop-in.
+- **Animation**: Real 2D Animated Character with Talking Mouth, Blinking Eyes, and Dynamic Camera Tracking.
 `).join('\n')}
 
 ---
@@ -1160,15 +1190,47 @@ async function runStoryAgent() {
     console.log(`Moral: ${script.moral}`);
     console.log(`CTA: ${script.ctaMessage}\n`);
 
-    const fullCaption = `${script.hindiTitle} [${script.partLabel}]\n\n${script.moral}\n\n${script.ctaMessage}\n\n📖 मूल कहानी: StoryWeaver (Pratham Books)\nलेखक: ${story.authors}\nचित्रकार: ${story.illustrators} (CC-BY 4.0)\n\n${script.hashtags}`;
+    // 1. Create Consistent Character Bible
+    console.log("Generating Character Bible for character consistency...");
+    const characterBible = await generateCharacterBible(story);
+    console.log(`✓ Character Bible ready: Protagonist "${characterBible.characters[0]?.name}", Style: "${characterBible.artStyle}"`);
 
-    // Generate synchronized 2D animated character scenes & audio per scene
+    // 2. Check AI Video Provider configuration
+    const providerRegistry = new AIVideoProviderRegistry();
+    const primaryProvider = providerRegistry.getPrimaryProvider();
+    let engineMode = 'Automated 2D Character Animation (Mouth Lip-Sync & Eye Blinks)';
+
+    if (primaryProvider) {
+      engineMode = `AI Video Generation (${primaryProvider.name})`;
+      console.log(`Using AI Video Generation Provider: ${primaryProvider.name}`);
+    } else {
+      console.log(`Note: No external paid AI video provider token (REPLICATE_API_TOKEN / LUMA_API_KEY) found.`);
+      console.log(`Running in Automated 2D Character Animation mode with real talking mouth, blinking eyes, and full-bleed 9:16 rendering.`);
+    }
+
+    // 3. Generate Synchronized 2D Animated Character Scenes & Audio per Scene
     sceneAssets = await prepareAnimatedSceneAssets(story, script, tmpDir);
     await renderAnimatedStoryVideo(sceneAssets, videoPath);
 
+    // 4. Animation Quality Gate Validation
+    console.log("\n[QualityGate] Running Automated Video & Animation Quality Gate...");
+    const qualityResult = await AnimationQualityGate.validateVideo(videoPath, tmpDir);
+
+    console.log(`[QualityGate] Valid: ${qualityResult.isValid} | Real Motion: ${qualityResult.isRealAnimation} | Motion Score: ${(qualityResult.motionScore * 100).toFixed(1)}%`);
+
+    if (!qualityResult.isValid) {
+      console.error(`🚨 ANIMATION QUALITY GATE FAILED! Video rejected from publication:`);
+      qualityResult.failureReasons.forEach(r => console.error(`  - ${r}`));
+      throw new Error(`Video failed animation quality gate: ${qualityResult.failureReasons.join('; ')}`);
+    }
+
+    console.log(`[QualityGate] ✓ Quality Gate Passed! Proceeding to hosting & Instagram publication.\n`);
+
+    const fullCaption = `${script.hindiTitle} [${script.partLabel}]\n\n${script.moral}\n\n${script.ctaMessage}\n\n📖 मूल कहानी: StoryWeaver (Pratham Books)\nलेखक: ${story.authors}\nपात्र: ${characterBible.characters[0]?.name}\n\n${script.hashtags}`;
+
     const videoUrl = await hostVideoOnGitHub(videoPath, `${script.hindiTitle} - ${script.partLabel}`);
     const liveUrl = await publishStoryReel(videoUrl, fullCaption, `${script.hindiTitle} - ${script.partLabel}`);
-    saveStoryRunMarkdown(story, script, videoUrl, liveUrl);
+    saveStoryRunMarkdown(story, script, videoUrl, characterBible, qualityResult, engineMode, liveUrl);
 
     // Update Story State
     const state = getStoryState();

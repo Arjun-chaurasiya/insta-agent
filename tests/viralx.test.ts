@@ -6,6 +6,10 @@ import { RepoImprover } from '../src/viralx/devops/repo-improver.js';
 import { createDashboardServer } from '../src/viralx/dashboard/server.js';
 import { MultiPromptDirector } from '../src/viralx/engine/multi-prompt-director.js';
 import { WorkflowHealer } from '../src/viralx/devops/workflow-healer.js';
+import { generateCharacterBible } from '../src/story/character-bible.js';
+import { SpeechAligner } from '../src/story/speech-aligner.js';
+import { AIVideoProviderRegistry } from '../src/story/ai-video-provider.js';
+import { AnimationQualityGate } from '../src/story/animation-quality-gate.js';
 
 async function runViralXTests() {
   console.log(`\n============================================================`);
@@ -130,6 +134,73 @@ async function runViralXTests() {
     assert(healer.getHealedRunIds().includes(999999999), 'Marks run as healed in tracking registry');
   } catch (err: any) {
     assert(false, `Workflow Healer threw error: ${err.message}`);
+  }
+
+  // --- Test 9: Character Bible Consistency ---
+  console.log('\n[Phase 7] Testing True AI Video Architecture: Character Bible, Audio Sync & Quality Gate...');
+  try {
+    const bible = await generateCharacterBible({
+      title: 'दो चतुर भाई',
+      description: 'गाँव में रहने वाले दो सगे भाइयों की सीख देने वाली कहानी',
+    });
+    assert(bible.characters.length >= 1, 'Character Bible generates at least 1 protagonist');
+    assert(typeof bible.consistentPromptPrefix === 'string', 'Consistent prompt prefix generated');
+    assert(typeof bible.artStyle === 'string', 'Art style specified');
+  } catch (err: any) {
+    assert(false, `Character Bible generation threw error: ${err.message}`);
+  }
+
+  // --- Test 10: Speech Aligner Word Boundaries ---
+  try {
+    const aligner = new SpeechAligner('hi-IN-SwaraNeural');
+    assert(typeof aligner.generateAlignedSpeech === 'function', 'Speech aligner generateAlignedSpeech exists');
+    assert(typeof aligner.generateSentenceAudio === 'function', 'Speech aligner generateSentenceAudio exists');
+  } catch (err: any) {
+    assert(false, `Speech Aligner threw error: ${err.message}`);
+  }
+
+  // --- Test 11: AI Video Provider Registry & Refusal to Slide ---
+  try {
+    const registry = new AIVideoProviderRegistry();
+    const providers = registry.getAvailableProviders();
+    assert(Array.isArray(providers), 'Provider registry returns list of providers');
+
+    // Verify strict refusal if unconfigured
+    if (providers.length === 0) {
+      let threwExpectedError = false;
+      try {
+        await registry.generateWithFallback(
+          {
+            sceneIndex: 0,
+            prompt: 'test',
+            characterBible: {
+              storyTheme: 'village',
+              artStyle: '2D cartoon',
+              characters: [],
+              consistentPromptPrefix: '',
+              negativePrompt: '',
+            },
+            durationSec: 3,
+            aspectRatio: '9:16',
+          },
+          '/tmp'
+        );
+      } catch (e: any) {
+        threwExpectedError = e.message.includes('NO AI VIDEO GENERATION PROVIDER CONFIGURED');
+      }
+      assert(threwExpectedError, 'Strict Refusal: Throws error when no AI video provider is configured instead of making slideshows');
+    }
+  } catch (err: any) {
+    assert(false, `AI Video Provider Registry threw error: ${err.message}`);
+  }
+
+  // --- Test 12: Animation Quality Gate ---
+  try {
+    const nonExistentValidation = await AnimationQualityGate.validateVideo('/tmp/non_existent_video_123.mp4', '/tmp');
+    assert(nonExistentValidation.isValid === false, 'Quality gate rejects missing files');
+    assert(nonExistentValidation.isRealAnimation === false, 'Rejects unverified animations');
+  } catch (err: any) {
+    assert(false, `Animation Quality Gate threw error: ${err.message}`);
   }
 
   console.log(`\n============================================================`);

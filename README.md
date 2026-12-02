@@ -138,3 +138,6 @@ npm run agent:heal-run -- story
 | `KAHANI_IG_USER_ID` | Instagram Business Account ID for `@kahanikiduniya58` |
 | `KAHANI_FB_PAGE_ID` | Facebook Page ID for Kahani Ki Duniya cross-posting |
 | `GH_TOKEN` / `GITHUB_TOKEN` | GitHub Personal Access Token or Actions Token |
+| `REPLICATE_API_TOKEN` | *(Recommended)* Replicate API token for AI Video Generation (Wan 2.1 / Minimax / Kling AI) |
+| `LUMA_API_KEY` | *(Optional)* Luma Dream Machine Ray API Key for AI Video Generation |
+| `KLING_ACCESS_KEY` & `KLING_SECRET_KEY` | *(Optional)* Kling AI API credentials for character video generation |
