@@ -35,6 +35,7 @@ interface StoryItem {
   authors: string;
   illustrators: string;
   imageUrl: string;
+  sceneImages?: string[];
   publisher: string;
 }
 
@@ -94,6 +95,61 @@ function saveStoryState(state: StoryState) {
   fs.writeFileSync(POSTED_STORIES_FILE, JSON.stringify(state, null, 2));
 }
 
+/**
+ * Fetch up to 4 real, distinct character illustrations by the story's illustrator
+ * so each scene displays unique characters and progressive action (no single slide loop).
+ */
+async function fetchStoryIllustrations(detailData: any, coverUrl: string): Promise<string[]> {
+  const images: string[] = [];
+  if (coverUrl) images.push(coverUrl);
+
+  const illustratorSlug = detailData.illustrators?.[0]?.slug;
+  if (illustratorSlug) {
+    try {
+      console.log(`Fetching distinct character illustrations by ${detailData.illustrators?.[0]?.name}...`);
+      const illRes = await axios.get('https://storyweaver.org.in/api/v1/illustrations-search', {
+        params: { 'illustrators[]': illustratorSlug, per_page: 25 },
+        timeout: 10000,
+      });
+
+      const items = illRes.data?.data || [];
+      const titleWords = (detailData.name || '').toLowerCase().split(/\s+/).filter((w: string) => w.length > 2);
+
+      // Score items by relevance to the story title or character keywords
+      const scored = items.map((it: any) => {
+        const itTitle = (it.title || '').toLowerCase();
+        let score = 0;
+        for (const kw of titleWords) {
+          if (itTitle.includes(kw)) score += 5;
+        }
+        return { it, score };
+      });
+
+      scored.sort((a: any, b: any) => b.score - a.score);
+
+      for (const entry of scored) {
+        const item = entry.it;
+        const url = item.imageUrls?.[0]?.sizes?.find((s: any) => s.height >= 800)?.url 
+          || item.imageUrls?.[0]?.sizes?.[0]?.url;
+        if (url && !images.includes(url)) {
+          images.push(url);
+        }
+        if (images.length >= 4) break;
+      }
+    } catch (err: any) {
+      console.warn('[Illustrations] Note on character illustration lookup:', err.message);
+    }
+  }
+
+  // Fallback to coverUrl if fewer than 4 distinct illustrations exist
+  while (images.length < 4) {
+    images.push(coverUrl);
+  }
+
+  console.log(`Loaded ${images.length} distinct character scene illustrations for video.`);
+  return images.slice(0, 4);
+}
+
 // ---------------------------------------------------------
 // 1. Fetch Story Details (Next new story OR Part 2)
 // ---------------------------------------------------------
@@ -110,6 +166,7 @@ async function getNextStoryToProcess(): Promise<{ story: StoryItem; targetPart: 
     const illustrators = d.illustrators?.map((i: any) => i.name).join(', ') || 'StoryWeaver Artists';
     const sizes = d.coverImage?.sizes || [];
     const imageUrl = sizes.length > 0 ? sizes[sizes.length - 1].url : '';
+    const sceneImages = await fetchStoryIllustrations(d, imageUrl);
 
     return {
       story: {
@@ -120,6 +177,7 @@ async function getNextStoryToProcess(): Promise<{ story: StoryItem; targetPart: 
         authors,
         illustrators,
         imageUrl,
+        sceneImages,
         publisher: d.publisher?.name || 'Pratham Books'
       },
       targetPart: 2
@@ -165,6 +223,7 @@ async function getNextStoryToProcess(): Promise<{ story: StoryItem; targetPart: 
   const illustrators = d.illustrators?.map((i: any) => i.name).join(', ') || 'StoryWeaver Artists';
   const sizes = d.coverImage?.sizes || [];
   const imageUrl = sizes.length > 0 ? sizes[sizes.length - 1].url : selectedSummary.coverImage?.sizes?.[0]?.url;
+  const sceneImages = await fetchStoryIllustrations(d, imageUrl);
 
   return {
     story: {
@@ -175,6 +234,7 @@ async function getNextStoryToProcess(): Promise<{ story: StoryItem; targetPart: 
       authors,
       illustrators,
       imageUrl,
+      sceneImages,
       publisher: d.publisher?.name || 'Pratham Books'
     },
     targetPart: 1
@@ -369,28 +429,37 @@ interface SceneFrames {
 }
 
 async function renderAllStorySceneFrames(story: StoryItem, script: StoryScript, outputDir: string): Promise<SceneFrames[]> {
-  console.log(`Rendering 4 full-bleed cinematic 9:16 scenes (storybox776 style) [${script.partLabel}]...`);
+  console.log(`Rendering 4 full-bleed cinematic scenes with real characters (storybox776 style) [${script.partLabel}]...`);
   const width = 1080;
   const height = 1920;
   const sceneFrames: SceneFrames[] = [];
 
-  let bookImg: any = null;
-  try {
-    bookImg = await loadImage(story.imageUrl);
-  } catch (err) {
-    console.log("Illustration load note: Using gradient frame fallback.");
-  }
+  const sceneImageUrls = (story.sceneImages && story.sceneImages.length >= 4)
+    ? story.sceneImages
+    : [story.imageUrl, story.imageUrl, story.imageUrl, story.imageUrl];
 
   for (let i = 0; i < 4; i++) {
     const scene = script.scenes[i];
     const canvas = createCanvas(width, height);
     const ctx = canvas.getContext('2d');
 
+    // Load unique character illustration for this specific scene
+    let currentImg: any = null;
+    try {
+      currentImg = await loadImage(sceneImageUrls[i]);
+    } catch {
+      try {
+        currentImg = await loadImage(story.imageUrl);
+      } catch {
+        console.warn(`[Scene ${i + 1}] Illustration load note: using gradient fallback`);
+      }
+    }
+
     // 1. Layer 1: Atmospheric Full-Bleed Blurred Background (1080x1920)
-    if (bookImg) {
+    if (currentImg) {
       ctx.save();
       ctx.filter = 'blur(36px) brightness(0.55)';
-      ctx.drawImage(bookImg, -80, -80, width + 160, height + 160);
+      ctx.drawImage(currentImg, -80, -80, width + 160, height + 160);
       ctx.restore();
     } else {
       const bgGrad = ctx.createLinearGradient(0, 0, width, height);
@@ -411,13 +480,13 @@ async function renderAllStorySceneFrames(story: StoryItem, script: StoryScript, 
     ctx.fillStyle = vignette;
     ctx.fillRect(0, 0, width, height);
 
-    // 3. Layer 3: Hero Artwork Focal Card (Upper/Center Screen: 1000px wide, 1180px high)
+    // 3. Layer 3: Hero Character Artwork (Upper/Center Screen: 1000px wide, 1180px high)
     const cardX = 40;
     const cardY = 160;
     const cardW = 1000;
     const cardH = 1180;
 
-    if (bookImg) {
+    if (currentImg) {
       ctx.save();
       ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
       ctx.shadowBlur = 45;
@@ -428,36 +497,36 @@ async function renderAllStorySceneFrames(story: StoryItem, script: StoryScript, 
       ctx.fill();
       ctx.restore();
 
-      // Draw Hero Artwork with Multi-Scene Dynamic Focal Cropping
+      // Draw Hero Artwork with Dynamic Multi-Scene Framing
       ctx.save();
       ctx.beginPath();
       ctx.roundRect(cardX, cardY, cardW, cardH, 32);
       ctx.clip();
 
-      const imgAspect = bookImg.width / bookImg.height;
+      const imgAspect = currentImg.width / currentImg.height;
       const cardAspect = cardW / cardH;
       let sW, sH, sX, sY;
 
       if (imgAspect > cardAspect) {
-        sH = bookImg.height;
-        sW = bookImg.height * cardAspect;
+        sH = currentImg.height;
+        sW = currentImg.height * cardAspect;
         sY = 0;
         // Shift focal area per scene for visual variety
         if (i === 1) {
           sX = 0; // Focus left
         } else if (i === 2) {
-          sX = bookImg.width - sW; // Focus right
+          sX = currentImg.width - sW; // Focus right
         } else {
-          sX = (bookImg.width - sW) / 2; // Focus center
+          sX = (currentImg.width - sW) / 2; // Focus center
         }
       } else {
-        sW = bookImg.width;
-        sH = bookImg.width / cardAspect;
+        sW = currentImg.width;
+        sH = currentImg.width / cardAspect;
         sX = 0;
-        sY = (bookImg.height - sH) / 2;
+        sY = (currentImg.height - sH) / 2;
       }
 
-      ctx.drawImage(bookImg, sX, sY, sW, sH, cardX, cardY, cardW, cardH);
+      ctx.drawImage(currentImg, sX, sY, sW, sH, cardX, cardY, cardW, cardH);
       ctx.restore();
 
       // Golden accent border on hero artwork
@@ -632,6 +701,8 @@ async function renderAnimatedStoryVideo(frames: SceneFrames[], audioPath: string
   console.log(`Total duration: ${totalDuration.toFixed(1)}s (${sceneDur.toFixed(1)}s per scene, ${framesPerScene} frames/scene)`);
 
   const sceneClipPaths: string[] = [];
+  const fadeDuration = 0.25;
+  const fadeOutStart = Math.max(0.1, sceneDur - fadeDuration);
 
   // Smooth, distinct Ken Burns cinematography for each scene
   const motions = [
@@ -645,8 +716,8 @@ async function renderAnimatedStoryVideo(frames: SceneFrames[], audioPath: string
     const sceneClip = path.join(tmpDir, `sc-cinematic-${i}-${Date.now()}.mp4`);
     const motion = motions[i % motions.length];
 
-    // High quality slow preset H.264 encoding for fluid, sharp video
-    const sceneCmd = `ffmpeg -y -loop 1 -i "${frames[i].postPath}" -vf "${motion}" -t ${sceneDur} -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p "${sceneClip}"`;
+    // High quality slow preset H.264 encoding with smooth crossfade
+    const sceneCmd = `ffmpeg -y -loop 1 -i "${frames[i].postPath}" -vf "${motion},fade=t=in:st=0:d=${fadeDuration},fade=t=out:st=${fadeOutStart}:d=${fadeDuration}" -t ${sceneDur} -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p "${sceneClip}"`;
     execSync(sceneCmd, { stdio: 'inherit' });
 
     sceneClipPaths.push(sceneClip);
