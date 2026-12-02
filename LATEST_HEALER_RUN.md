@@ -1,8 +1,8 @@
 # 🛡️ ViralX Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-02T17:02:55.954Z
-**Trigger Mode:** `MANUAL_DISPATCH`
-**Target Workflow:** Hourly StoryWeaver Hindi Story Agent
-**Target Run ID:** [#46927317081](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/46927317081)
+**Run Timestamp:** 2026-12-02T17:57:25.072Z
+**Trigger Mode:** `SCHEDULED_SCAN`
+**Target Workflow:** Daily Instagram News Agent
+**Target Run ID:** [#46511698278](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/46511698278)
 
 ---
 
@@ -10,7 +10,7 @@
 - **Category:** `UNKNOWN`
 - **Summary:** No diagnosis generated
 - **Root Cause:** N/A
-- **Failed Step:** `Run StoryWeaver Hindi Story Agent`
+- **Failed Step:** `Run Instagram News Agent`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
