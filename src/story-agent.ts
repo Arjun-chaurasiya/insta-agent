@@ -14,6 +14,7 @@ import { VideoComposer, SceneCompositionInput } from './story/video-composer.js'
 import { StoryAnalyzer, AnalyzedStoryPackage } from './story/story-analyzer.js';
 import { MultiCharacterRenderer } from './story/multi-character-renderer.js';
 import { YouTubeShortsPublisher } from './viralx/syndication/youtube-publisher.js';
+import { FacebookPagePublisher } from './viralx/syndication/facebook-publisher.js';
 import { MonetizationTracker } from './viralx/growth/monetization-tracker.js';
 
 dotenv.config();
@@ -970,19 +971,14 @@ async function publishStoryReel(videoUrl: string, caption: string, title: string
   } catch (_) {}
 
   // B. Cross-Post to Facebook Page (Kahani Ki Duniya)
-  if (KAHANI_FB_PAGE_ID) {
-    console.log("Cross-posting to Facebook Page (Kahani Ki Duniya)...");
-    try {
-      const fbRes = await axios.post(`https://graph.facebook.com/v22.0/${KAHANI_FB_PAGE_ID}/videos`, {
-        file_url: videoUrl,
-        title: title,
-        description: caption,
-        access_token: KAHANI_ACCESS_TOKEN
-      });
-      console.log(`Successfully cross-posted to Facebook Page! Video ID: ${fbRes.data.id}`);
-    } catch (fbErr: any) {
-      console.log("Facebook Page cross-posting note:", fbErr.response?.data?.error?.message || fbErr.message);
-    }
+  if (KAHANI_FB_PAGE_ID && KAHANI_ACCESS_TOKEN) {
+    await FacebookPagePublisher.publishVideo(
+      KAHANI_FB_PAGE_ID,
+      KAHANI_ACCESS_TOKEN,
+      videoUrl,
+      title,
+      caption
+    );
   }
 
   return liveUrl;

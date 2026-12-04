@@ -7,6 +7,7 @@ import { createCanvas, SKRSContext2D } from '@napi-rs/canvas';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 import { AIVideoProviderRegistry, VideoGenerationRequest } from './story/ai-video-provider.js';
 import { YouTubeShortsPublisher } from './viralx/syndication/youtube-publisher.js';
+import { FacebookPagePublisher } from './viralx/syndication/facebook-publisher.js';
 import { MonetizationTracker } from './viralx/growth/monetization-tracker.js';
 
 dotenv.config();
@@ -941,19 +942,9 @@ async function publishToSocialMedia(plan: ContentPlan, mediaUrl: string) {
       }
     } catch (_) {}
 
-    // Facebook Cross-post
-    if (FB_PAGE_ID) {
-      console.log("Cross-posting Image Meme to Facebook Page...");
-      try {
-        const fbRes = await axios.post(`https://graph.facebook.com/v22.0/${FB_PAGE_ID}/photos`, {
-          url: mediaUrl,
-          caption: fullCaption,
-          access_token: IG_ACCESS_TOKEN
-        });
-        console.log(`Cross-posted to Facebook Page! Photo ID: ${fbRes.data.id}`);
-      } catch (fbErr: any) {
-        console.log("Facebook cross-post note:", fbErr.response?.data?.error?.message || fbErr.message);
-      }
+    // Facebook Cross-post (Photos)
+    if (FB_PAGE_ID && IG_ACCESS_TOKEN) {
+      await FacebookPagePublisher.publishPhoto(FB_PAGE_ID, IG_ACCESS_TOKEN, mediaUrl, fullCaption);
     }
     return liveUrl;
   } else {
@@ -1001,20 +992,15 @@ async function publishToSocialMedia(plan: ContentPlan, mediaUrl: string) {
       }
     } catch (_) {}
 
-    // Facebook Cross-post
-    if (FB_PAGE_ID) {
-      console.log("Cross-posting Video Reel to Facebook Page...");
-      try {
-        const fbRes = await axios.post(`https://graph.facebook.com/v22.0/${FB_PAGE_ID}/videos`, {
-          file_url: mediaUrl,
-          title: plan.headline,
-          description: fullCaption,
-          access_token: IG_ACCESS_TOKEN
-        });
-        console.log(`Cross-posted to Facebook Page! Video ID: ${fbRes.data.id}`);
-      } catch (fbErr: any) {
-        console.log("Facebook cross-post note:", fbErr.response?.data?.error?.message || fbErr.message);
-      }
+    // Facebook Cross-post (Videos)
+    if (FB_PAGE_ID && IG_ACCESS_TOKEN) {
+      await FacebookPagePublisher.publishVideo(
+        FB_PAGE_ID,
+        IG_ACCESS_TOKEN,
+        mediaUrl,
+        plan.headline,
+        fullCaption
+      );
     }
     return liveUrl;
   }
