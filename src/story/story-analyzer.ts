@@ -123,8 +123,8 @@ Analysis Requirements:
      - Concise Hindi spoken subtitle text (12-16 words max).
    - Scene 1: Introduction & Hook (characters meet or setting established).
    - Scene 2: The Rising Conflict or Dialogue between characters.
-   - Scene 3: The Climax / Unexpected Twist / Emotional Peak.
-   - Scene 4: The Resolution (if full story) OR Dramatic Cliffhanger (if Part 1).
+   - Scene 3: The Climax / Clever Attempt / Emotional Turning Point.
+   - Scene 4: Complete Story Resolution & Inspiring Moral Payoff. The challenge is fully solved, peace and happiness are restored, and the inspiring moral lesson (सच्ची सीख) is delivered. Every story must be complete and satisfying in this video.
 
 Return strictly valid JSON:
 {

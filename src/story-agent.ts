@@ -317,9 +317,9 @@ export function createFallbackStoryScript(story: StoryItem, targetPart: number =
     { badge: "🌟 अंतिम सीख", headline: "सच्ची सीख", captionText: "एकता और सच्चाई से हर मुश्किल आसान हो जाती है।" }
   ] : [
     { badge: "✨ शुरुआत", headline: cleanTitle.slice(0, 16), captionText: `${cleanTitle} की यह सुंदर कहानी हमें बहुत कुछ सिखाती है।` },
-    { badge: "📖 बातचीत", headline: "नई शुरुआत", captionText: desc.slice(0, 36) || "सच्चे दोस्त हमेशा एक दूसरे का साथ निभाते हैं।" },
-    { badge: "⚡ मोड़", headline: "रोमांचक मोड़", captionText: "तभी कुछ ऐसा हुआ जिसने सबकी सोच को बदल कर रख दिया!" },
-    { badge: "🌟 सीख", headline: "आगे क्या हुआ?", captionText: "आगे की रोमांचक कहानी जानने के लिए अगला भाग अवश्य देखें!" }
+    { badge: "📖 बातचीत", headline: "बड़ा मोड़", captionText: desc.slice(0, 36) || "जब अचानक मुश्किल आई, तो सबने मिलकर समाधान निकाला।" },
+    { badge: "⚡ समझदारी", headline: "सच्ची सूझबूझ", captionText: "अपनी हिम्मत और समझदारी से उन्होंने हर अड़चन को आसानी से पार कर लिया!" },
+    { badge: "🌟 सच्ची सीख", headline: "सुखद अंत", captionText: "उनकी मेहनत रंग लाई और सब ठीक हो गया। सीख: सच्ची लगन में ही जीत है।" }
   ];
 
   return {
@@ -327,15 +327,11 @@ export function createFallbackStoryScript(story: StoryItem, targetPart: number =
     partNumber: targetPart,
     partLabel,
     hindiTitle: cleanTitle,
-    fullNarration: isPart2
-      ? `जब सबने मिलकर कोशिश की, तो हर मुश्किल आसान हो गई। समझदारी और प्यार से उन्होंने हर चुनौती को पार कर लिया!`
-      : `${cleanTitle} की शुरुआत बड़ी दिलचस्प है। जब अचानक बड़ी चुनौती सामने आई, तो उन्होंने सूझबूझ से काम लिया। आगे क्या हुआ, जानने के लिए जुड़े रहें!`,
+    fullNarration: `${cleanTitle} की यह प्यारी कहानी दिखाती है कि जब कोई भी मुश्किल सामने आए, तो घबराना नहीं चाहिए। अपनी समझदारी, प्यार और एकता से उन्होंने हर मुश्किल को आसानी से सुलझा लिया। यही इस कहानी की सबसे बड़ी सीख है!`,
     scenes,
     moral: "सच्ची लगन, समझदारी और आपसी एकता से हर मुश्किल आसान हो जाती है।",
-    ctaMessage: isPart2
-      ? "रोज़ाना नई शिक्षाप्रद कहानियों के लिए अभी फॉलो करें: @kahanikiduniya58"
-      : "आगे क्या हुआ जानने के लिए अभी फॉलो करें: @kahanikiduniya58",
-    caption: `${cleanTitle} [${partLabel}]\n\n${desc}\n\nरोज़ाना नई प्रेरक और मनोरंजक हिंदी कहानियों के लिए फॉलो करें: @kahanikiduniya58`,
+    ctaMessage: "रोज़ाना ऐसी ही प्यारी और संपूर्ण कहानियों के लिए अभी फॉलो करें: @kahanikiduniya58",
+    caption: `${cleanTitle} [${partLabel}]\n\n${desc}\n\nरोज़ाना नई प्रेरक और संपूर्ण हिंदी कहानियों के लिए फॉलो करें: @kahanikiduniya58`,
     hashtags: "#KahaniKiDuniya #HindiStories #MoralStories #BalKahani #StoryWeaver #HindiKahaniya"
   };
 }
@@ -406,49 +402,57 @@ Synopsis: ${story.description}
 Author: ${story.authors}
 
 Storytelling Guidelines (storybox776 style):
-1. Voice & Dialogue: Use vivid, conversational Hindi with character dialogue and emotional stakes. Make the characters feel real, expressive, and lively!
-2. Structure:
-   - If targetPart=1: Craft a gripping story with tension, relatable family or moral dilemma. If it's a mystery/cliffhanger, end with an intense cliffhanger hook for Part 2! If complete, deliver a heart-warming moral lesson.
-   - 4 distinct scenes:
-     - Scene 1: Pattern interrupt hook & character setting.
-     - Scene 2: The rising conflict or dialogue between characters.
-     - Scene 3: The unexpected twist or emotional peak.
-     - Scene 4: The resolution moral OR suspenseful cliffhanger for Part 2.
-3. Subtitle Length: Each scene's captionText MUST be punchy and concise (12 to 18 Hindi words max) so it fits on 2 clean lines on the lower-third subtitle capsule without crowding the visual art.
+1. MANDATORY COMPLETE STORY RULE: Every single story reel MUST BE 100% COMPLETE, SATISFYING, AND RESOLVED WITHIN THIS REEL.
+   - Never leave the story on an unfinished cliffhanger.
+   - The entire narrative arc (Beginning -> Conflict -> Resolution & Moral) MUST take place within this single video.
+   - Viewers must experience complete narrative satisfaction and learn a meaningful moral lesson.
+2. Voice & Dialogue: Use vivid, conversational Hindi with character dialogue and emotional stakes. Make the characters feel real, expressive, and lively!
+3. 4 Complete Sequential Scenes:
+   - Scene 1: Pattern interrupt hook & character setting.
+   - Scene 2: The rising conflict or challenge between characters.
+   - Scene 3: The unexpected twist or clever turning point.
+   - Scene 4: Complete Story Resolution & Inspiring Moral Payoff (सच्ची सीख). Peace/happiness is restored and the moral lesson is clearly concluded.
+4. Subtitle Length: Each scene's captionText MUST be punchy and concise (12 to 18 Hindi words max) so it fits on 2 clean lines on the lower-third subtitle capsule without crowding the visual art.
+
+महत्वपूर्ण हिंदी निर्देश (Mandatory Complete Hindi Story Rules):
+- कहानी पूरी तरह से संपूर्ण (Complete & Self-Contained) होनी चाहिए। कहानी को कभी भी अधूरा या 'आगे क्या हुआ' पर न छोड़ें।
+- दृश्य ४ में समस्या का पूरा और सुखद समाधान (Resolution) होना चाहिए, जिससे दर्शकों को पूरी कहानी सुनने का आनंद मिले।
+- अंत में एक स्पष्ट और प्रेरणादायक सीख (Moral) अवश्य दें।
+- पूरी कहानी, सभी दृश्य और संवाद शुद्ध, स्वाभाविक और भावपूर्ण हिंदी में होने चाहिए (कोई भी अंग्रेजी शब्द नहीं)।
 
 Return strictly valid RFC 8259 JSON without markdown formatting or unescaped quotes:
 {
-  "isMultiPart": true,
+  "isMultiPart": false,
   "partNumber": 1,
-  "partLabel": "भाग १ / PART 1",
+  "partLabel": "संपूर्ण कहानी / FULL STORY",
   "hindiTitle": "${story.title.slice(0, 20)}",
-  "fullNarration": "Spoken Hindi narration (45-60 words) written with emotional cadence, character dialogue, and natural flow. No English words, no asterisks, no emojis.",
+  "fullNarration": "Spoken Hindi narration (45-60 words) in pure, emotional Hindi telling the COMPLETE story with clear beginning, rising action, and heartwarming resolution. No English words, no asterisks, no emojis.",
   "scenes": [
     {
-      "badge": "✨ दृश्य १",
+      "badge": "✨ शुरुआत",
       "headline": "शुरुआती मोड़",
-      "captionText": "Punchy subtitle text in Hindi (12-18 words max)"
+      "captionText": "पहले दृश्य का मुख्य संवाद (12-18 शब्द)"
     },
     {
-      "badge": "📖 दृश्य २",
-      "headline": "आपसी बातचीत",
-      "captionText": "Second scene subtitle text in Hindi"
+      "badge": "📖 बातचीत",
+      "headline": "बड़ी चुनौती",
+      "captionText": "दूसरे दृश्य का मुख्य संवाद (12-18 शब्द)"
     },
     {
-      "badge": "⚡ दृश्य ३",
+      "badge": "⚡ समझदारी",
       "headline": "रोमांचक मोड़",
-      "captionText": "Third scene subtitle text in Hindi"
+      "captionText": "तीसरे दृश्य का मुख्य संवाद (12-18 शब्द)"
     },
     {
-      "badge": "🌟 दृश्य ४",
-      "headline": "आगे क्या हुआ?",
-      "captionText": "Fourth scene subtitle text in Hindi"
+      "badge": "🌟 सच्ची सीख",
+      "headline": "सुखद अंत",
+      "captionText": "कहानी का अंतिम सुखद समाधान और विजय (12-18 शब्द)"
     }
   ],
-  "moral": "कहानी की मुख्य सीख (one powerful sentence)",
-  "ctaMessage": "भाग २ देखने के लिए अभी फॉलो करें: @kahanikiduniya58",
-  "caption": "Instagram caption in Hindi with hooks and context",
-  "hashtags": "#KahaniKiDuniya #ChalaakBhai #HindiStories #MoralStories #HindiKahaniya #DesiStories"
+  "moral": "कहानी की मुख्य सीख (one powerful inspiring Hindi sentence)",
+  "ctaMessage": "रोज़ाना ऐसी ही सुंदर और संपूर्ण कहानियों के लिए अभी फॉलो करें: @kahanikiduniya58",
+  "caption": "Instagram caption in Hindi celebrating the complete story and sharing the moral",
+  "hashtags": "#KahaniKiDuniya #HindiStories #MoralStories #HindiKahaniya #SampoornKahani #DesiStories"
 }`;
   }
 
@@ -611,11 +615,7 @@ Once configured, the agent sends every single character, environmental, and dial
     const scene = storyPackage.scenes[i];
     let spokenSentence = scene.captionText;
     if (i === storyPackage.scenes.length - 1) {
-      if (storyPackage.isMultiPart && storyPackage.partNumber === 1) {
-        spokenSentence = `${scene.captionText} आगे क्या हुआ? जानने के लिए अगला भाग जरूर देखें!`;
-      } else {
-        spokenSentence = `${scene.captionText} सीख: ${storyPackage.moral}`;
-      }
+      spokenSentence = `${scene.captionText} सीख: ${script.moral || storyPackage.moral}. रोज़ाना नई कहानियों के लिए फॉलो करें!`;
     }
 
     // Generate audio for this exact scene sentence

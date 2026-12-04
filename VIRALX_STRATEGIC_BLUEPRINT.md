@@ -12,7 +12,7 @@ The goal of this platform is to operate as an autonomous, self-optimizing digita
 1. **Tech & Memes Channel ([`@officeseghartak97`](https://www.instagram.com/officeseghartak97/)):**  
    Targeting working professionals, tech engineers, and daily commuters with high-signal AI news, tech breakdowns, and relatable workplace humor.
 2. **Illustrated Hindi Story Channel ([`@kahanikiduniya58`](https://www.instagram.com/kahanikiduniya58/)):**  
-   Targeting Hindi speakers, families, and story enthusiasts with moral stories from StoryWeaver (CC-BY 4.0), narrated by neural Hindi voices with 2-part cliffhangers.
+   Targeting Hindi speakers, families, and children with 100% complete, self-contained AI-generated stories (Google Veo 3.1 Lite / Wan 2.1) delivering heartwarming resolutions and moral lessons.
 
 ---
 
