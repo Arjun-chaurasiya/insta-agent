@@ -75,8 +75,9 @@ export class WorkflowHealer {
     this.token = CONFIG.github.token;
     this.logFile = path.resolve('LATEST_HEALER_RUN.md');
     this.historyFile = path.resolve('data/viralx/healer_history.json');
-    this.healedRunsFile = path.resolve('data/viralx/healed_runs.json');
+    this.healedRunsFile = path.resolve('.github/healer_state.json');
     fs.mkdirSync(path.dirname(this.historyFile), { recursive: true });
+    fs.mkdirSync(path.dirname(this.healedRunsFile), { recursive: true });
   }
 
   public getHealedRunIds(): number[] {
@@ -126,15 +127,26 @@ export class WorkflowHealer {
       const res = await axios.get(url, { headers: this.getHeaders() });
       const runs = (res.data?.workflow_runs || []) as WorkflowRun[];
 
-      // Support self-healing of the healer itself with a strict single-pass circuit breaker
       const healedIds = new Set(this.getHealedRunIds());
+      const now = Date.now();
+
       return runs.filter(r => {
+        // 1. Exclude healer workflows to prevent recursive self-invocation
         const isHealer =
           r.name.toLowerCase().includes('healer') || r.name.toLowerCase().includes('workflow-healer');
-        if (!isHealer) return true;
+        if (isHealer) return false;
 
-        // For healer self-runs, only process if not yet healed, preventing recursive loop
-        return !healedIds.has(r.id);
+        // 2. Only consider runs that failed in the last 2 hours (never heal ancient runs from days ago!)
+        const runAgeMs = now - new Date(r.created_at).getTime();
+        if (runAgeMs > 2 * 60 * 60 * 1000) return false;
+
+        // 3. Never rerun a run that has already been attempted twice or more (circuit breaker)
+        if ((r as any).run_attempt && (r as any).run_attempt >= 2) return false;
+
+        // 4. Never heal a run that has already been marked healed
+        if (healedIds.has(r.id)) return false;
+
+        return true;
       });
     } catch (err: any) {
       console.error('[WorkflowHealer] Error querying GitHub failed runs:', err.response?.data || err.message);
@@ -704,11 +716,39 @@ Cycle Time: ${new Date().toISOString()}
 `);
 
     if (specificRunId) {
+      const numId = parseInt(specificRunId, 10);
+      const healedIds = new Set(this.getHealedRunIds());
+      if (!isNaN(numId) && healedIds.has(numId)) {
+        console.log(`[WorkflowHealer] Run #${specificRunId} has already been healed in a previous pass. Skipping.`);
+        return {
+          timestamp: new Date().toISOString(),
+          triggerType: 'CI_WORKFLOW_RUN',
+          targetRunId: specificRunId,
+          fixApplied: false,
+          validationPassed: true,
+          rerunTriggered: false,
+          details: `Run #${specificRunId} already processed. Recursion prevented.`,
+        };
+      }
+
       try {
         const res = await axios.get(`https://api.github.com/repos/${this.repo}/actions/runs/${specificRunId}`, {
           headers: this.getHeaders(),
         });
         const targetRun = res.data as WorkflowRun;
+        if (targetRun.conclusion !== 'failure') {
+          console.log(`[WorkflowHealer] Run #${specificRunId} concluded with "${targetRun.conclusion}". No healing required.`);
+          return {
+            timestamp: new Date().toISOString(),
+            triggerType: 'CI_WORKFLOW_RUN',
+            targetRunId: specificRunId,
+            workflowName: targetRun.name,
+            fixApplied: false,
+            validationPassed: true,
+            rerunTriggered: false,
+            details: `Target run ended with non-failure status "${targetRun.conclusion}".`,
+          };
+        }
         return await this.healRun(targetRun, 'MANUAL_DISPATCH');
       } catch (err: any) {
         console.warn(`[WorkflowHealer] Could not fetch run #${specificRunId} directly:`, err.message);
@@ -869,6 +909,15 @@ async function main() {
   } else {
     // Default GitHub Actions CI healing mode
     const specificRunId = process.env.TRIGGER_RUN_ID;
+    const triggerConclusion = process.env.TRIGGER_CONCLUSION;
+
+    if (triggerConclusion && triggerConclusion !== 'failure') {
+      console.log(
+        `[WorkflowHealer] Workflow run #${specificRunId || ''} completed with status "${triggerConclusion}". No failure to heal. Exiting cleanly.`
+      );
+      process.exit(0);
+    }
+
     await healer.healFromGitHub(specificRunId);
   }
 }
