@@ -6,6 +6,8 @@ import { execSync } from 'child_process';
 import { createCanvas, SKRSContext2D } from '@napi-rs/canvas';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 import { AIVideoProviderRegistry, VideoGenerationRequest } from './story/ai-video-provider.js';
+import { YouTubeShortsPublisher } from './viralx/syndication/youtube-publisher.js';
+import { MonetizationTracker } from './viralx/growth/monetization-tracker.js';
 
 dotenv.config();
 
@@ -1083,6 +1085,11 @@ async function processMemePost(forcedPlan?: ContentPlan, tmpDir = '/tmp'): Promi
     const publicUrl = await hostAssetOnGitHub(memeCardPath, plan.headline);
     const liveUrl = await publishToSocialMedia(plan, publicUrl);
     saveTechRunMarkdown(plan, publicUrl, liveUrl);
+
+    // Update Live Revenue & Monetization Dashboard
+    const tracker = new MonetizationTracker();
+    tracker.generateRevenueDashboard();
+
     console.log('[Meme Engine] ✓ Tech Image Meme published successfully!\n');
   } finally {
     try {
@@ -1110,6 +1117,21 @@ async function processVideoPost(forcedPlan?: ContentPlan, tmpDir = '/tmp'): Prom
     const publicUrl = await hostAssetOnGitHub(videoPath, plan.headline);
     const liveUrl = await publishToSocialMedia(plan, publicUrl);
     saveTechRunMarkdown(plan, publicUrl, liveUrl, engineMode);
+
+    // Multi-Platform Syndication: YouTube Shorts
+    const ytPublisher = new YouTubeShortsPublisher();
+    await ytPublisher.uploadShort({
+      videoPath,
+      title: plan.headline,
+      description: `${plan.headline}\n\n${plan.summary}\n\n${plan.hashtags}`,
+      tags: ['TechNews', 'AI', 'DeveloperHumor', 'Shorts'],
+      channelType: 'TECH',
+    });
+
+    // Update Live Revenue & Monetization Dashboard
+    const tracker = new MonetizationTracker();
+    tracker.generateRevenueDashboard();
+
     console.log('[Video Engine] ✓ AI Tech Video Reel published successfully!\n');
   } finally {
     try {

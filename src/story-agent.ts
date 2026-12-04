@@ -13,6 +13,8 @@ import { AnimationQualityGate, QualityValidationResult } from './story/animation
 import { VideoComposer, SceneCompositionInput } from './story/video-composer.js';
 import { StoryAnalyzer, AnalyzedStoryPackage } from './story/story-analyzer.js';
 import { MultiCharacterRenderer } from './story/multi-character-renderer.js';
+import { YouTubeShortsPublisher } from './viralx/syndication/youtube-publisher.js';
+import { MonetizationTracker } from './viralx/growth/monetization-tracker.js';
 
 dotenv.config();
 
@@ -1316,6 +1318,20 @@ Once configured, the agent sends every single character, environmental, and dial
     if (isRamayana && pendingRamayana) {
       markRamayanaStoryPublished(pendingRamayana, 'published', liveUrl || 'https://www.instagram.com/kahanikiduniya58/');
     }
+
+    // Multi-Platform Syndication: YouTube Shorts
+    const ytPublisher = new YouTubeShortsPublisher();
+    await ytPublisher.uploadShort({
+      videoPath,
+      title: `${script.hindiTitle} | ${script.partLabel}`,
+      description: fullCaption,
+      tags: ['Ramayana', 'ShriRam', 'HindiStory', 'MoralStory', 'Shorts'],
+      channelType: 'STORY',
+    });
+
+    // Update Live Revenue & Monetization Dashboard
+    const tracker = new MonetizationTracker();
+    tracker.generateRevenueDashboard();
 
     // Update Story State
     const state = getStoryState();
