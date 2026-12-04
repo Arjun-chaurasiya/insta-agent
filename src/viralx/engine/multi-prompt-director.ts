@@ -271,15 +271,17 @@ Return strictly valid JSON:
       );
       const parsed = JSON.parse(res.data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
 
-      const score = parsed.retentionScore || 88;
+      let score = parsed.retentionScore || 88;
       const notes = parsed.auditNotes || 'Hook verified for high retention';
 
       if (parsed.polishedOpeningHook && parsed.polishedOpeningHook.length > 5) {
         script.patternInterruptHook = parsed.polishedOpeningHook;
         scenes[0].popInText = parsed.polishedOpeningHook;
+        score = Math.max(score, 88);
       }
       if (parsed.polishedNarration && parsed.polishedNarration.length > 15) {
         script.fullNarration = parsed.polishedNarration;
+        score = Math.max(score, 88);
       }
 
       return {

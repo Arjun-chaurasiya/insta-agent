@@ -252,6 +252,148 @@ async function getNextStoryToProcess(): Promise<{ story: StoryItem; targetPart: 
 }
 
 // ---------------------------------------------------------
+// 1b. Ramayana Epic Story Loader & Status Sync
+// ---------------------------------------------------------
+export interface PendingRamayanaStory {
+  id: string;
+  kandaName: string;
+  kandaDir: string;
+  seq: number;
+  title: string;
+  summary: string;
+  mainCharacters: string[];
+  completeNarration: string;
+  scenes: {
+    num: number;
+    duration: string;
+    characters: string;
+    location: string;
+    action: string;
+    expressions: string;
+    narration: string;
+  }[];
+  moral: string;
+  filePath: string;
+  igTitle: string;
+  igCaption: string;
+  hashtags: string;
+}
+
+export function findNextPendingRamayanaStory(): PendingRamayanaStory | null {
+  const kandaDirs = [
+    'bala-kanda',
+    'ayodhya-kanda',
+    'aranya-kanda',
+    'kishkindha-kanda',
+    'sundara-kanda',
+    'yuddha-kanda',
+    'uttara-kanda',
+  ];
+
+  for (const kd of kandaDirs) {
+    const fullDir = path.resolve('stories', kd);
+    if (!fs.existsSync(fullDir)) continue;
+
+    for (let i = 1; i <= 12; i++) {
+      const fileName = `story-${String(i).padStart(3, '0')}.md`;
+      const filePath = path.join(fullDir, fileName);
+      if (!fs.existsSync(filePath)) continue;
+
+      const content = fs.readFileSync(filePath, 'utf-8');
+      if (content.includes('Status: Pending')) {
+        const titleMatch = content.match(/^# Story \d+:\s*(.+)$/m);
+        const title = titleMatch ? titleMatch[1].trim() : fileName;
+
+        const idMatch = content.match(/- Story ID:\s*([^\n]+)/);
+        const kandaMatch = content.match(/- Kanda:\s*([^\n]+)/);
+        const seqMatch = content.match(/- Sequence:\s*(\d+)/);
+
+        const summaryMatch = content.match(/## Story Summary\n([\s\S]*?)(?=\n## Main Characters)/);
+        const summary = summaryMatch ? summaryMatch[1].trim() : title;
+
+        const charMatch = content.match(/## Main Characters\n([\s\S]*?)(?=\n## Supporting Characters)/);
+        const mainCharacters = charMatch
+          ? charMatch[1].split('\n').filter(l => l.startsWith('- ')).map(l => l.replace(/^- /, '').trim())
+          : ['श्री राम'];
+
+        const narrationMatch = content.match(/## Complete Hindi Narration\n([\s\S]*?)(?=\n## Character Dialogues)/);
+        const completeNarration = narrationMatch ? narrationMatch[1].trim() : '';
+
+        const sceneRegex = /### Scene (\d+)\n- Duration:\s*([^\n]+)\n- Characters:\s*([^\n]+)\n- Location:\s*([^\n]+)\n- Action:\s*([^\n]+)\n- Expressions:\s*([^\n]+)\n- Narration:\s*([^\n]+)/g;
+        let match;
+        const scenes: any[] = [];
+        while ((match = sceneRegex.exec(content)) !== null) {
+          scenes.push({
+            num: parseInt(match[1]),
+            duration: match[2].trim(),
+            characters: match[3].trim(),
+            location: match[4].trim(),
+            action: match[5].trim(),
+            expressions: match[6].trim(),
+            narration: match[7].trim(),
+          });
+        }
+
+        const igTitleMatch = content.match(/- Suggested Title:\s*([^\n]+)/);
+        const igCaptionMatch = content.match(/- Suggested Caption:\s*([^\n]+)/);
+        const hashtagsMatch = content.match(/- Hashtags:\s*([^\n]+)/);
+
+        return {
+          id: idMatch ? idMatch[1].trim() : `${kd}-${i}`,
+          kandaName: kandaMatch ? kandaMatch[1].trim() : kd,
+          kandaDir: kd,
+          seq: seqMatch ? parseInt(seqMatch[1]) : i,
+          title,
+          summary,
+          mainCharacters,
+          completeNarration,
+          scenes,
+          moral: 'सत्य, धर्म और मर्यादा की सदा विजय होती है।',
+          filePath,
+          igTitle: igTitleMatch ? igTitleMatch[1].trim() : title,
+          igCaption: igCaptionMatch ? igCaptionMatch[1].trim() : summary,
+          hashtags: hashtagsMatch ? hashtagsMatch[1].trim() : '#Ramayana #ShriRam #KahaniKiDuniya',
+        };
+      }
+    }
+  }
+
+  return null;
+}
+
+export function markRamayanaStoryPublished(
+  story: PendingRamayanaStory,
+  postId: string,
+  permalink: string
+): void {
+  try {
+    if (fs.existsSync(story.filePath)) {
+      let content = fs.readFileSync(story.filePath, 'utf-8');
+      content = content.replace(
+        /- Status: Pending/,
+        `- Status: Published\n- Published At: ${new Date().toISOString()}\n- Instagram Post ID: ${postId}\n- Instagram Reel URL: ${permalink}`
+      );
+      fs.writeFileSync(story.filePath, content, 'utf-8');
+      console.log(`[Ramayana Engine] Updated ${story.id} status to Published in ${story.filePath}`);
+    }
+
+    const indexPath = path.resolve('stories', story.kandaDir, 'story-index.md');
+    if (fs.existsSync(indexPath)) {
+      let indexContent = fs.readFileSync(indexPath, 'utf-8');
+      const escapedId = story.id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const rowRegex = new RegExp(`(\\|\\s*\`?${escapedId}\`?\\s*\\|[^|]+\\|[^|]+\\|[^|]+\\|[^|]+\\|)\\s*\`?Pending\`?\\s*\\|([^|\\n]+)\\|`, 'g');
+      if (rowRegex.test(indexContent)) {
+        indexContent = indexContent.replace(rowRegex, `$1 **Published** | [Watch Reel](${permalink}) |`);
+        fs.writeFileSync(indexPath, indexContent, 'utf-8');
+        console.log(`[Ramayana Engine] Updated ${story.kandaDir}/story-index.md with live Reel link.`);
+      }
+    }
+  } catch (err: any) {
+    console.warn('[Ramayana Engine] Note on status update:', err.message);
+  }
+}
+
+// ---------------------------------------------------------
 // 2. Adapt Story with Gemini (Complete Arc OR Part 1/2)
 // ---------------------------------------------------------
 
@@ -888,50 +1030,188 @@ async function runStoryAgent() {
   let sceneAssets: SceneAsset[] = [];
 
   try {
-    const { story, targetPart } = await getNextStoryToProcess();
-    const script = await adaptStoryWithGemini(story, targetPart);
+    const pendingRamayana = findNextPendingRamayanaStory();
+    let story: StoryItem;
+    let targetPart: number = 1;
+    let script: StoryScript;
+    let storyPackage: AnalyzedStoryPackage;
+    let characterBible: CharacterBible;
+    let isRamayana = false;
 
-    console.log(`\n--- Story Script [${script.partLabel}] ---`);
-    console.log(`Title: ${script.hindiTitle}`);
-    console.log(`Narration: ${script.fullNarration}`);
-    console.log(`Moral: ${script.moral}`);
-    console.log(`CTA: ${script.ctaMessage}\n`);
+    if (pendingRamayana) {
+      console.log(`\n============================================================`);
+      console.log(`   📜 6-HOUR RAMAYANA BROADCAST PIPELINE: [${pendingRamayana.id}]`);
+      console.log(`   Kanda: ${pendingRamayana.kandaName} | Episode ${pendingRamayana.seq}/12`);
+      console.log(`   Title: "${pendingRamayana.title}"`);
+      console.log(`============================================================\n`);
 
-    // 1. Deep AI Story Understanding & Multi-Character Scene Planning
-    console.log("Analyzing full story structure, characters, relationships, and environments...");
-    const storyPackage = await StoryAnalyzer.analyzeAndPlanStory(story, targetPart);
-    console.log(`✓ Story Analysis complete: ${storyPackage.characters.length} characters detected in ${storyPackage.scenes.length} planned scenes.`);
+      isRamayana = true;
+      story = {
+        id: pendingRamayana.id as any,
+        title: pendingRamayana.title,
+        slug: pendingRamayana.id,
+        description: pendingRamayana.summary,
+        authors: 'महर्षि वाल्मीकि (Maharshi Valmiki)',
+        illustrators: 'Google Veo 3.1 AI Studio',
+        imageUrl: '',
+        publisher: 'Valmiki Ramayana (Kahani Ki Duniya)',
+      };
 
-    // 2. Consistent Character Bible
-    console.log("Generating Character Bible for character consistency...");
-    const characterBible = await generateCharacterBible(story);
-    // Merge full character roster into Character Bible
-    if (storyPackage.characters.length > 0) {
-      characterBible.characters = storyPackage.characters.map(c => ({
-        id: c.id,
-        name: c.name,
-        species: c.species,
-        role: c.role === 'MAIN' ? 'PROTAGONIST' : 'DEUTERAGONIST',
-        ageGroup: c.ageGroup === 'CHILD' ? 'CHILD' : c.ageGroup === 'ELDER' ? 'ELDER' : 'YOUNG_ADULT',
-        gender: c.gender === 'FEMALE' ? 'FEMALE' : 'MALE',
-        appearance: {
-          hairStyle: c.appearance.hairStyle,
-          hairColor: c.appearance.hairColor,
-          skinTone: c.appearance.skinTone,
-          eyeColor: c.appearance.eyeColor,
-          facialFeatures: 'Expressive cartoon features',
-          bodyBuild: c.appearance.bodyBuild,
-        },
-        clothing: {
-          outfit: c.clothing.outfit,
-          primaryColor: c.clothing.primaryColor,
-          secondaryColor: c.clothing.secondaryColor,
-          accessories: c.clothing.distinctiveFeatures,
-        },
-        personality: c.personality,
-        voiceStyle: 'Hindi clear',
-        animationArchetype: 'Expressive talking, blinking, walking',
-      }));
+      script = {
+        isMultiPart: false,
+        partNumber: pendingRamayana.seq,
+        partLabel: `${pendingRamayana.kandaName} • कथा ${pendingRamayana.seq}`,
+        hindiTitle: pendingRamayana.title,
+        fullNarration: pendingRamayana.completeNarration,
+        scenes: pendingRamayana.scenes.map(sc => ({
+          badge: `✨ दृश्य ${sc.num}`,
+          headline: sc.action.slice(0, 16),
+          captionText: sc.narration,
+        })),
+        moral: pendingRamayana.moral,
+        ctaMessage: 'रोज़ाना संपूर्ण रामायण कथाओं के लिए अभी फॉलो करें: @kahanikiduniya58',
+        caption: `${pendingRamayana.igTitle}\n\n${pendingRamayana.summary}\n\n${pendingRamayana.igCaption}\n\n${pendingRamayana.hashtags}`,
+        hashtags: pendingRamayana.hashtags,
+      };
+
+      storyPackage = {
+        title: pendingRamayana.title,
+        hindiTitle: pendingRamayana.title,
+        synopsis: pendingRamayana.summary,
+        isMultiPart: false,
+        partNumber: pendingRamayana.seq,
+        partLabel: `${pendingRamayana.kandaName} • कथा ${pendingRamayana.seq}`,
+        characters: pendingRamayana.mainCharacters.map((c, idx) => ({
+          id: `char_${idx + 1}`,
+          name: c,
+          gender: 'MALE',
+          species: 'HUMAN',
+          role: idx === 0 ? 'MAIN' : 'SUPPORTING',
+          ageGroup: 'YOUNG_ADULT',
+          personality: 'Dharmic, noble, compassionate and righteous',
+          appearance: {
+            hairStyle: 'traditional royal matted locks/crown',
+            hairColor: 'dark black',
+            skinTone: 'wheatish divine',
+            eyeColor: 'lotus eyes',
+            bodyBuild: 'athletic divine warrior',
+            heightRatio: 1.0,
+          },
+          clothing: {
+            outfit: 'traditional royal Vedic attire with golden ornaments',
+            primaryColor: 'saffron gold',
+            secondaryColor: 'royal crimson',
+            distinctiveFeatures: 'divine radiance and royal aura',
+          },
+        })),
+        environments: [
+          {
+            locationId: 'loc_1',
+            locationType: 'PALACE',
+            timeOfDay: 'MORNING',
+            description: 'Vedic royal palace and serene ancient Indian setting',
+          },
+        ],
+        scenes: pendingRamayana.scenes.map(sc => ({
+          sceneNumber: sc.num,
+          headline: sc.action.slice(0, 18),
+          captionText: sc.narration,
+          locationType: 'PALACE',
+          timeOfDay: 'MORNING',
+          cameraShot: 'TWO_SHOT',
+          charactersPresent: [{
+            characterId: 'char_1',
+            position: 'CENTER',
+            action: sc.action,
+            expression: 'HAPPY',
+            isSpeaking: true,
+            gazeTarget: 'TOWARDS_VIEWER',
+          }],
+          sceneAtmosphere: sc.action,
+        })),
+        moral: pendingRamayana.moral,
+        ctaMessage: script.ctaMessage,
+        fullNarration: script.fullNarration,
+      };
+
+      characterBible = {
+        consistentPromptPrefix: 'High-end 3D animated feature film in Pixar and Studio Ghibli style, vibrant rich colors, cinematic depth of field, Ray-traced soft lighting, 9:16 vertical smartphone aspect ratio',
+        storyTheme: `${pendingRamayana.kandaName} - Sacred Valmiki Ramayana Epic`,
+        artStyle: '3D Pixar Disney animated feature film style',
+        negativePrompt: 'photorealistic, live action, real human face, scary, distorted, low quality, blurry, text artifacts, watermark, 2D flat drawing',
+        characters: storyPackage.characters.map(c => ({
+          id: c.id,
+          name: c.name,
+          species: c.species,
+          role: c.role === 'MAIN' ? 'PROTAGONIST' : 'DEUTERAGONIST',
+          ageGroup: 'YOUNG_ADULT',
+          gender: (c.gender === 'FEMALE' ? 'FEMALE' : 'MALE') as 'MALE' | 'FEMALE',
+          personality: c.personality,
+          voiceStyle: 'Hindi clear, melodious and expressive',
+          appearance: {
+            hairStyle: c.appearance.hairStyle,
+            hairColor: c.appearance.hairColor,
+            skinTone: c.appearance.skinTone,
+            eyeColor: c.appearance.eyeColor,
+            facialFeatures: 'Expressive cartoon features and noble divine aura',
+            bodyBuild: c.appearance.bodyBuild,
+          },
+          clothing: {
+            outfit: c.clothing.outfit,
+            primaryColor: c.clothing.primaryColor,
+            secondaryColor: c.clothing.secondaryColor,
+            accessories: c.clothing.distinctiveFeatures,
+          },
+          animationArchetype: 'Expressive talking, blinking, walking',
+        })),
+      };
+    } else {
+      const storyResult = await getNextStoryToProcess();
+      story = storyResult.story;
+      targetPart = storyResult.targetPart;
+      script = await adaptStoryWithGemini(story, targetPart);
+
+      console.log(`\n--- Story Script [${script.partLabel}] ---`);
+      console.log(`Title: ${script.hindiTitle}`);
+      console.log(`Narration: ${script.fullNarration}`);
+      console.log(`Moral: ${script.moral}`);
+      console.log(`CTA: ${script.ctaMessage}\n`);
+
+      // 1. Deep AI Story Understanding & Multi-Character Scene Planning
+      console.log('Analyzing full story structure, characters, relationships, and environments...');
+      storyPackage = await StoryAnalyzer.analyzeAndPlanStory(story, targetPart);
+      console.log(`✓ Story Analysis complete: ${storyPackage.characters.length} characters detected in ${storyPackage.scenes.length} planned scenes.`);
+
+      // 2. Consistent Character Bible
+      console.log('Generating Character Bible for character consistency...');
+      characterBible = await generateCharacterBible(story);
+      if (storyPackage.characters.length > 0) {
+        characterBible.characters = storyPackage.characters.map(c => ({
+          id: c.id,
+          name: c.name,
+          species: c.species,
+          role: c.role === 'MAIN' ? 'PROTAGONIST' : 'DEUTERAGONIST',
+          ageGroup: c.ageGroup === 'CHILD' ? 'CHILD' : c.ageGroup === 'ELDER' ? 'ELDER' : 'YOUNG_ADULT',
+          gender: c.gender === 'FEMALE' ? 'FEMALE' : 'MALE',
+          appearance: {
+            hairStyle: c.appearance.hairStyle,
+            hairColor: c.appearance.hairColor,
+            skinTone: c.appearance.skinTone,
+            eyeColor: c.appearance.eyeColor,
+            facialFeatures: 'Expressive cartoon features',
+            bodyBuild: c.appearance.bodyBuild,
+          },
+          clothing: {
+            outfit: c.clothing.outfit,
+            primaryColor: c.clothing.primaryColor,
+            secondaryColor: c.clothing.secondaryColor,
+            accessories: c.clothing.distinctiveFeatures,
+          },
+          personality: c.personality,
+          voiceStyle: 'Hindi clear',
+          animationArchetype: 'Expressive talking, blinking, walking',
+        }));
+      }
     }
     console.log(`✓ Character Bible ready with ${characterBible.characters.length} character(s): ${characterBible.characters.map(c => c.name).join(', ')}`);
 
@@ -980,11 +1260,18 @@ Once configured, the agent sends every single character, environmental, and dial
 
     console.log(`[QualityGate] ✓ Quality Gate Passed! Proceeding to hosting & Instagram publication.\n`);
 
-    const fullCaption = `${script.hindiTitle} [${script.partLabel}]\n\n${script.moral}\n\n${script.ctaMessage}\n\n📖 मूल कहानी: StoryWeaver (Pratham Books)\nलेखक: ${story.authors}\nपात्र: ${characterBible.characters[0]?.name}\n\n${script.hashtags}`;
+    const fullCaption = isRamayana
+      ? script.caption
+      : `${script.hindiTitle} [${script.partLabel}]\n\n${script.moral}\n\n${script.ctaMessage}\n\n📖 मूल कहानी: StoryWeaver (Pratham Books)\nलेखक: ${story.authors}\nपात्र: ${characterBible.characters[0]?.name}\n\n${script.hashtags}`;
 
     const videoUrl = await hostVideoOnGitHub(videoPath, `${script.hindiTitle} - ${script.partLabel}`);
     const liveUrl = await publishStoryReel(videoUrl, fullCaption, `${script.hindiTitle} - ${script.partLabel}`);
     saveStoryRunMarkdown(story, script, videoUrl, characterBible, qualityResult, engineMode, liveUrl);
+
+    // If Ramayana episode, update markdown file and story-index.md with live Reel link
+    if (isRamayana && pendingRamayana) {
+      markRamayanaStoryPublished(pendingRamayana, 'published', liveUrl || 'https://www.instagram.com/kahanikiduniya58/');
+    }
 
     // Update Story State
     const state = getStoryState();

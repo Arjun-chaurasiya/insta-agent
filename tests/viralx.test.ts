@@ -14,7 +14,7 @@ import { AIVideoProviderRegistry } from '../src/story/ai-video-provider.js';
 import { AnimationQualityGate } from '../src/story/animation-quality-gate.js';
 import { StoryAnalyzer } from '../src/story/story-analyzer.js';
 import { MultiCharacterRenderer } from '../src/story/multi-character-renderer.js';
-import { sanitizeAndParseJson, createFallbackStoryScript } from '../src/story-agent.js';
+import { sanitizeAndParseJson, createFallbackStoryScript, findNextPendingRamayanaStory } from '../src/story-agent.js';
 
 async function runViralXTests() {
   console.log(`\n============================================================`);
@@ -326,6 +326,62 @@ async function runViralXTests() {
     assert(pkg3.scenes.length === 4, 'Test C: 4 full visual story scenes planned');
   } catch (err: any) {
     assert(false, `Test C (3-character story) failed: ${err.message}`);
+  }
+
+  // --- Test 14: Ramayana Story Library Integrity (All 7 Kandas - 84 Episodes) ---
+  console.log('\n[Phase 9] Testing Ramayana Story Library Integrity (All 7 Kandas - 84 Episodes)...');
+  try {
+    const kandas = [
+      { name: 'bala-kanda', prefix: 'bala' },
+      { name: 'ayodhya-kanda', prefix: 'ayodhya' },
+      { name: 'aranya-kanda', prefix: 'aranya' },
+      { name: 'kishkindha-kanda', prefix: 'kishkindha' },
+      { name: 'sundara-kanda', prefix: 'sundara' },
+      { name: 'yuddha-kanda', prefix: 'yuddha' },
+      { name: 'uttara-kanda', prefix: 'uttara' },
+    ];
+
+    for (const k of kandas) {
+      const indexPath = `stories/${k.name}/story-index.md`;
+      assert(fs.existsSync(indexPath), `${k.name} story index exists`);
+      const indexContent = fs.readFileSync(indexPath, 'utf-8');
+      assert(indexContent.includes(`${k.prefix}-001`) && indexContent.includes(`${k.prefix}-012`), `${k.name} index covers all 12 episodes`);
+
+      for (let i = 1; i <= 12; i++) {
+        const numStr = String(i).padStart(3, '0');
+        const storyId = `story-${numStr}.md`;
+        const filePath = `stories/${k.name}/${storyId}`;
+        assert(fs.existsSync(filePath), `Story file ${filePath} exists on disk`);
+
+        const content = fs.readFileSync(filePath, 'utf-8');
+        assert(content.includes('## Metadata'), `${filePath} contains Metadata section`);
+        assert(content.includes('## Complete Hindi Narration'), `${filePath} contains Complete Hindi Narration section`);
+        assert(content.includes('## Scene Breakdown'), `${filePath} contains Scene Breakdown section`);
+        assert(content.includes('## Instagram Metadata'), `${filePath} contains Instagram Metadata section`);
+        assert(content.includes('Status: Pending'), `${filePath} has initial status set to Pending`);
+      }
+    }
+  } catch (err: any) {
+    assert(false, `Ramayana Story Library test failed: ${err.message}`);
+  }
+
+  // --- Test 15: Autonomous 6-Hour Ramayana Episode Queue & Loader ---
+  console.log('\n[Phase 9] Testing Autonomous 6-Hour Ramayana Episode Queue & Loader...');
+  try {
+    const nextStory = findNextPendingRamayanaStory();
+    assert(nextStory !== null, 'Queue returns next pending Ramayana story');
+    if (nextStory) {
+      assert(nextStory.id === 'bala-001', 'First pending story is bala-001');
+      assert(nextStory.kandaName === 'Bala Kanda', 'First story belongs to Bala Kanda');
+      assert(nextStory.seq === 1, 'First story sequence number is 1');
+      assert(nextStory.scenes.length === 4, 'Story contains exactly 4 visual scenes');
+      assert(nextStory.completeNarration.length > 100, 'Story has complete Hindi narration ready for TTS');
+      assert(Boolean(nextStory.title), 'Story has valid Hindi episode title');
+      assert(Boolean(nextStory.igTitle), 'Story has Instagram suggested title');
+      assert(Boolean(nextStory.hashtags), 'Story has Instagram hashtags');
+    }
+  } catch (err: any) {
+    assert(false, `Ramayana Episode Queue test failed: ${err.message}`);
   }
 
   console.log(`\n============================================================`);

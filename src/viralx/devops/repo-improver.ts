@@ -313,7 +313,11 @@ Return strictly valid JSON:
             `git commit -m "feat(viralx-ai): [Research: ${research.trendingInsight.slice(0, 45)}] ${parsed.title}"`
           );
 
-          // Push to master
+          // Rebase pull and push to master
+          try {
+            execSync('git pull --rebase origin master || true', { stdio: 'ignore' });
+          } catch (_) {}
+
           const token = CONFIG.github.token;
           if (token && CONFIG.github.repository) {
             execSync(

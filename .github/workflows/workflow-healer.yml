@@ -3,6 +3,7 @@ name: ViralX Autonomous Workflow Healer & Auto-Runner
 on:
   workflow_run:
     workflows:
+      - "Autonomous 6-Hour Kahani & Ramayana Story Agent"
       - "Hourly StoryWeaver Hindi Story Agent"
       - "Daily Instagram News Agent"
       - "ViralX Autonomous Strategy & Growth Engine"
@@ -62,6 +63,11 @@ jobs:
           fi
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
+          GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+          REPLICATE_API_TOKEN: ${{ secrets.REPLICATE_API_TOKEN }}
+          LUMA_API_KEY: ${{ secrets.LUMA_API_KEY }}
+          FAL_KEY: ${{ secrets.FAL_KEY }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
@@ -81,6 +87,7 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add data/viralx/healer_history.json LATEST_HEALER_RUN.md || true
           git commit -m "chore(healer): record autonomous repair report [skip ci]" || echo "No changes to commit"
+          git pull --rebase origin master || true
           git push origin master || echo "Push skipped"
 
       - name: Render Repair Summary to GitHub Actions
