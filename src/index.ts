@@ -29,9 +29,11 @@ interface ContentPlan {
   script?: string;
   bulletPoints?: string[];
   scenePrompts?: string[];
-  // For Meme
+  // For Meme (Reddit Style)
+  memeFlair?: string;
   memeSetup?: string;
   memePunchline?: string;
+  memeStat?: string;
   caption: string;
   hashtags: string;
 }
@@ -78,22 +80,21 @@ async function callGeminiWithFallback(prompt: string, preferredModel = MODEL_NAM
 
 function createFallbackContentPlan(): ContentPlan {
   return {
-    contentType: 'REEL_NEWS',
-    headline: 'AI Agents Transform Developer Workflows',
-    summary: 'Autonomous AI coding systems and agentic workflows are accelerating software delivery across tech companies worldwide.',
-    script: 'Autonomous AI coding systems are revolutionizing software engineering. From automated debugging to continuous deployment, AI agents are transforming how teams build software.',
-    bulletPoints: [
-      'Multi-agent coding loops',
-      'Zero-human continuous deployment',
-      'Next-gen developer productivity',
-    ],
-    scenePrompts: [
-      'Cinematic 3D animation of a futuristic holographic AI neural network glowing in cyan and neon blue, modern glass tech headquarters at night, 9:16 vertical smartphone format, 4K ray-traced lighting, smooth forward camera pan, AI Agents Transform Developer Workflows',
-      'Cinematic 3D animation of modern software developers collaborating in an illuminated Silicon Valley office with floating code algorithms and holographic data streams, depth of field, neon accents',
-      'Cinematic 3D animation of an illuminated futuristic smartphone floating in a glowing modern city skyline, displaying AI notifications, cinematic depth of field, sleek lighting, 9:16 vertical format',
-    ],
-    caption: 'How autonomous AI coding agents are transforming developer workflows.\n\nFollow @officeseghartak97 for daily AI updates!',
-    hashtags: '#OfficeSeGharTak #TechNews #AIAgents #Developers #TechLife',
+    contentType: 'IMAGE_MEME',
+    headline: 'When You Let AI Attend Your Morning Standup Meeting 😴',
+    summary: 'Developers are using AI agents to attend daily status meetings, but corporate reality always finds a way to be awkward.',
+    memeFlair: '🏷️ Standup Reality',
+    memeSetup: '🧑‍💻 Me (The Plan): Letting AI attend my 9:00 AM standup so I can sleep in and drink coffee in peace ☕😴',
+    memePunchline: '💀 The AI: Reviewed my PR, announced 42 unmerged bugs to the manager, and volunteered me for the weekend release 🤡🔥',
+    memeStat: '📊 89% of devs agree: This meeting could have been a silent git commit 💬',
+    caption:
+      'When you let AI attend your morning standup meeting... 💀\n\n' +
+      '🧑‍💻 The Plan: Sleep in while AI says "No blockers"\n' +
+      '💀 The Reality: AI volunteers you for weekend prod deployment\n\n' +
+      '💬 Has your team tried AI in meetings yet? Tell us your funniest story below 👇\n\n' +
+      '📌 Share this with your developer coworker who hates morning standups!\n\n' +
+      'Follow @officeseghartak97 for daily tech humor & developer reality 🚇',
+    hashtags: '#OfficeSeGharTak #ProgrammerHumor #DeveloperMemes #CorporateLife #DailyStandup #TechHumor #CodingMemes #AI',
   };
 }
 
@@ -104,19 +105,20 @@ async function planDailyContent(): Promise<ContentPlan> {
   console.log(`Analyzing today's top 5 tech news items with Gemini (${MODEL_NAME})...`);
 
   const prompt = `You are the lead content director for the viral social media channel 'Office Se Ghar Tak' (@officeseghartak97).
-Your target audience: working professionals, tech workers, and commuters.
+Your target audience: software engineers, IT professionals, startup employees, and daily office commuters.
 
 Step 1: Identify today's top 5 most important and buzzworthy tech & AI developments.
 Step 2: Decide what format is best for today's post:
-- If there is a relatable, funny, or ironical tech/workplace angle (e.g. AI replying to boss, corporate buzzwords, coder vs AI): choose "IMAGE_MEME".
+- If there is a relatable, funny, or ironical tech/workplace angle (e.g. AI replying to boss, daily standups, production deployments, Jira tickets, coder vs manager): choose "IMAGE_MEME".
+  Format it like a viral Reddit programmer post (r/ProgrammerHumor style) with sharp humor and rich relevant emojis!
 - If there is a major technological breakthrough that needs an informative breakdown: choose "REEL_NEWS".
 
 Return strictly valid JSON with these keys:
 {
   "contentType": "REEL_NEWS" or "IMAGE_MEME",
-  "headline": "Punchy title (max 7 words)",
+  "headline": "Punchy relatable title with emojis (e.g. 'When AI Attends Your Standup Meeting 😴')",
   "summary": "2 sentences explaining the news or context",
-  "script": "If REEL_NEWS: conversational 35-45 word voiceover script. If IMAGE_MEME: short 1-line voice commentary.",
+  "script": "If REEL_NEWS: conversational 35-45 word voiceover script.",
   "bulletPoints": [
     "Key takeaway 1 (max 8 words)",
     "Key takeaway 2 (max 8 words)",
@@ -127,10 +129,12 @@ Return strictly valid JSON with these keys:
     "Scene 2: 3D animated visual description showing the core technology / developers working",
     "Scene 3: 3D animated visual description showing smartphone or futuristic tech outcome with sleek neon lighting"
   ],
-  "memeSetup": "If IMAGE_MEME: relatable setup (e.g., 'When your manager asks if AI can finish the sprint by Friday:')",
-  "memePunchline": "If IMAGE_MEME: witty punchline or response",
-  "caption": "High-engagement caption with hook for Instagram & Facebook",
-  "hashtags": "#OfficeSeGharTak #TechNews #CorporateHumor #AI #TechLife"
+  "memeFlair": "If IMAGE_MEME: short Reddit flair tag (e.g. '🏷️ Standup Reality' or '🏷️ Corporate AI' or '🏷️ Friday Deploy')",
+  "memeSetup": "If IMAGE_MEME: relatable expectation or setup with emojis (e.g. '🧑‍💻 Me (The Plan): Letting AI give my update so I can drink coffee ☕')",
+  "memePunchline": "If IMAGE_MEME: hilarious twist/reality with emojis (e.g. '💀 The AI: Confessed to 42 bugs and volunteered me for weekend prod deploy 🤡🔥')",
+  "memeStat": "If IMAGE_MEME: witty relatable community stat (e.g. '📊 89% of devs agree: This meeting could have been a silent git commit 💬')",
+  "caption": "High-engagement caption with hook, debate question, and follow CTA for @officeseghartak97",
+  "hashtags": "#OfficeSeGharTak #ProgrammerHumor #DeveloperMemes #CorporateLife #TechNews #AI #CodingLife"
 }`;
 
   try {
@@ -140,17 +144,19 @@ Return strictly valid JSON with these keys:
 
     return {
       contentType,
-      headline: p.headline || "Today's Top Tech Update",
+      headline: p.headline || "When Technology Meets Office Reality 🧑‍💻",
       summary: p.summary || '',
       script: p.script || p.summary,
       bulletPoints: Array.isArray(p.bulletPoints) ? p.bulletPoints.slice(0, 3) : [],
       scenePrompts: Array.isArray(p.scenePrompts) ? p.scenePrompts.slice(0, 3) : [],
+      memeFlair: p.memeFlair || '🏷️ Developer Reality',
       memeSetup: p.memeSetup,
       memePunchline: p.memePunchline,
+      memeStat: p.memeStat,
       caption:
         p.caption ||
-        `${p.headline}\n\n${p.summary}\n\n💬 What are your thoughts on this? Drop a comment below 👇\n\n📌 Save & share with your developer friends!\n\nFollow @officeseghartak97 for daily tech & AI updates.`,
-      hashtags: p.hashtags || '#OfficeSeGharTak #DailyTech #AI',
+        `${p.headline}\n\n${p.summary}\n\n💬 What are your thoughts on this? Drop a comment below 👇\n\n📌 Save & share with your developer friends!\n\nFollow @officeseghartak97 for daily tech humor & AI updates 🚇`,
+      hashtags: p.hashtags || '#OfficeSeGharTak #ProgrammerHumor #TechMemes #AI',
     };
   } catch (err: any) {
     console.warn('[Gemini Client] Falling back to default high-engagement tech content plan:', err.message);
@@ -421,100 +427,189 @@ function renderTechReelScenes(plan: ContentPlan, outputDir: string): string[] {
 // 3. Render Image Meme Card (1080x1350 Portrait Feed)
 // ---------------------------------------------------------
 function renderMemeCard(plan: ContentPlan, outputPath: string) {
-  console.log("Rendering 1080x1350 portrait Meme card...");
+  console.log("Rendering 1080x1350 portrait Reddit-style Meme card...");
   const width = 1080;
   const height = 1350;
   const canvas = createCanvas(width, height);
   const ctx = canvas.getContext('2d');
 
-  // Background: Dark minimal slate
-  ctx.fillStyle = '#0b0f19';
+  // 1. Background: Deep Dark Slate (Reddit Dark Mode)
+  ctx.fillStyle = '#090d16';
   ctx.fillRect(0, 0, width, height);
 
-  // Top header pill
-  ctx.fillStyle = '#ef4444';
+  const glow = ctx.createRadialGradient(width / 2, 500, 50, width / 2, 500, 650);
+  glow.addColorStop(0, 'rgba(56, 189, 248, 0.09)');
+  glow.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, width, height);
+
+  // 2. Main Reddit Card Container
+  const cardX = 60;
+  const cardY = 60;
+  const cardW = 960;
+  const cardH = 1230;
+
+  ctx.fillStyle = '#0f172a';
   ctx.beginPath();
-  ctx.roundRect(140, 90, 800, 68, 34);
+  ctx.roundRect(cardX, cardY, cardW, cardH, 32);
   ctx.fill();
 
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 30px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('🔥 OFFICE SE GHAR TAK | TECH MEME OF THE DAY', width / 2, 136);
-
-  // Meme Card Box
-  const cardX = 80;
-  const cardY = 200;
-  const cardWidth = 920;
-  const cardHeight = 980;
-
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
-  ctx.beginPath();
-  ctx.roundRect(cardX, cardY, cardWidth, cardHeight, 36);
-  ctx.fill();
-
-  ctx.strokeStyle = 'rgba(239, 68, 68, 0.4)';
-  ctx.lineWidth = 3;
-  ctx.stroke();
-
-  // Setup / Situation Box
-  const setupY = cardY + 70;
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = 'bold 32px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('POV:', width / 2, setupY);
-
-  ctx.fillStyle = '#f8fafc';
-  ctx.font = 'bold 44px sans-serif';
-  const setupLines = wrapText(ctx, plan.memeSetup || plan.headline, cardWidth - 140);
-  let curY = setupY + 70;
-  for (const sline of setupLines.slice(0, 3)) {
-    ctx.fillText(sline, width / 2, curY);
-    curY += 60;
-  }
-
-  // Divider
-  curY += 30;
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
-  ctx.beginPath();
-  ctx.moveTo(cardX + 80, curY);
-  ctx.lineTo(cardX + cardWidth - 80, curY);
-  ctx.stroke();
-  curY += 80;
-
-  // Punchline Box
-  ctx.fillStyle = 'rgba(239, 68, 68, 0.12)';
-  ctx.beginPath();
-  ctx.roundRect(cardX + 60, curY, cardWidth - 120, 320, 28);
-  ctx.fill();
-
-  ctx.strokeStyle = 'rgba(239, 68, 68, 0.5)';
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  ctx.fillStyle = '#fca5a5';
-  ctx.font = 'bold 30px sans-serif';
-  ctx.fillText('THE REALITY:', width / 2, curY + 60);
+  // 3. Subreddit Header Bar
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = 'bold 26px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('r/OfficeSeGharTak', cardX + 45, cardY + 55);
 
+  ctx.fillStyle = '#64748b';
+  ctx.font = '22px sans-serif';
+  ctx.fillText('• Posted by u/DevLife • 2h ago', cardX + 310, cardY + 55);
+
+  // Flair Pill
+  const flair = plan.memeFlair || '🏷️ Standup Reality';
+  ctx.fillStyle = 'rgba(244, 63, 94, 0.18)';
+  ctx.beginPath();
+  ctx.roundRect(cardX + cardW - 270, cardY + 28, 225, 40, 20);
+  ctx.fill();
+  ctx.strokeStyle = '#f43f5e';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  ctx.fillStyle = '#fb7185';
+  ctx.font = 'bold 19px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(flair, cardX + cardW - 158, cardY + 54);
+  ctx.textAlign = 'left';
+
+  // 4. Headline
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'italic bold 40px sans-serif';
-  const punchLines = wrapText(ctx, `"${plan.memePunchline || plan.summary}"`, cardWidth - 200);
-  let pY = curY + 130;
-  for (const pline of punchLines.slice(0, 3)) {
-    ctx.fillText(pline, width / 2, pY);
-    pY += 56;
+  ctx.font = 'bold 36px sans-serif';
+  const hLines = wrapText(ctx, plan.headline, cardW - 90);
+  let curY = cardY + 120;
+  for (const hl of hLines.slice(0, 2)) {
+    ctx.fillText(hl, cardX + 45, curY);
+    curY += 46;
   }
 
-  // Footer branding
-  const footerY = 1240;
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 34px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('@officeseghartak97', width / 2, footerY);
+  // 5. Box 1: The Expectation / Setup (Cyan Accent)
+  curY += 20;
+  const box1Y = curY;
+  const box1H = 240;
+  ctx.fillStyle = 'rgba(14, 165, 233, 0.08)';
+  ctx.beginPath();
+  ctx.roundRect(cardX + 40, box1Y, cardW - 80, box1H, 20);
+  ctx.fill();
 
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = '22px sans-serif';
-  ctx.fillText('Daily Tech News & Office Humor For Your Commute', width / 2, footerY + 45);
+  ctx.strokeStyle = '#0284c7';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = '#38bdf8';
+  ctx.beginPath();
+  ctx.roundRect(cardX + 40, box1Y, 8, box1H, [20, 0, 0, 20]);
+  ctx.fill();
+
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = 'bold 24px sans-serif';
+  ctx.fillText('🧑‍💻 Me (The Plan):', cardX + 65, box1Y + 45);
+
+  ctx.fillStyle = '#f1f5f9';
+  ctx.font = '28px sans-serif';
+  const setupText =
+    plan.memeSetup ||
+    `When you try using AI to speed up your workday: "No blockers, everything is on track!" ☕😴`;
+  const sLines = wrapText(ctx, setupText, cardW - 150);
+  let sy = box1Y + 95;
+  for (const sl of sLines.slice(0, 3)) {
+    ctx.fillText(sl, cardX + 65, sy);
+    sy += 40;
+  }
+
+  // 6. Box 2: The Reality / Twist (Rose/Crimson Accent)
+  curY = box1Y + box1H + 25;
+  const box2Y = curY;
+  const box2H = 260;
+  ctx.fillStyle = 'rgba(244, 63, 94, 0.08)';
+  ctx.beginPath();
+  ctx.roundRect(cardX + 40, box2Y, cardW - 80, box2H, 20);
+  ctx.fill();
+
+  ctx.strokeStyle = '#e11d48';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = '#f43f5e';
+  ctx.beginPath();
+  ctx.roundRect(cardX + 40, box2Y, 8, box2H, [20, 0, 0, 20]);
+  ctx.fill();
+
+  ctx.fillStyle = '#f43f5e';
+  ctx.font = 'bold 24px sans-serif';
+  ctx.fillText('💀 The Reality:', cardX + 65, box2Y + 45);
+
+  ctx.fillStyle = '#f1f5f9';
+  ctx.font = 'bold 28px sans-serif';
+  const punchText = plan.memePunchline || plan.summary;
+  const pLines = wrapText(ctx, `"${punchText}"`, cardW - 150);
+  let py = box2Y + 95;
+  for (const pl of pLines.slice(0, 3)) {
+    ctx.fillText(pl, cardX + 65, py);
+    py += 40;
+  }
+
+  // 7. Stat Banner (Indigo Accent)
+  curY = box2Y + box2H + 25;
+  ctx.fillStyle = 'rgba(99, 102, 241, 0.12)';
+  ctx.beginPath();
+  ctx.roundRect(cardX + 40, curY, cardW - 80, 60, 16);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(99, 102, 241, 0.4)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  ctx.fillStyle = '#a5b4fc';
+  ctx.font = 'bold 20px sans-serif';
+  const statText =
+    plan.memeStat || '📊 89% of devs agree: This meeting could have been a silent git commit 💬';
+  ctx.fillText(statText.slice(0, 64), cardX + 65, curY + 38);
+
+  // 8. Reddit Interaction Bar
+  curY += 90;
+  ctx.fillStyle = '#334155';
+  ctx.beginPath();
+  ctx.roundRect(cardX + 40, curY, 190, 48, 24);
+  ctx.fill();
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 20px sans-serif';
+  ctx.fillText('▲ 24.8k ▼', cardX + 75, curY + 31);
+
+  ctx.fillStyle = '#334155';
+  ctx.beginPath();
+  ctx.roundRect(cardX + 250, curY, 210, 48, 24);
+  ctx.fill();
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillText('💬 842 comments', cardX + 275, curY + 31);
+
+  ctx.fillStyle = '#334155';
+  ctx.beginPath();
+  ctx.roundRect(cardX + 480, curY, 150, 48, 24);
+  ctx.fill();
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillText('↗️ Share', cardX + 515, curY + 31);
+
+  // 9. Footer
+  curY += 95;
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 26px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('@officeseghartak97', width / 2, curY);
+
+  ctx.fillStyle = '#64748b';
+  ctx.font = '19px sans-serif';
+  ctx.fillText('Daily Tech Humor & AI News For Your Commute 🚇', width / 2, curY + 28);
 
   fs.writeFileSync(outputPath, canvas.toBuffer('image/png'));
   console.log(`Meme card rendered at: ${outputPath}`);

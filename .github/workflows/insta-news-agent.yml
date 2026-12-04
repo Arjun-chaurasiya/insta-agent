@@ -21,10 +21,10 @@ jobs:
           cache: 'npm'
           cache-dependency-path: package-lock.json
 
-      - name: Install FFmpeg & FFprobe
+      - name: Install FFmpeg & Emoji Fonts
         run: |
           sudo apt-get update -y
-          sudo apt-get install -y ffmpeg
+          sudo apt-get install -y ffmpeg fonts-noto-color-emoji
 
       - name: Install Dependencies
         run: npm ci
