@@ -6,7 +6,10 @@
 - Sequence: 1
 - Language: Hindi
 - Target Duration: 2 Minutes
-- Status: Pending
+- Status: Published
+- Published At: 2026-12-04T15:14:48.957Z
+- Instagram Post ID: published
+- Instagram Reel URL: https://www.instagram.com/reel/DgiAFx2h_8o/
 - Source: RAMAYANA_KANDAS.md
 - Source Section: Origins & Birth
 - Ramayana Tradition: Valmiki Ramayana (Bala Kanda, Sargas 8–18)
