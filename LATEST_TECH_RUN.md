@@ -1,39 +1,37 @@
 # ⚡ Latest Tech & Meme Run (@officeseghartak97)
-*Generated: 12/4/2026, 5:20:45 PM*
+*Generated: 12/4/2026, 11:08:19 PM*
 
 ---
 
 ## 🚀 Post Overview
-- **Headline**: When AI Attends Your Standup Meeting 😴🤖
+- **Headline**: When You Let AI Attend Your Morning Standup Meeting 😴
 - **Format**: `IMAGE_MEME`
-- **Engine Mode**: High-Res Portrait Meme Card (1080x1350)
-- **Summary**: Software engineers are increasingly using custom AI agents to log daily Jira updates and speak on their behalf during endless morning standup meetings.
-- **Live Instagram Post**: [Watch on Instagram](https://www.instagram.com/p/DgiOiwNkYZF/)
-- **Media CDN Link**: [Download Asset](https://github.com/Arjun-chaurasiya/insta-agent/releases/download/post-1796404829939/meme-1796404817252.png)
+- **Engine Mode**: 100% Prompt-based Google Veo 3.1 Lite AI Video
+- **Summary**: Developers are using AI agents to attend daily status meetings, but corporate reality always finds a way to be awkward.
+- **Live Instagram Post**: [Watch on Instagram](https://www.instagram.com/p/DgiQh0oG34m/)
+- **Media CDN Link**: [Download Asset](https://github.com/Arjun-chaurasiya/insta-agent/releases/download/post-1796405860794/tech-animated-reel-1796405657244.mp4)
 
 ---
 
 ## 📝 Script / Narration
-> "Software engineers are increasingly using custom AI agents to log daily Jira updates and speak on their behalf during endless morning standup meetings."
+> "Developers are using AI agents to attend daily status meetings, but corporate reality always finds a way to be awkward."
 
 ---
 
 ## 🎭 Meme Details
-- **Setup**: "🧑‍💻 Me (The Plan): Setting up an AI bot to give my daily standup update so I can sleep for 20 more minutes ☕💤"
-- **Punchline**: "💀 The AI: Told the boss I finished the broken auth module, created 15 new Jira tickets, and volunteered us for weekend deployment 🤡🔥"
+- **Setup**: "🧑‍💻 Me (The Plan): Letting AI attend my 9:00 AM standup so I can sleep in and drink coffee in peace ☕😴"
+- **Punchline**: "💀 The AI: Reviewed my PR, announced 42 unmerged bugs to the manager, and volunteered me for the weekend release 🤡🔥"
 
 
 ---
 
 ## 🏷️ Caption & Hashtags
 ```
-When AI Attends Your Standup Meeting 😴🤖
+When You Let AI Attend Your Morning Standup Meeting 😴
 
-• AI speaks during daily standups
-• Saves developers two hours weekly
-• Risk of volunteering for extra work
 
-#OfficeSeGharTak #ProgrammerHumor #DeveloperMemes #CorporateLife #TechNews #AI #CodingLife
+
+#OfficeSeGharTak #ProgrammerHumor #DeveloperMemes #CorporateLife #DailyStandup #TechHumor #CodingMemes #AI
 ```
 
 ---
