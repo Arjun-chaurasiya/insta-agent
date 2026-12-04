@@ -6,6 +6,8 @@
   "scripts": {
     "start": "node dist/src/index.js",
     "start:story": "node dist/src/story-agent.js",
+    "start:story:ramayana": "node dist/src/story-agent.js --mode=ramayana",
+    "start:story:storyweaver": "node dist/src/story-agent.js --mode=storyweaver",
     "viralx": "node dist/src/viralx/orchestrator.js",
     "viralx:dashboard": "node dist/src/viralx/orchestrator.js --dashboard",
     "viralx:improve": "node dist/src/viralx/devops/repo-improver.js",

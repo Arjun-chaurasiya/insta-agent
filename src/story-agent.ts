@@ -1030,7 +1030,14 @@ async function runStoryAgent() {
   let sceneAssets: SceneAsset[] = [];
 
   try {
-    const pendingRamayana = findNextPendingRamayanaStory();
+    const args = process.argv.slice(2);
+    const modeArg = args.find(a => a.startsWith('--mode='))?.split('=')[1]?.toUpperCase();
+    const envMode = process.env.STORY_MODE?.toUpperCase();
+    const activeMode = modeArg || envMode || 'AUTO';
+
+    console.log(`[Story Engine] Active Story Mode: ${activeMode}`);
+
+    const pendingRamayana = activeMode === 'STORYWEAVER' ? null : findNextPendingRamayanaStory();
     let story: StoryItem;
     let targetPart: number = 1;
     let script: StoryScript;
