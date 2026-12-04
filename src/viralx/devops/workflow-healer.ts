@@ -126,10 +126,16 @@ export class WorkflowHealer {
       const res = await axios.get(url, { headers: this.getHeaders() });
       const runs = (res.data?.workflow_runs || []) as WorkflowRun[];
 
-      // Filter out runs of this healer itself to prevent infinite recursive self-healing loops
-      return runs.filter(
-        r => !r.name.toLowerCase().includes('healer') && !r.name.toLowerCase().includes('workflow-healer')
-      );
+      // Support self-healing of the healer itself with a strict single-pass circuit breaker
+      const healedIds = new Set(this.getHealedRunIds());
+      return runs.filter(r => {
+        const isHealer =
+          r.name.toLowerCase().includes('healer') || r.name.toLowerCase().includes('workflow-healer');
+        if (!isHealer) return true;
+
+        // For healer self-runs, only process if not yet healed, preventing recursive loop
+        return !healedIds.has(r.id);
+      });
     } catch (err: any) {
       console.error('[WorkflowHealer] Error querying GitHub failed runs:', err.response?.data || err.message);
       return [];
