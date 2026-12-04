@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { execSync } from 'child_process';
-import { createCanvas, SKRSContext2D } from '@napi-rs/canvas';
+import { createCanvas, loadImage, SKRSContext2D } from '@napi-rs/canvas';
 import {
   PlannedScene,
   StoryCharacter,
@@ -1124,6 +1124,281 @@ export class MultiCharacterRenderer {
 
     try {
       fs.rmSync(frameDir, { recursive: true, force: true });
+    } catch (_) {}
+  }
+
+  /**
+   * Renders a cinematic 15 FPS scene using authentic high-resolution storybook illustrations
+   * with fluid Ken Burns camera movement, volumetric light rays, drifting atmospheric particles,
+   * foreground depth framing, and glassmorphic Hindi subtitles.
+   */
+  public static async renderIllustrationSceneClip(
+    scene: PlannedScene,
+    illustrationPath: string,
+    script: StoryScript,
+    spokenAudioPath: string,
+    durationSec: number,
+    outputClipPath: string,
+    tmpDir: string
+  ): Promise<void> {
+    const width = 1080;
+    const height = 1920;
+    const fps = 15;
+    const totalFrames = Math.max(15, Math.ceil(durationSec * fps));
+
+    const frameDir = path.join(tmpDir, `ill_scene_${scene.sceneNumber}_${Date.now()}`);
+    fs.mkdirSync(frameDir, { recursive: true });
+
+    const canvas = createCanvas(width, height);
+    const ctx = canvas.getContext('2d');
+
+    const img = await loadImage(illustrationPath);
+
+    // Calculate aspect fill crop parameters (center crop to 9:16)
+    const imgRatio = img.width / img.height;
+    const targetRatio = width / height;
+
+    let srcW = img.width;
+    let srcH = img.height;
+    let srcX = 0;
+    let srcY = 0;
+
+    if (imgRatio > targetRatio) {
+      srcW = img.height * targetRatio;
+      srcX = (img.width - srcW) / 2;
+    } else {
+      srcH = img.width / targetRatio;
+      srcY = (img.height - srcH) / 2;
+    }
+
+    for (let f = 0; f < totalFrames; f++) {
+      const progress = f / Math.max(1, totalFrames);
+
+      // --- LAYER 1: Cinematic Ken Burns Camera Motion ---
+      ctx.save();
+      const zoom = 1.0 + progress * 0.055; // 5.5% smooth cinematic push-in
+      const panDir = scene.sceneNumber % 2 === 0 ? -1 : 1;
+      const panX = Math.sin(progress * Math.PI) * 22 * panDir;
+      const panY = -progress * 25;
+
+      ctx.translate(width / 2 + panX, height / 2 + panY);
+      ctx.scale(zoom, zoom);
+      ctx.translate(-width / 2, -height / 2);
+
+      // Draw high-resolution story illustration with aspect fill
+      ctx.drawImage(img, srcX, srcY, srcW, srcH, 0, 0, width, height);
+
+      // Atmospheric Volumetric Light Rays
+      this.drawAtmosphericLighting(ctx, width, height, scene.timeOfDay, f);
+
+      // Drifting Atmospheric Particles (dust motes / fireflies / embers)
+      this.drawFloatingParticles(ctx, width, height, scene.timeOfDay, f);
+
+      ctx.restore(); // End Camera
+
+      // --- LAYER 2: Foreground Parallax Depth Framing ---
+      this.drawForegroundParallax(ctx, width, height, scene.locationType, scene.timeOfDay, f, progress);
+
+      // --- LAYER 3: Cinematic Vignette & Color Grading Overlay ---
+      this.drawCinematicGradeAndVignette(ctx, width, height, scene.timeOfDay);
+
+      // --- LAYER 4: Top Floating Glass Pill Badge (Glassmorphic) ---
+      const pillW = 600;
+      const pillH = 68;
+      const pillX = (width - pillW) / 2;
+      const pillY = 75;
+
+      const pillGrad = ctx.createLinearGradient(pillX, pillY, pillX, pillY + pillH);
+      pillGrad.addColorStop(0, 'rgba(15, 23, 42, 0.92)');
+      pillGrad.addColorStop(1, 'rgba(30, 41, 59, 0.85)');
+      ctx.fillStyle = pillGrad;
+      ctx.beginPath();
+      ctx.roundRect(pillX, pillY, pillW, pillH, 34);
+      ctx.fill();
+
+      ctx.strokeStyle = (script.isMultiPart && script.partNumber === 1 && scene.sceneNumber === 4)
+        ? 'rgba(239, 68, 68, 0.90)'
+        : 'rgba(245, 158, 11, 0.90)';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 28px NotoSansDevanagari, sans-serif';
+      ctx.textAlign = 'center';
+      const topText = `✨ ${script.hindiTitle} • ${script.partLabel}`.slice(0, 36);
+      ctx.fillText(topText, width / 2, pillY + 45);
+      ctx.restore();
+
+      // --- LAYER 5: Lower-Third Floating Subtitle Capsule (Glassmorphic) ---
+      const capX = 60;
+      const capY = 1420;
+      const capW = 960;
+      const capH = 280;
+
+      const capGrad = ctx.createLinearGradient(capX, capY, capX, capY + capH);
+      capGrad.addColorStop(0, 'rgba(10, 15, 29, 0.92)');
+      capGrad.addColorStop(1, 'rgba(15, 23, 42, 0.88)');
+      ctx.fillStyle = capGrad;
+      ctx.beginPath();
+      ctx.roundRect(capX, capY, capW, capH, 28);
+      ctx.fill();
+
+      const isCliff = (script.isMultiPart && script.partNumber === 1 && scene.sceneNumber === 4);
+      ctx.strokeStyle = isCliff ? 'rgba(239, 68, 68, 0.88)' : 'rgba(245, 158, 11, 0.80)';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Left Accent Bar
+      ctx.fillStyle = isCliff ? '#ef4444' : '#f59e0b';
+      ctx.beginPath();
+      ctx.roundRect(capX + 35, capY + 38, 6, 42, 3);
+      ctx.fill();
+
+      // Scene Headline with Pulse Indicator
+      ctx.fillStyle = '#f59e0b';
+      ctx.font = 'bold 26px NotoSansDevanagari, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`📖 दृश्य ${scene.sceneNumber}: ${scene.headline}`, capX + 55, capY + 68);
+
+      // Subtitle Line 1 (Crisp White with Cinematic Shadow)
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 42px NotoSansDevanagari, sans-serif';
+      ctx.fillText(scene.captionText.slice(0, 32), capX + 45, capY + 148);
+
+      // Subtitle Line 2 (Vibrant Amber with Cinematic Shadow)
+      ctx.fillStyle = '#fde047';
+      ctx.fillText(scene.captionText.slice(32, 68) || 'आगे क्या हुआ जानने के लिए देखिए...', capX + 45, capY + 220);
+      ctx.restore();
+
+      // Minimal Watermark
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.font = '20px NotoSansDevanagari, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`कहानी की दुनिया • @kahanikiduniya58`, width / 2, 1750);
+
+      const frameFile = path.join(frameDir, `frame_${String(f).padStart(4, '0')}.png`);
+      fs.writeFileSync(frameFile, canvas.toBuffer('image/png'));
+    }
+
+    const fadeDur = 0.2;
+    const fadeOutStart = Math.max(0.1, durationSec - fadeDur);
+
+    const cmd = `ffmpeg -y -framerate ${fps} -i "${frameDir}/frame_%04d.png" -i "${spokenAudioPath}" -vf "fade=t=in:st=0:d=${fadeDur},fade=t=out:st=${fadeOutStart}:d=${fadeDur}" -t ${durationSec} -c:v libx264 -preset fast -pix_fmt yuv420p -c:a aac -b:a 192k -ar 44100 -shortest "${outputClipPath}"`;
+    execSync(cmd, { stdio: 'pipe' });
+
+    try {
+      fs.rmSync(frameDir, { recursive: true, force: true });
+    } catch (_) {}
+  }
+
+  /**
+   * Overlays spoken Hindi audio, glassmorphic subtitle capsule, and top pill badge
+   * onto an AI-generated video clip (e.g. from Wan2.1 / Minimax / Luma).
+   */
+  public static async burnSubtitlesAndAudioOnAIVideo(
+    rawVideoPath: string,
+    scene: PlannedScene,
+    script: StoryScript,
+    spokenAudioPath: string,
+    durationSec: number,
+    outputClipPath: string,
+    tmpDir: string
+  ): Promise<void> {
+    const width = 1080;
+    const height = 1920;
+
+    // Render transparent HUD overlay (Top badge + Bottom subtitle capsule)
+    const overlayCanvas = createCanvas(width, height);
+    const ctx = overlayCanvas.getContext('2d');
+
+    // 1. Top Pill
+    const pillW = 600;
+    const pillH = 68;
+    const pillX = (width - pillW) / 2;
+    const pillY = 75;
+
+    const pillGrad = ctx.createLinearGradient(pillX, pillY, pillX, pillY + pillH);
+    pillGrad.addColorStop(0, 'rgba(15, 23, 42, 0.92)');
+    pillGrad.addColorStop(1, 'rgba(30, 41, 59, 0.85)');
+    ctx.fillStyle = pillGrad;
+    ctx.beginPath();
+    ctx.roundRect(pillX, pillY, pillW, pillH, 34);
+    ctx.fill();
+
+    const isCliff = (script.isMultiPart && script.partNumber === 1 && scene.sceneNumber === 4);
+    ctx.strokeStyle = isCliff ? 'rgba(239, 68, 68, 0.90)' : 'rgba(245, 158, 11, 0.90)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
+    ctx.shadowBlur = 8;
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = 'bold 28px NotoSansDevanagari, sans-serif';
+    ctx.textAlign = 'center';
+    const topText = `✨ ${script.hindiTitle} • ${script.partLabel}`.slice(0, 36);
+    ctx.fillText(topText, width / 2, pillY + 45);
+    ctx.restore();
+
+    // 2. Subtitle Capsule
+    const capX = 60;
+    const capY = 1420;
+    const capW = 960;
+    const capH = 280;
+
+    const capGrad = ctx.createLinearGradient(capX, capY, capX, capY + capH);
+    capGrad.addColorStop(0, 'rgba(10, 15, 29, 0.92)');
+    capGrad.addColorStop(1, 'rgba(15, 23, 42, 0.88)');
+    ctx.fillStyle = capGrad;
+    ctx.beginPath();
+    ctx.roundRect(capX, capY, capW, capH, 28);
+    ctx.fill();
+
+    ctx.strokeStyle = isCliff ? 'rgba(239, 68, 68, 0.88)' : 'rgba(245, 158, 11, 0.80)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    ctx.fillStyle = isCliff ? '#ef4444' : '#f59e0b';
+    ctx.beginPath();
+    ctx.roundRect(capX + 35, capY + 38, 6, 42, 3);
+    ctx.fill();
+
+    ctx.fillStyle = '#f59e0b';
+    ctx.font = 'bold 26px NotoSansDevanagari, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`📖 दृश्य ${scene.sceneNumber}: ${scene.headline}`, capX + 55, capY + 68);
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
+    ctx.shadowBlur = 8;
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 42px NotoSansDevanagari, sans-serif';
+    ctx.fillText(scene.captionText.slice(0, 32), capX + 45, capY + 148);
+
+    ctx.fillStyle = '#fde047';
+    ctx.fillText(scene.captionText.slice(32, 68) || 'आगे क्या हुआ जानने के लिए देखिए...', capX + 45, capY + 220);
+    ctx.restore();
+
+    // Watermark
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.font = '20px NotoSansDevanagari, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`कहानी की दुनिया • @kahanikiduniya58`, width / 2, 1750);
+
+    const overlayPng = path.join(tmpDir, `ai_overlay_${scene.sceneNumber}_${Date.now()}.png`);
+    fs.writeFileSync(overlayPng, overlayCanvas.toBuffer('image/png'));
+
+    const cmd = `ffmpeg -y -i "${rawVideoPath}" -i "${overlayPng}" -i "${spokenAudioPath}" -filter_complex "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920[v0];[v0][1:v]overlay=0:0[v]" -map "[v]" -map 2:a -t ${durationSec} -c:v libx264 -preset fast -pix_fmt yuv420p -c:a aac -b:a 192k -ar 44100 -shortest "${outputClipPath}"`;
+    execSync(cmd, { stdio: 'pipe' });
+
+    try {
+      if (fs.existsSync(overlayPng)) fs.unlinkSync(overlayPng);
     } catch (_) {}
   }
 }

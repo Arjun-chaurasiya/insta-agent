@@ -3,11 +3,12 @@ import * as path from 'path';
 import { execSync } from 'child_process';
 import axios from 'axios';
 import { CONFIG } from '../config.js';
+import { sanitizeAndParseJson } from '../../story-agent.js';
 
 export interface ResearchBrief {
   trendingInsight: string;
   actionableHypothesis: string;
-  targetDomain: 'HOOK_STRATEGY' | 'VIDEO_PACING' | 'PROMPT_ENGINEERING' | 'TREND_SCOUTING' | 'ANALYTICS';
+  targetDomain: 'AI_VIDEO_PROMPTS' | 'STORY_PROMPTS' | 'HOOK_STRATEGY' | 'VIDEO_PACING' | 'PROMPT_ENGINEERING' | 'TREND_SCOUTING' | 'ANALYTICS';
   recommendedFile: string;
 }
 
@@ -143,22 +144,26 @@ Current Winning Knowledge:
 ${knowledgeSnippet}
 
 Conduct an hourly research synthesis:
-1. Identify an emerging viral trend, psychological retention technique, or audio/visual pacing improvement relevant to our channels.
-2. Formulate a concrete research hypothesis: "By enhancing X in file Y, we will increase viewer retention or output quality because Z".
+1. Identify an emerging viral trend, psychological retention technique, prompt engineering enhancement, or audio/visual pacing improvement across our automated channels.
+2. Formulate a concrete research hypothesis: "By enhancing X in file Y, we will increase viewer retention, prompt quality, or video aesthetics because Z".
 3. Select the best candidate file to update:
+   - "src/story/ai-video-provider.ts"
+   - "src/story/character-bible.ts"
+   - "src/story/story-analyzer.ts"
+   - "src/story-agent.ts"
    - "src/viralx/research/hook-matrix.ts"
    - "src/viralx/research/trend-scout.ts"
    - "src/viralx/analyzer/hook-evaluator.ts"
+   - "src/viralx/engine/multi-prompt-director.ts"
    - "src/viralx/engine/video-studio.ts"
    - "src/viralx/growth/learning-matrix.ts"
-   - "src/story-agent.ts"
    - "src/index.ts"
 
 Return strictly valid JSON:
 {
-  "trendingInsight": "Concise summary of the discovered trend / retention technique",
+  "trendingInsight": "Concise summary of the discovered trend / prompt engineering technique",
   "actionableHypothesis": "Exact reason and expected improvement",
-  "targetDomain": "HOOK_STRATEGY" | "VIDEO_PACING" | "PROMPT_ENGINEERING" | "TREND_SCOUTING" | "ANALYTICS",
+  "targetDomain": "AI_VIDEO_PROMPTS" | "STORY_PROMPTS" | "HOOK_STRATEGY" | "VIDEO_PACING" | "PROMPT_ENGINEERING" | "TREND_SCOUTING" | "ANALYTICS",
   "recommendedFile": "src/..."
 }`;
 
@@ -171,7 +176,8 @@ Return strictly valid JSON:
         }
       );
 
-      const parsed = JSON.parse(res.data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
+      const rawText = res.data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+      const parsed = sanitizeAndParseJson<any>(rawText);
       if (parsed.trendingInsight && parsed.recommendedFile && fs.existsSync(parsed.recommendedFile)) {
         return parsed as ResearchBrief;
       }
@@ -251,15 +257,21 @@ Return strictly valid JSON:
         }
       );
 
-      const parsed = JSON.parse(res.data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
-      if (!parsed.searchString || !parsed.replacementString || !fileContent.includes(parsed.searchString)) {
+      const rawText = res.data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+      const parsed = sanitizeAndParseJson<any>(rawText);
+
+      // Normalize line endings to avoid CRLF / LF mismatches
+      const normFile = fileContent.replace(/\r\n/g, '\n');
+      const normSearch = (parsed.searchString || '').replace(/\r\n/g, '\n');
+
+      if (!normSearch || !parsed.replacementString || !normFile.includes(normSearch)) {
         console.log('[ViralX DevOps] Proposed replacement was ambiguous. Preserving existing code.');
         this.runAudit();
         return;
       }
 
       console.log(`[ViralX DevOps] Applying researched improvement: "${parsed.title}"...`);
-      const updatedContent = fileContent.replace(parsed.searchString, parsed.replacementString);
+      const updatedContent = normFile.replace(normSearch, parsed.replacementString);
       fs.writeFileSync(path.resolve(targetFile), updatedContent);
 
       // Step 3: Mandatory Validation Gate
