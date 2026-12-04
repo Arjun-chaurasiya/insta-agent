@@ -135,7 +135,7 @@ ${history
     const prompt = `You are the Lead Research Director & Growth Scientist for ViralX.
 We operate two automated Instagram video channels:
 1. @officeseghartak97 (Tech news, AI tools, developer relatable memes)
-2. @kahanikiduniya58 (Hindi illustrated stories from StoryWeaver with morals)
+2. @kahanikiduniya58 (Sacred Valmiki Ramayana 84-episode epic + StoryWeaver moral stories with 100% Google Veo 3.1 AI video generation)
 
 Current Live Market Signals:
 ${signals.map(s => `- ${s}`).join('\n') || '- Next-Gen AI agent automation and daily productivity'}
@@ -150,6 +150,8 @@ Conduct an hourly research synthesis:
    - "src/story/ai-video-provider.ts"
    - "src/story/character-bible.ts"
    - "src/story/story-analyzer.ts"
+   - "src/story/animation-quality-gate.ts"
+   - "src/story/speech-aligner.ts"
    - "src/story-agent.ts"
    - "src/viralx/research/hook-matrix.ts"
    - "src/viralx/research/trend-scout.ts"
