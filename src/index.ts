@@ -78,6 +78,70 @@ async function callGeminiWithFallback(prompt: string, preferredModel = MODEL_NAM
   throw new Error(`All Gemini candidate models failed. Last error: ${lastError?.message}`);
 }
 
+// ---------------------------------------------------------
+// Helper: Live Trend & Meme Scraper (Reddit, Google Search, Hacker News)
+// ---------------------------------------------------------
+async function fetchLiveMemeAndTechTrends(): Promise<string[]> {
+  const trends: string[] = [];
+
+  // 1. Live Reddit Memes & Discussions via Google Search RSS (r/ProgrammerHumor, r/me_irl, developer memes)
+  try {
+    const res = await axios.get(
+      'https://news.google.com/rss/search?q=site:reddit.com/r/ProgrammerHumor+OR+site:reddit.com/r/me_irl+developer+office&hl=en-US&gl=US&ceid=US:en',
+      { headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 6000 }
+    );
+    const matches = (res.data.match(/<title>([^<]+)<\/title>/g) || []).slice(1, 8);
+    for (const m of matches) {
+      const clean = m
+        .replace(/<\/?title>/g, '')
+        .replace(/\s*-\s*Reddit$/, '')
+        .trim();
+      if (clean && clean !== 'Google News') {
+        trends.push(`[Reddit Viral Meme]: ${clean}`);
+      }
+    }
+  } catch (_) {}
+
+  // 2. Live Tech & AI Developments via Google News RSS
+  try {
+    const res = await axios.get(
+      'https://news.google.com/rss/search?q=AI+agents+OR+developer+tools+office+workplace&hl=en-US&gl=US&ceid=US:en',
+      { headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 6000 }
+    );
+    const matches = (res.data.match(/<title>([^<]+)<\/title>/g) || []).slice(1, 8);
+    for (const m of matches) {
+      const clean = m
+        .replace(/<\/?title>/g, '')
+        .replace(/\s*-\s*[^-\n]+$/, '')
+        .trim();
+      if (clean && clean !== 'Google News') {
+        trends.push(`[Google Tech News]: ${clean}`);
+      }
+    }
+  } catch (_) {}
+
+  // 3. Hacker News Top Tech Discussions
+  try {
+    const res = await axios.get(
+      'https://hacker-news.firebaseio.com/v0/topstories.json?limitToFirst=5',
+      { timeout: 5000 }
+    );
+    const ids = res.data.slice(0, 5);
+    for (const id of ids) {
+      try {
+        const itemRes = await axios.get(`https://hacker-news.firebaseio.com/v0/item/${id}.json`, {
+          timeout: 3000,
+        });
+        if (itemRes.data?.title) {
+          trends.push(`[Hacker News Trend]: ${itemRes.data.title}`);
+        }
+      } catch (_) {}
+    }
+  } catch (_) {}
+
+  return trends;
+}
+
 function createFallbackContentPlan(): ContentPlan {
   return {
     contentType: 'IMAGE_MEME',
@@ -102,16 +166,28 @@ function createFallbackContentPlan(): ContentPlan {
 // 1. Analyze Top 5 News & Decide Format (Meme vs Reel)
 // ---------------------------------------------------------
 async function planDailyContent(): Promise<ContentPlan> {
-  console.log(`Analyzing today's top 5 tech news items with Gemini (${MODEL_NAME})...`);
+  console.log(`Scraping live Reddit memes, Google News, and Hacker News...`);
+  const liveTrends = await fetchLiveMemeAndTechTrends();
+  console.log(`Discovered ${liveTrends.length} live trend signals from Reddit, Google Search, and Hacker News.`);
+
+  console.log(`Synthesizing content with Gemini (${MODEL_NAME})...`);
 
   const prompt = `You are the lead content director for the viral social media channel 'Office Se Ghar Tak' (@officeseghartak97).
 Your target audience: software engineers, IT professionals, startup employees, and daily office commuters.
 
-Step 1: Identify today's top 5 most important and buzzworthy tech & AI developments.
-Step 2: Decide what format is best for today's post:
-- If there is a relatable, funny, or ironical tech/workplace angle (e.g. AI replying to boss, daily standups, production deployments, Jira tickets, coder vs manager): choose "IMAGE_MEME".
-  Format it like a viral Reddit programmer post (r/ProgrammerHumor style) with sharp humor and rich relevant emojis!
-- If there is a major technological breakthrough that needs an informative breakdown: choose "REEL_NEWS".
+Live Trending Topics & Real Memes Scraped Right Now (Reddit, Google Search, Hacker News):
+${liveTrends.map(t => `- ${t}`).join('\n') || '- Next-Gen AI agent automation and daily productivity'}
+
+Mandatory Rules:
+1. Category Constraint: Content must be strictly related to:
+   - "OFFICE": meetings, daily standups, managers, Jira, sprint reviews, corporate buzzwords, appraisals
+   - "AI_TECH": AI coding agents, LLMs, developer tools, debugging, production outages, tech breakthroughs
+   - "HOME_COMMUTE": commute struggles, metro/cab rides, work-from-home vs return-to-office, weekend expectations
+2. If IMAGE_MEME: Pick an actual real meme/discussion from the live Reddit signals above.
+   TWEAK it slightly to make it sharply relatable, hilarious, and tailored to daily tech/corporate life.
+   Format it as a viral Reddit post card with emojis!
+3. If REEL_NEWS: Pick a major technological breakthrough from the Google Tech News / Hacker News signals above.
+   Provide 3 cinematic 3D prompts for AI video generation (Google Veo 3.1 Lite).
 
 Return strictly valid JSON with these keys:
 {
