@@ -1297,6 +1297,23 @@ export class MultiCharacterRenderer {
     } catch (_) {}
   }
 
+  private static wrapText(ctx: SKRSContext2D, text: string, maxWidth: number): string[] {
+    const words = text.split(/\s+/);
+    const lines: string[] = [];
+    let cur = '';
+    for (const w of words) {
+      const candidate = cur ? `${cur} ${w}` : w;
+      if (ctx.measureText(candidate).width > maxWidth && cur) {
+        lines.push(cur);
+        cur = w;
+      } else {
+        cur = candidate;
+      }
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  }
+
   /**
    * Overlays spoken Hindi audio, glassmorphic subtitle capsule, and top pill badge
    * onto an AI-generated video clip (e.g. from Wan2.1 / Minimax / Luma).
@@ -1308,7 +1325,8 @@ export class MultiCharacterRenderer {
     spokenAudioPath: string,
     durationSec: number,
     outputClipPath: string,
-    tmpDir: string
+    tmpDir: string,
+    spokenText?: string
   ): Promise<void> {
     const width = 1080;
     const height = 1920;
@@ -1374,15 +1392,21 @@ export class MultiCharacterRenderer {
     ctx.textAlign = 'left';
     ctx.fillText(`📖 दृश्य ${scene.sceneNumber}: ${scene.headline}`, capX + 55, capY + 68);
 
-    ctx.save();
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
-    ctx.shadowBlur = 8;
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 42px NotoSansDevanagari, sans-serif';
-    ctx.fillText(scene.captionText.slice(0, 32), capX + 45, capY + 148);
+    // Multi-line wrapped subtitles matching the exact spoken narration
+    const textToDisplay = spokenText || scene.captionText;
+    const subtitleLines = MultiCharacterRenderer.wrapText(ctx, textToDisplay, capW - 90);
 
-    ctx.fillStyle = '#fde047';
-    ctx.fillText(scene.captionText.slice(32, 68) || 'आगे क्या हुआ जानने के लिए देखिए...', capX + 45, capY + 220);
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
+    ctx.shadowBlur = 10;
+    ctx.font = 'bold 36px NotoSansDevanagari, sans-serif';
+
+    let curY = capY + 130;
+    for (let l = 0; l < Math.min(subtitleLines.length, 3); l++) {
+      ctx.fillStyle = l === 0 ? '#ffffff' : '#fde047';
+      ctx.fillText(subtitleLines[l], capX + 45, curY);
+      curY += 50;
+    }
     ctx.restore();
 
     // Watermark
@@ -1394,7 +1418,8 @@ export class MultiCharacterRenderer {
     const overlayPng = path.join(tmpDir, `ai_overlay_${scene.sceneNumber}_${Date.now()}.png`);
     fs.writeFileSync(overlayPng, overlayCanvas.toBuffer('image/png'));
 
-    const cmd = `ffmpeg -y -i "${rawVideoPath}" -i "${overlayPng}" -i "${spokenAudioPath}" -filter_complex "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920[v0];[v0][1:v]overlay=0:0[v]" -map "[v]" -map 2:a -t ${durationSec} -c:v libx264 -preset fast -pix_fmt yuv420p -c:a aac -b:a 192k -ar 44100 -shortest "${outputClipPath}"`;
+    // Loop raw video so it never ends before audio, pad audio with 0.8s silence so sound completes naturally
+    const cmd = `ffmpeg -y -stream_loop -1 -i "${rawVideoPath}" -i "${overlayPng}" -i "${spokenAudioPath}" -filter_complex "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920[v0];[v0][1:v]overlay=0:0[v];[2:a]apad=pad_dur=0.8[a]" -map "[v]" -map "[a]" -t ${durationSec} -c:v libx264 -preset fast -pix_fmt yuv420p -c:a aac -b:a 192k -ar 44100 "${outputClipPath}"`;
     execSync(cmd, { stdio: 'pipe' });
 
     try {
