@@ -14,6 +14,7 @@ import { AIVideoProviderRegistry } from '../src/story/ai-video-provider.js';
 import { AnimationQualityGate } from '../src/story/animation-quality-gate.js';
 import { StoryAnalyzer } from '../src/story/story-analyzer.js';
 import { MultiCharacterRenderer } from '../src/story/multi-character-renderer.js';
+import { sanitizeAndParseJson, createFallbackStoryScript } from '../src/story-agent.js';
 
 async function runViralXTests() {
   console.log(`\n============================================================`);
@@ -250,8 +251,29 @@ async function runViralXTests() {
       if (fs.existsSync(animTestAudio)) fs.unlinkSync(animTestAudio);
       if (fs.existsSync(animTestClip)) fs.unlinkSync(animTestClip);
     } catch (_) {}
+
+    // 12d: Resilient JSON Sanitization & Recovery
+    const rawFencedJson = "```json\n{\n  \"hindiTitle\": \"जंगल का स्कूल\",\n  \"scenes\": [\"द१\", \"द२\", ],\n}\n```";
+    const parsedObj = sanitizeAndParseJson<any>(rawFencedJson);
+    assert(parsedObj.hindiTitle === 'जंगल का स्कूल', 'sanitizeAndParseJson strips markdown fences');
+    assert(Array.isArray(parsedObj.scenes) && parsedObj.scenes.length === 2, 'sanitizeAndParseJson handles trailing commas');
+
+    // 12e: Fallback Story Script Generation
+    const fallbackScript = createFallbackStoryScript({
+      id: 175,
+      title: 'जंगल का स्कूल',
+      slug: '175-jungle-ka-school',
+      description: 'जानवरों के लिए एक अनोखा विद्यालय।',
+      authors: 'Ketan Raut',
+      illustrators: 'Ketan Raut',
+      imageUrl: 'https://example.com/cover.jpg',
+      publisher: 'Pratham Books'
+    }, 1);
+    assert(fallbackScript.hindiTitle.includes('जंगल का स्कूल'), 'Fallback script extracts title correctly');
+    assert(fallbackScript.scenes.length === 4, 'Fallback script supplies exactly 4 scenes');
+    assert(typeof fallbackScript.moral === 'string' && fallbackScript.moral.length > 5, 'Fallback script supplies valid moral');
   } catch (err: any) {
-    assert(false, `Animation Quality Gate threw error: ${err.message}`);
+    assert(false, `Animation Quality Gate / Script test threw error: ${err.message}`);
   }
 
   // --- Test 13: Phase 8 - Story-Aware Multi-Character AI Animation Suite ---

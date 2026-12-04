@@ -254,8 +254,99 @@ async function getNextStoryToProcess(): Promise<{ story: StoryItem; targetPart: 
 // ---------------------------------------------------------
 // 2. Adapt Story with Gemini (Complete Arc OR Part 1/2)
 // ---------------------------------------------------------
-async function adaptStoryWithGemini(story: StoryItem, targetPart: number): Promise<StoryScript> {
+
+/**
+ * Safely cleans and extracts valid JSON from raw LLM output,
+ * stripping markdown fences, trailing commas, and structural syntax anomalies.
+ */
+export function sanitizeAndParseJson<T>(raw: string): T {
+  if (!raw) throw new Error("Empty JSON string.");
+
+  // 1. Direct parse attempt
+  try {
+    return JSON.parse(raw);
+  } catch (_) {
+    // Continue to advanced cleanup
+  }
+
+  let cleaned = raw
+    .replace(/^```json\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .replace(/^```\s*/i, '')
+    .trim();
+
+  // Extract first outer { ... } object envelope
+  const firstBrace = cleaned.indexOf('{');
+  const lastBrace = cleaned.lastIndexOf('}');
+  if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+    cleaned = cleaned.substring(firstBrace, lastBrace + 1);
+  }
+
+  // Remove trailing commas before } or ]
+  cleaned = cleaned.replace(/,\s*([}\]])/g, '$1');
+
+  try {
+    return JSON.parse(cleaned);
+  } catch (err: any) {
+    // Relaxed sanitization: ensure double-quoted keys and replace unescaped single quotes
+    const relaxed = cleaned
+      .replace(/(['"])?([a-zA-Z0-9_]+)(['"])?\s*:/g, '"$2":')
+      .replace(/:\s*'([^']*)'/g, ':"$1"')
+      .replace(/,\s*([}\]])/g, '$1');
+    return JSON.parse(relaxed);
+  }
+}
+
+/**
+ * Creates a complete, structured, and engaging fallback Hindi story script
+ * when Gemini API encounters network timeouts, rate limits, or formatting anomalies.
+ */
+export function createFallbackStoryScript(story: StoryItem, targetPart: number = 1): StoryScript {
+  const isPart2 = targetPart === 2;
+  const isMultiPart = true;
+  const partLabel = isPart2 ? "भाग २ (अंतिम भाग) / PART 2" : "भाग १ / PART 1";
+
+  // Clean story title and description
+  const cleanTitle = (story.title || 'प्यारी सीख').replace(/[^\u0900-\u097F\s\w]/g, '').trim() || 'सुंदर कहानी';
+  const desc = story.description || story.title;
+
+  const scenes: StoryScene[] = isPart2 ? [
+    { badge: "⚡ बड़ा मोड़", headline: "नया रास्ता", captionText: "दोनों ने मिलकर कठिनाइयों का डटकर सामना किया।" },
+    { badge: "🔍 राज़ खुला", headline: "सच्चाई सामने", captionText: "सबने देखा कि मिलकर काम करने में ही सच्ची शक्ति है।" },
+    { badge: "🎉 सुखद अंत", headline: "शानदार विजय", captionText: "उनकी समझदारी से सब कुछ ठीक हो गया।" },
+    { badge: "🌟 अंतिम सीख", headline: "सच्ची सीख", captionText: "एकता और सच्चाई से हर मुश्किल आसान हो जाती है।" }
+  ] : [
+    { badge: "✨ शुरुआत", headline: cleanTitle.slice(0, 16), captionText: `${cleanTitle} की यह सुंदर कहानी हमें बहुत कुछ सिखाती है।` },
+    { badge: "📖 बातचीत", headline: "नई शुरुआत", captionText: desc.slice(0, 36) || "सच्चे दोस्त हमेशा एक दूसरे का साथ निभाते हैं।" },
+    { badge: "⚡ मोड़", headline: "रोमांचक मोड़", captionText: "तभी कुछ ऐसा हुआ जिसने सबकी सोच को बदल कर रख दिया!" },
+    { badge: "🌟 सीख", headline: "आगे क्या हुआ?", captionText: "आगे की रोमांचक कहानी जानने के लिए अगला भाग अवश्य देखें!" }
+  ];
+
+  return {
+    isMultiPart,
+    partNumber: targetPart,
+    partLabel,
+    hindiTitle: cleanTitle,
+    fullNarration: isPart2
+      ? `जब सबने मिलकर कोशिश की, तो हर मुश्किल आसान हो गई। समझदारी और प्यार से उन्होंने हर चुनौती को पार कर लिया!`
+      : `${cleanTitle} की शुरुआत बड़ी दिलचस्प है। जब अचानक बड़ी चुनौती सामने आई, तो उन्होंने सूझबूझ से काम लिया। आगे क्या हुआ, जानने के लिए जुड़े रहें!`,
+    scenes,
+    moral: "सच्ची लगन, समझदारी और आपसी एकता से हर मुश्किल आसान हो जाती है।",
+    ctaMessage: isPart2
+      ? "रोज़ाना नई शिक्षाप्रद कहानियों के लिए अभी फॉलो करें: @kahanikiduniya58"
+      : "आगे क्या हुआ जानने के लिए अभी फॉलो करें: @kahanikiduniya58",
+    caption: `${cleanTitle} [${partLabel}]\n\n${desc}\n\nरोज़ाना नई प्रेरक और मनोरंजक हिंदी कहानियों के लिए फॉलो करें: @kahanikiduniya58`,
+    hashtags: "#KahaniKiDuniya #HindiStories #MoralStories #BalKahani #StoryWeaver #HindiKahaniya"
+  };
+}
+
+export async function adaptStoryWithGemini(story: StoryItem, targetPart: number): Promise<StoryScript> {
   console.log(`Adapting "${story.title}" (target part: ${targetPart}) via Gemini (${MODEL_NAME})...`);
+
+  if (!GEMINI_API_KEY) {
+    console.log('[StoryAgent] No GEMINI_API_KEY configured, using structured fallback script.');
+    return createFallbackStoryScript(story, targetPart);
+  }
 
   let prompt = '';
 
@@ -272,12 +363,12 @@ Now in Part 2:
 - Finish the entire story with a satisfying, memorable conclusion.
 - Conclude with the inspiring moral lesson for children and families.
 
-Return strictly valid JSON:
+Return strictly valid RFC 8259 JSON without markdown formatting or unescaped quotes:
 {
   "isMultiPart": true,
   "partNumber": 2,
-  "partLabel": "भाग २ (अंतिम भाग) / PART 2 (FINAL)",
-  "hindiTitle": "कहानी का शीर्षक (भाग २)",
+  "partLabel": "भाग २ (अंतिम भाग) / PART 2",
+  "hindiTitle": "${story.title.slice(0, 20)} (भाग २)",
   "fullNarration": "Continuous, exciting spoken storytelling narration in pure, emotional Hindi (50-60 words). Conclude the story fully. No English words, no asterisks, no emojis.",
   "scenes": [
     {
@@ -325,33 +416,33 @@ Storytelling Guidelines (storybox776 style):
      - Scene 4: The resolution moral OR suspenseful cliffhanger for Part 2.
 3. Subtitle Length: Each scene's captionText MUST be punchy and concise (12 to 18 Hindi words max) so it fits on 2 clean lines on the lower-third subtitle capsule without crowding the visual art.
 
-Return strictly valid JSON:
+Return strictly valid RFC 8259 JSON without markdown formatting or unescaped quotes:
 {
-  "isMultiPart": boolean,
+  "isMultiPart": true,
   "partNumber": 1,
-  "partLabel": "पूर्ण कहानी / FULL STORY" OR "भाग १ / PART 1",
-  "hindiTitle": "आकर्षक हिंदी शीर्षक (max 4-5 words)",
+  "partLabel": "भाग १ / PART 1",
+  "hindiTitle": "${story.title.slice(0, 20)}",
   "fullNarration": "Spoken Hindi narration (45-60 words) written with emotional cadence, character dialogue, and natural flow. No English words, no asterisks, no emojis.",
   "scenes": [
     {
       "badge": "✨ दृश्य १",
-      "headline": "शुरुआती मोड़ (max 4 words)",
-      "captionText": "Punchy subtitle text (12-18 words max)"
+      "headline": "शुरुआती मोड़",
+      "captionText": "Punchy subtitle text in Hindi (12-18 words max)"
     },
     {
       "badge": "📖 दृश्य २",
-      "headline": "...",
-      "captionText": "..."
+      "headline": "आपसी बातचीत",
+      "captionText": "Second scene subtitle text in Hindi"
     },
     {
       "badge": "⚡ दृश्य ३",
-      "headline": "...",
-      "captionText": "..."
+      "headline": "रोमांचक मोड़",
+      "captionText": "Third scene subtitle text in Hindi"
     },
     {
       "badge": "🌟 दृश्य ४",
-      "headline": "...",
-      "captionText": "..."
+      "headline": "आगे क्या हुआ?",
+      "captionText": "Fourth scene subtitle text in Hindi"
     }
   ],
   "moral": "कहानी की मुख्य सीख (one powerful sentence)",
@@ -361,38 +452,44 @@ Return strictly valid JSON:
 }`;
   }
 
-  const response = await axios.post(
-    `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${GEMINI_API_KEY}`,
-    {
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { responseMimeType: 'application/json' }
-    }
-  );
+  try {
+    const response = await axios.post(
+      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${GEMINI_API_KEY}`,
+      {
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { responseMimeType: 'application/json' }
+      },
+      { timeout: 25000 }
+    );
 
-  const text = response.data.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) throw new Error("Failed to generate story script from Gemini.");
+    const rawText = response.data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!rawText) throw new Error("Empty response from Gemini.");
 
-  const p = JSON.parse(text);
+    const p = sanitizeAndParseJson<any>(rawText);
 
-  const defaultScenes: StoryScene[] = [
-    { badge: "✨ शुरुआत", headline: story.title, captionText: "कहानी शुरू होती है..." },
-    { badge: "📖 सफर", headline: "रोमांचक सफर", captionText: story.description.slice(0, 40) },
-    { badge: "⚡ मोड़", headline: "बड़ा मोड़", captionText: "तभी कुछ ऐसा हुआ जिसने सब बदल दिया!" },
-    { badge: "🌟 सीख", headline: "अंतिम दृश्य", captionText: p.moral || "सच्चे दोस्त हमेशा साथ निभाते हैं।" }
-  ];
+    const defaultScenes: StoryScene[] = [
+      { badge: "✨ शुरुआत", headline: story.title.slice(0, 16), captionText: "कहानी शुरू होती है..." },
+      { badge: "📖 सफर", headline: "रोमांचक सफर", captionText: story.description.slice(0, 40) },
+      { badge: "⚡ मोड़", headline: "बड़ा मोड़", captionText: "तभी कुछ ऐसा हुआ जिसने सब बदल दिया!" },
+      { badge: "🌟 सीख", headline: "अंतिम दृश्य", captionText: p.moral || "सच्चे दोस्त हमेशा साथ निभाते हैं।" }
+    ];
 
-  return {
-    isMultiPart: p.isMultiPart !== undefined ? Boolean(p.isMultiPart) : (targetPart === 2),
-    partNumber: targetPart,
-    partLabel: p.partLabel || (targetPart === 2 ? "भाग २ (अंतिम भाग) / PART 2" : p.isMultiPart ? "भाग १ / PART 1" : "पूर्ण कहानी / FULL STORY"),
-    hindiTitle: p.hindiTitle || story.title,
-    fullNarration: p.fullNarration || story.description,
-    scenes: Array.isArray(p.scenes) && p.scenes.length >= 4 ? p.scenes.slice(0, 4) : defaultScenes,
-    moral: p.moral || "हर अच्छी सोच एक नई शुरुआत लाती है।",
-    ctaMessage: p.ctaMessage || (p.isMultiPart && targetPart === 1 ? "भाग २ देखने के लिए अभी फॉलो करें!" : "रोज़ाना नई कहानी के लिए फॉलो करें!"),
-    caption: p.caption || `${story.title}\n\n${story.description}`,
-    hashtags: p.hashtags || "#KahaniKiDuniya #HindiStories #BalKahani"
-  };
+    return {
+      isMultiPart: p.isMultiPart !== undefined ? Boolean(p.isMultiPart) : (targetPart === 2),
+      partNumber: targetPart,
+      partLabel: p.partLabel || (targetPart === 2 ? "भाग २ (अंतिम भाग) / PART 2" : p.isMultiPart ? "भाग १ / PART 1" : "पूर्ण कहानी / FULL STORY"),
+      hindiTitle: p.hindiTitle || story.title,
+      fullNarration: p.fullNarration || story.description,
+      scenes: Array.isArray(p.scenes) && p.scenes.length >= 4 ? p.scenes.slice(0, 4) : defaultScenes,
+      moral: p.moral || "हर अच्छी सोच एक नई शुरुआत लाती है।",
+      ctaMessage: p.ctaMessage || (p.isMultiPart && targetPart === 1 ? "भाग २ देखने के लिए अभी फॉलो करें!" : "रोज़ाना नई कहानी के लिए फॉलो करें!"),
+      caption: p.caption || `${story.title}\n\n${story.description}`,
+      hashtags: p.hashtags || "#KahaniKiDuniya #HindiStories #BalKahani"
+    };
+  } catch (err: any) {
+    console.warn(`[StoryAgent] Gemini adaptation note, using structured fallback:`, err.message);
+    return createFallbackStoryScript(story, targetPart);
+  }
 }
 
 // ---------------------------------------------------------
@@ -841,4 +938,6 @@ async function runStoryAgent() {
   }
 }
 
-runStoryAgent();
+if (process.argv[1] && (process.argv[1].endsWith('story-agent.js') || process.argv[1].endsWith('story-agent.ts'))) {
+  runStoryAgent();
+}
