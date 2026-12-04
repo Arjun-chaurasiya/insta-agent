@@ -3,7 +3,7 @@ name: Daily Instagram News Agent
 on:
   schedule:
     - cron: '30 3 * * *' # Morning Commute (03:30 UTC / 9:00 AM IST) - Reddit Tech Meme Card (Image)
-    - cron: '0 13 * * *' # Evening Commute (13:00 UTC / 6:30 PM IST) - 100% Google Veo AI Tech Reel (Video)
+    - cron: '30 13 * * *' # Evening Commute (13:30 UTC / 7:00 PM IST) - 100% Google Veo 3D AI Tech Reel (Video)
   workflow_dispatch:
     inputs:
       format:
