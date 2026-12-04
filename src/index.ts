@@ -5,6 +5,7 @@ import * as path from 'path';
 import { execSync } from 'child_process';
 import { createCanvas, SKRSContext2D } from '@napi-rs/canvas';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
+import { AIVideoProviderRegistry, VideoGenerationRequest } from './story/ai-video-provider.js';
 
 dotenv.config();
 
@@ -27,6 +28,7 @@ interface ContentPlan {
   // For Reel
   script?: string;
   bulletPoints?: string[];
+  scenePrompts?: string[];
   // For Meme
   memeSetup?: string;
   memePunchline?: string;
@@ -59,6 +61,11 @@ Return strictly valid JSON with these keys:
     "Key takeaway 2 (max 8 words)",
     "Key takeaway 3 (max 8 words)"
   ],
+  "scenePrompts": [
+    "Scene 1: 3D animated cinematic visual description for AI video generator (9:16 vertical, futuristic tech setting)",
+    "Scene 2: 3D animated visual description showing the core technology / developers working",
+    "Scene 3: 3D animated visual description showing smartphone or futuristic tech outcome with sleek neon lighting"
+  ],
   "memeSetup": "If IMAGE_MEME: relatable setup (e.g., 'When your manager asks if AI can finish the sprint by Friday:')",
   "memePunchline": "If IMAGE_MEME: witty punchline or response",
   "caption": "High-engagement caption with hook for Instagram & Facebook",
@@ -85,6 +92,7 @@ Return strictly valid JSON with these keys:
     summary: p.summary || "",
     script: p.script || p.summary,
     bulletPoints: Array.isArray(p.bulletPoints) ? p.bulletPoints.slice(0, 3) : [],
+    scenePrompts: Array.isArray(p.scenePrompts) ? p.scenePrompts.slice(0, 3) : [],
     memeSetup: p.memeSetup,
     memePunchline: p.memePunchline,
     caption: p.caption || `${p.headline}\n\n${p.summary}`,
@@ -540,6 +548,85 @@ async function renderAnimatedTechVideo(sceneImages: string[], audioPath: string,
 }
 
 // ---------------------------------------------------------
+// 5b. Render 100% Prompt-based AI Video (Google Veo 3.1 Lite)
+// ---------------------------------------------------------
+async function renderPromptBasedAITechVideo(
+  plan: ContentPlan,
+  audioPath: string,
+  outputVideoPath: string,
+  tmpDir: string
+): Promise<boolean> {
+  const registry = new AIVideoProviderRegistry();
+  const available = registry.getAvailableProviders();
+
+  if (available.length === 0) {
+    console.log('[Tech Reel] No external AI video provider configured. Using fallback canvas renderer.');
+    return false;
+  }
+
+  const primary = available[0];
+  console.log(`\n============================================================`);
+  console.log(`   🎬 100% PROMPT-BASED AI TECH REEL: ${primary.name}`);
+  console.log(`   Model: Google Veo 3.1 Lite (veo-3.1-lite-generate-001)`);
+  console.log(`============================================================\n`);
+
+  const totalDuration = getAudioDuration(audioPath, 24.0);
+  const sceneDur = Math.ceil(totalDuration / 3);
+
+  const defaultPrompts = [
+    `Cinematic 3D animation of a futuristic holographic AI neural network glowing in cyan and neon blue, modern glass tech headquarters at night, 9:16 vertical smartphone format, 4K ray-traced lighting, smooth forward camera pan, ${plan.headline}`,
+    `Cinematic 3D animation of modern software developers collaborating in an illuminated Silicon Valley office with floating code algorithms and holographic data streams, depth of field, neon accents, ${plan.summary.slice(0, 80)}`,
+    `Cinematic 3D animation of an illuminated futuristic smartphone floating in a glowing modern city skyline, displaying AI notifications, cinematic depth of field, sleek lighting, 9:16 vertical format`,
+  ];
+
+  const prompts = plan.scenePrompts && plan.scenePrompts.length >= 3 ? plan.scenePrompts : defaultPrompts;
+  const clipPaths: string[] = [];
+  const dummyBible: any = {
+    consistentPromptPrefix: 'Cinematic 3D modern tech visualization, futuristic neon lighting, ray-traced reflections, 9:16 vertical smartphone format',
+    storyTheme: 'Modern Technology & AI News',
+    artStyle: '3D Pixar and Unreal Engine 5 tech style',
+    characters: [],
+  };
+
+  try {
+    for (let i = 0; i < 3; i++) {
+      console.log(`[Tech Reel - AI Video] Generating Scene ${i + 1}/3 via ${primary.name}...`);
+      console.log(`Prompt: "${prompts[i]}"`);
+
+      const req: VideoGenerationRequest = {
+        sceneIndex: i,
+        prompt: prompts[i],
+        negativePrompt: 'photorealistic human face, distorted, blurry, low quality, shaky camera, 2D flat, watermark',
+        characterBible: dummyBible,
+        durationSec: sceneDur,
+        aspectRatio: '9:16',
+      };
+
+      const result = await primary.generateSceneVideo(req, tmpDir);
+      clipPaths.push(result.localPath);
+    }
+
+    const concatFile = path.join(tmpDir, `tech-ai-concat-${Date.now()}.txt`);
+    fs.writeFileSync(concatFile, clipPaths.map(p => `file '${p}'`).join('\n'));
+
+    console.log('[Tech Reel] Assembling final 100% AI video Reel with audio & progress bar...');
+    const concatCmd = `ffmpeg -y -f concat -safe 0 -i "${concatFile}" -i "${audioPath}" -vf "drawbox=x=0:y=1908:w=iw*t/${totalDuration}:h=12:color=0x38bdf8@0.9:t=fill" -c:v libx264 -preset fast -crf 20 -pix_fmt yuv420p -r 30 -g 60 -b:v 5000k -c:a aac -b:a 192k -ar 44100 -ac 2 -af "volume=2.2" -movflags +faststart -shortest "${outputVideoPath}"`;
+    execSync(concatCmd, { stdio: 'inherit' });
+
+    try {
+      clipPaths.forEach(p => fs.existsSync(p) && fs.unlinkSync(p));
+      if (fs.existsSync(concatFile)) fs.unlinkSync(concatFile);
+    } catch (_) {}
+
+    return true;
+  } catch (err: any) {
+    console.warn(`[Tech Reel] Prompt-based AI video generation failed: ${err.message}. Falling back to animated canvas.`);
+    clipPaths.forEach(p => fs.existsSync(p) && fs.unlinkSync(p));
+    return false;
+  }
+}
+
+// ---------------------------------------------------------
 // 6. Host Asset via GitHub Releases
 // ---------------------------------------------------------
 async function hostAssetOnGitHub(filePath: string, title: string): Promise<string> {
@@ -699,7 +786,7 @@ async function publishToSocialMedia(plan: ContentPlan, mediaUrl: string) {
 // ---------------------------------------------------------
 // Helper: Save Tech Run Markdown Log
 // ---------------------------------------------------------
-function saveTechRunMarkdown(plan: ContentPlan, mediaUrl: string, liveUrl?: string) {
+function saveTechRunMarkdown(plan: ContentPlan, mediaUrl: string, liveUrl?: string, engineMode?: string) {
   const mdPath = path.resolve('LATEST_TECH_RUN.md');
   const bulletLines = (plan.bulletPoints || []).map((bp: string, i: number) => `${i + 1}. ${bp}`).join('\n');
   const bulletBullets = (plan.bulletPoints || []).map((b: string) => `• ${b}`).join('\n');
@@ -712,6 +799,7 @@ function saveTechRunMarkdown(plan: ContentPlan, mediaUrl: string, liveUrl?: stri
 ## 🚀 Post Overview
 - **Headline**: ${plan.headline}
 - **Format**: \`${plan.contentType}\`
+- **Engine Mode**: ${engineMode || (plan.contentType === 'IMAGE_MEME' ? 'High-Res Portrait Meme Card (1080x1350)' : 'AI Video')}
 - **Summary**: ${plan.summary}
 - **Live Instagram Post**: ${liveUrl ? `[Watch on Instagram](${liveUrl})` : 'Published to Meta API'}
 - **Media CDN Link**: [Download Asset](${mediaUrl})
@@ -769,12 +857,19 @@ async function main() {
       const liveUrl = await publishToSocialMedia(plan, publicUrl);
       saveTechRunMarkdown(plan, publicUrl, liveUrl);
     } else {
-      sceneImages = renderTechReelScenes(plan, tmpDir);
       const audioPath = await generateVoiceover(plan.script || plan.summary, tmpDir);
-      await renderAnimatedTechVideo(sceneImages, audioPath, videoPath);
+      const aiVideoSuccess = await renderPromptBasedAITechVideo(plan, audioPath, videoPath, tmpDir);
+      let engineMode = '100% Prompt-based Google Veo 3.1 Lite AI Video';
+
+      if (!aiVideoSuccess) {
+        engineMode = 'Animated Dynamic 2D Canvas with Ken Burns motion';
+        sceneImages = renderTechReelScenes(plan, tmpDir);
+        await renderAnimatedTechVideo(sceneImages, audioPath, videoPath);
+      }
+
       const publicUrl = await hostAssetOnGitHub(videoPath, plan.headline);
       const liveUrl = await publishToSocialMedia(plan, publicUrl);
-      saveTechRunMarkdown(plan, publicUrl, liveUrl);
+      saveTechRunMarkdown(plan, publicUrl, liveUrl, engineMode);
     }
 
     console.log("\nDaily agent run completed successfully!");
