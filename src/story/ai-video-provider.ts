@@ -1,6 +1,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import { execSync } from 'child_process';
 import axios from 'axios';
+import { GoogleAuth } from 'google-auth-library';
 import { CharacterBible } from './character-bible.js';
 
 export interface VideoGenerationRequest {
@@ -336,13 +338,168 @@ export class FalVideoProvider implements AIVideoProvider {
 }
 
 // ---------------------------------------------------------
-// 5. Provider Registry & Orchestrator
+// 5. Google Cloud Vertex AI Provider (Veo 3.1 Lite)
+// ---------------------------------------------------------
+export class GoogleVeoVideoProvider implements AIVideoProvider {
+  public name = 'Google Veo 3.1 Lite (Vertex AI)';
+  private projectId: string;
+  private location: string;
+
+  constructor() {
+    this.projectId = process.env.GCP_PROJECT_ID || 'my-project-35151-492406';
+    this.location = process.env.GCP_LOCATION || 'us-central1';
+  }
+
+  public isConfigured(): boolean {
+    const hasKey = Boolean(process.env.GCP_SA_KEY || process.env.GOOGLE_APPLICATION_CREDENTIALS);
+    if (hasKey) return true;
+    try {
+      const token = execSync('gcloud auth print-access-token 2>/dev/null', { encoding: 'utf-8' }).trim();
+      return Boolean(token && token.length > 50);
+    } catch {
+      return false;
+    }
+  }
+
+  private async getAccessToken(): Promise<string> {
+    if (process.env.GCP_SA_KEY) {
+      try {
+        const raw = process.env.GCP_SA_KEY.trim();
+        let creds: any;
+        if (raw.startsWith('{')) {
+          creds = JSON.parse(raw);
+        } else {
+          creds = JSON.parse(Buffer.from(raw, 'base64').toString('utf-8'));
+        }
+        const auth = new GoogleAuth({
+          credentials: creds,
+          scopes: ['https://www.googleapis.com/auth/cloud-platform'],
+        });
+        const client = await auth.getClient();
+        const res = await client.getAccessToken();
+        if (res.token) return res.token;
+      } catch (err: any) {
+        console.warn('[GoogleVeo] Failed to get token from GCP_SA_KEY:', err.message);
+      }
+    }
+
+    try {
+      const auth = new GoogleAuth({
+        scopes: ['https://www.googleapis.com/auth/cloud-platform'],
+      });
+      const client = await auth.getClient();
+      const res = await client.getAccessToken();
+      if (res.token) return res.token;
+    } catch (_) {}
+
+    try {
+      const token = execSync('gcloud auth print-access-token', { encoding: 'utf-8' }).trim();
+      if (token) return token;
+    } catch (_) {}
+
+    throw new Error('[GoogleVeo] Could not obtain Google Cloud access token.');
+  }
+
+  public async generateSceneVideo(req: VideoGenerationRequest, outputDir: string): Promise<VideoGenerationResult> {
+    const token = await this.getAccessToken();
+    const endpoint = `https://${this.location}-aiplatform.googleapis.com/v1/projects/${this.projectId}/locations/${this.location}/publishers/google/models/veo-3.1-lite-generate-001:predictLongRunning`;
+    const fetchEndpoint = `https://${this.location}-aiplatform.googleapis.com/v1/projects/${this.projectId}/locations/${this.location}/publishers/google/models/veo-3.1-lite-generate-001:fetchPredictOperation`;
+
+    const fullPrompt = `${req.characterBible.consistentPromptPrefix}. Scene ${req.sceneIndex + 1}: ${req.prompt}. 3D Pixar animated film aesthetic, 9:16 vertical video, fluid character motion.`;
+
+    console.log(`[GoogleVeo] Initiating Veo 3.1 Lite AI video generation for Scene ${req.sceneIndex + 1}...`);
+    console.log(`[GoogleVeo] Prompt: "${fullPrompt.slice(0, 120)}..."`);
+
+    let opName = '';
+    try {
+      const res = await axios.post(
+        endpoint,
+        {
+          instances: [{ prompt: fullPrompt }],
+          parameters: {
+            sampleCount: 1,
+            aspectRatio: '9:16',
+            generateAudio: true,
+          },
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          timeout: 45000,
+        }
+      );
+      opName = res.data?.name;
+      if (!opName) throw new Error('No operation name returned from predictLongRunning.');
+      console.log(`[GoogleVeo] Operation started: ${opName}`);
+    } catch (err: any) {
+      const status = err.response?.status;
+      const msg = err.response?.data?.error?.message || err.message;
+      throw new Error(`[GoogleVeo] predictLongRunning failed (HTTP ${status}): ${msg}`);
+    }
+
+    const startTime = Date.now();
+    let videoBase64 = '';
+
+    while (Date.now() - startTime < 360000) {
+      await new Promise(r => setTimeout(r, 10000));
+      const currentToken = await this.getAccessToken();
+      const pollRes = await axios.post(
+        fetchEndpoint,
+        { operationName: opName },
+        {
+          headers: {
+            Authorization: `Bearer ${currentToken}`,
+            'Content-Type': 'application/json',
+          },
+          timeout: 20000,
+        }
+      );
+
+      const isDone = pollRes.data?.done;
+      console.log(`[GoogleVeo] Scene ${req.sceneIndex + 1} status: ${isDone ? 'DONE' : 'GENERATING'} (${Math.round((Date.now() - startTime) / 1000)}s)...`);
+
+      if (isDone) {
+        if (pollRes.data?.error) {
+          throw new Error(`[GoogleVeo] Generation error: ${pollRes.data.error.message || JSON.stringify(pollRes.data.error)}`);
+        }
+        const vid = pollRes.data?.response?.videos?.[0];
+        if (vid?.bytesBase64Encoded) {
+          videoBase64 = vid.bytesBase64Encoded;
+          break;
+        } else {
+          throw new Error(`[GoogleVeo] Video response received without bytesBase64Encoded: ${JSON.stringify(pollRes.data?.response || {})}`);
+        }
+      }
+    }
+
+    if (!videoBase64) {
+      throw new Error(`[GoogleVeo] Timed out waiting for Scene ${req.sceneIndex + 1} video generation.`);
+    }
+
+    const localPath = path.join(outputDir, `veo_sc_${req.sceneIndex}_${Date.now()}.mp4`);
+    fs.writeFileSync(localPath, Buffer.from(videoBase64, 'base64'));
+
+    return {
+      providerName: this.name,
+      videoUrl: localPath,
+      localPath,
+      durationSec: req.durationSec,
+      estimatedCostUsd: 0.15,
+    };
+  }
+}
+
+// ---------------------------------------------------------
+// 6. Provider Registry & Orchestrator
 // ---------------------------------------------------------
 export class AIVideoProviderRegistry {
   private providers: AIVideoProvider[];
 
   constructor() {
     this.providers = [
+      new GoogleVeoVideoProvider(),
       new ReplicateVideoProvider(),
       new LumaVideoProvider(),
       new FalVideoProvider(),
