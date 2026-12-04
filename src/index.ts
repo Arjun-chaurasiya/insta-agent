@@ -147,7 +147,9 @@ Return strictly valid JSON with these keys:
       scenePrompts: Array.isArray(p.scenePrompts) ? p.scenePrompts.slice(0, 3) : [],
       memeSetup: p.memeSetup,
       memePunchline: p.memePunchline,
-      caption: p.caption || `${p.headline}\n\n${p.summary}`,
+      caption:
+        p.caption ||
+        `${p.headline}\n\n${p.summary}\n\n💬 What are your thoughts on this? Drop a comment below 👇\n\n📌 Save & share with your developer friends!\n\nFollow @officeseghartak97 for daily tech & AI updates.`,
       hashtags: p.hashtags || '#OfficeSeGharTak #DailyTech #AI',
     };
   } catch (err: any) {

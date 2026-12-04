@@ -1077,7 +1077,7 @@ async function runStoryAgent() {
         })),
         moral: pendingRamayana.moral,
         ctaMessage: 'रोज़ाना संपूर्ण रामायण कथाओं के लिए अभी फॉलो करें: @kahanikiduniya58',
-        caption: `${pendingRamayana.igTitle}\n\n${pendingRamayana.summary}\n\n${pendingRamayana.igCaption}\n\n${pendingRamayana.hashtags}`,
+        caption: `${pendingRamayana.igTitle}\n\n${pendingRamayana.summary}\n\n💡 जीवन की सच्ची सीख:\n"${pendingRamayana.moral}"\n\n💬 कमेंट में 'जय श्री राम' लिखें और धर्म लाभ हेतु अपने मित्रों व परिवार के साथ शेयर करें!\n\n📌 रोज़ाना प्रामाणिक रामायण कथाओं के लिए अभी फॉलो करें: @kahanikiduniya58\n\n${pendingRamayana.hashtags}`,
         hashtags: pendingRamayana.hashtags,
       };
 
