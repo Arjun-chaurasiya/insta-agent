@@ -1,5 +1,5 @@
 # 🛡️ ViralX Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-04T15:10:36.064Z
+**Run Timestamp:** 2026-12-04T15:13:43.395Z
 **Trigger Mode:** `MANUAL_DISPATCH`
 **Target Workflow:** Hourly StoryWeaver Hindi Story Agent
 **Target Run ID:** [#47326393310](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/47326393310)
@@ -19,10 +19,10 @@
 - **Modified Files:** None
 
 ### 📋 Executive Details
-Transient external API/capacity failure detected (2026-12-04T15:09:48.0555750Z 
-2026-12-04T15:09:48.0556388Z > insta-news-agent@1.0.0 build
-2026-12-04T15:09:48.0556818Z > tsc
-2026-12-04T15:09:48.05569...). Automatically triggered GitHub Actions rerun.
+Transient external API/capacity failure detected (2026-12-04T15:13:03.2932274Z ##[endgroup]
+2026-12-04T15:13:03.3833656Z 
+2026-12-04T15:13:03.3834255Z > insta-news-agent@1.0.0 build
+2026-12-04T15:13:0...). Automatically triggered GitHub Actions rerun.
 
 ---
 *Generated autonomously by ViralX Workflow Healer & Self-Repair Agent.*
