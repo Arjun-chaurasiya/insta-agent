@@ -1,8 +1,8 @@
 # 🛡️ ViralX Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-04T14:52:54.248Z
-**Trigger Mode:** `MANUAL_DISPATCH`
+**Run Timestamp:** 2026-12-04T15:04:48.661Z
+**Trigger Mode:** `SCHEDULED_SCAN`
 **Target Workflow:** Daily Instagram News Agent
-**Target Run ID:** [#47356302119](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/47356302119)
+**Target Run ID:** [#46511698278](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/46511698278)
 
 ---
 
@@ -19,9 +19,10 @@
 - **Modified Files:** None
 
 ### 📋 Executive Details
-Transient external API/capacity failure detected (2026-12-04T14:52:05.3999183Z ##[endgroup]
-2026-12-04T14:52:05.6040090Z npm warn EBADENGINE Unsupported engine {
-2026-12-04T14:52:05.6040567Z npm warn ...). Automatically triggered GitHub Actions rerun.
+Transient external API/capacity failure detected (2026-12-01T22:22:11.9650363Z   always-auth: false
+2026-12-01T22:22:11.9650773Z   check-latest: false
+2026-12-01T22:22:11.9654134Z   token: ***
+2026-12...). Automatically triggered GitHub Actions rerun.
 
 ---
 *Generated autonomously by ViralX Workflow Healer & Self-Repair Agent.*
