@@ -1314,9 +1314,43 @@ export class MultiCharacterRenderer {
     return lines;
   }
 
+  public static segmentNarrationIntoTimedChunks(
+    narration: string,
+    totalDurationSec: number
+  ): Array<{ text: string; startSec: number; endSec: number }> {
+    const sentences = narration
+      .replace(/([।!?\n])/g, '$1|')
+      .split('|')
+      .map(s => s.trim())
+      .filter(s => s.length > 0);
+
+    if (sentences.length <= 1) {
+      return [{ text: narration, startSec: 0, endSec: totalDurationSec }];
+    }
+
+    const totalChars = sentences.reduce((sum, s) => sum + s.length, 0);
+    const speechBudget = Math.max(1, totalDurationSec - 0.8);
+    const chunks: Array<{ text: string; startSec: number; endSec: number }> = [];
+    let curStart = 0;
+
+    for (let i = 0; i < sentences.length; i++) {
+      const s = sentences[i];
+      const dur = (s.length / totalChars) * speechBudget;
+      const end =
+        i === sentences.length - 1 ? totalDurationSec : Math.round((curStart + dur) * 10) / 10;
+      chunks.push({
+        text: s,
+        startSec: Math.round(curStart * 10) / 10,
+        endSec: end,
+      });
+      curStart = end;
+    }
+    return chunks;
+  }
+
   /**
    * Overlays spoken Hindi audio, glassmorphic subtitle capsule, and top pill badge
-   * onto an AI-generated video clip (e.g. from Wan2.1 / Minimax / Luma).
+   * onto an AI-generated video clip with dynamic sentence-by-sentence animation.
    */
   public static async burnSubtitlesAndAudioOnAIVideo(
     rawVideoPath: string,
@@ -1331,99 +1365,134 @@ export class MultiCharacterRenderer {
     const width = 1080;
     const height = 1920;
 
-    // Render transparent HUD overlay (Top badge + Bottom subtitle capsule)
-    const overlayCanvas = createCanvas(width, height);
-    const ctx = overlayCanvas.getContext('2d');
+    const fullText = spokenText || scene.captionText;
+    const chunks = MultiCharacterRenderer.segmentNarrationIntoTimedChunks(fullText, durationSec);
+    const overlayPngs: string[] = [];
 
-    // 1. Top Pill
-    const pillW = 600;
-    const pillH = 68;
-    const pillX = (width - pillW) / 2;
-    const pillY = 75;
+    // Render an animated HUD overlay card for each spoken sentence chunk
+    for (let c = 0; c < chunks.length; c++) {
+      const chunk = chunks[c];
+      const overlayCanvas = createCanvas(width, height);
+      const ctx = overlayCanvas.getContext('2d');
 
-    const pillGrad = ctx.createLinearGradient(pillX, pillY, pillX, pillY + pillH);
-    pillGrad.addColorStop(0, 'rgba(15, 23, 42, 0.92)');
-    pillGrad.addColorStop(1, 'rgba(30, 41, 59, 0.85)');
-    ctx.fillStyle = pillGrad;
-    ctx.beginPath();
-    ctx.roundRect(pillX, pillY, pillW, pillH, 34);
-    ctx.fill();
+      // 1. Top Pill Badge
+      const pillW = 600;
+      const pillH = 68;
+      const pillX = (width - pillW) / 2;
+      const pillY = 75;
 
-    const isCliff = (script.isMultiPart && script.partNumber === 1 && scene.sceneNumber === 4);
-    ctx.strokeStyle = isCliff ? 'rgba(239, 68, 68, 0.90)' : 'rgba(245, 158, 11, 0.90)';
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
+      const pillGrad = ctx.createLinearGradient(pillX, pillY, pillX, pillY + pillH);
+      pillGrad.addColorStop(0, 'rgba(15, 23, 42, 0.92)');
+      pillGrad.addColorStop(1, 'rgba(30, 41, 59, 0.85)');
+      ctx.fillStyle = pillGrad;
+      ctx.beginPath();
+      ctx.roundRect(pillX, pillY, pillW, pillH, 34);
+      ctx.fill();
 
-    ctx.save();
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
-    ctx.shadowBlur = 8;
-    ctx.fillStyle = '#fbbf24';
-    ctx.font = 'bold 28px NotoSansDevanagari, sans-serif';
-    ctx.textAlign = 'center';
-    const topText = `✨ ${script.hindiTitle} • ${script.partLabel}`.slice(0, 36);
-    ctx.fillText(topText, width / 2, pillY + 45);
-    ctx.restore();
+      const isCliff = script.isMultiPart && script.partNumber === 1 && scene.sceneNumber === 4;
+      ctx.strokeStyle = isCliff ? 'rgba(239, 68, 68, 0.90)' : 'rgba(245, 158, 11, 0.90)';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
 
-    // 2. Subtitle Capsule
-    const capX = 60;
-    const capY = 1420;
-    const capW = 960;
-    const capH = 280;
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 28px NotoSansDevanagari, sans-serif';
+      ctx.textAlign = 'center';
+      const topText = `✨ ${script.hindiTitle} • ${script.partLabel}`.slice(0, 36);
+      ctx.fillText(topText, width / 2, pillY + 45);
+      ctx.restore();
 
-    const capGrad = ctx.createLinearGradient(capX, capY, capX, capY + capH);
-    capGrad.addColorStop(0, 'rgba(10, 15, 29, 0.92)');
-    capGrad.addColorStop(1, 'rgba(15, 23, 42, 0.88)');
-    ctx.fillStyle = capGrad;
-    ctx.beginPath();
-    ctx.roundRect(capX, capY, capW, capH, 28);
-    ctx.fill();
+      // 2. Dynamic Subtitle Capsule
+      const capX = 60;
+      const capY = 1420;
+      const capW = 960;
+      const capH = 280;
 
-    ctx.strokeStyle = isCliff ? 'rgba(239, 68, 68, 0.88)' : 'rgba(245, 158, 11, 0.80)';
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
+      const capGrad = ctx.createLinearGradient(capX, capY, capX, capY + capH);
+      capGrad.addColorStop(0, 'rgba(10, 15, 29, 0.94)');
+      capGrad.addColorStop(1, 'rgba(15, 23, 42, 0.90)');
+      ctx.fillStyle = capGrad;
+      ctx.beginPath();
+      ctx.roundRect(capX, capY, capW, capH, 28);
+      ctx.fill();
 
-    ctx.fillStyle = isCliff ? '#ef4444' : '#f59e0b';
-    ctx.beginPath();
-    ctx.roundRect(capX + 35, capY + 38, 6, 42, 3);
-    ctx.fill();
+      ctx.strokeStyle = isCliff ? 'rgba(239, 68, 68, 0.88)' : 'rgba(245, 158, 11, 0.85)';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
 
-    ctx.fillStyle = '#f59e0b';
-    ctx.font = 'bold 26px NotoSansDevanagari, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText(`📖 दृश्य ${scene.sceneNumber}: ${scene.headline}`, capX + 55, capY + 68);
+      ctx.fillStyle = isCliff ? '#ef4444' : '#f59e0b';
+      ctx.beginPath();
+      ctx.roundRect(capX + 35, capY + 38, 6, 42, 3);
+      ctx.fill();
 
-    // Multi-line wrapped subtitles matching the exact spoken narration
-    const textToDisplay = spokenText || scene.captionText;
-    const subtitleLines = MultiCharacterRenderer.wrapText(ctx, textToDisplay, capW - 90);
+      ctx.fillStyle = '#f59e0b';
+      ctx.font = 'bold 26px NotoSansDevanagari, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`📖 दृश्य ${scene.sceneNumber}: ${scene.headline}`, capX + 55, capY + 68);
 
-    ctx.save();
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
-    ctx.shadowBlur = 10;
-    ctx.font = 'bold 36px NotoSansDevanagari, sans-serif';
+      // Multi-line wrapped subtitles for the CURRENT spoken chunk
+      const subtitleLines = MultiCharacterRenderer.wrapText(ctx, chunk.text, capW - 90);
 
-    let curY = capY + 130;
-    for (let l = 0; l < Math.min(subtitleLines.length, 3); l++) {
-      ctx.fillStyle = l === 0 ? '#ffffff' : '#fde047';
-      ctx.fillText(subtitleLines[l], capX + 45, curY);
-      curY += 50;
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.95)';
+      ctx.shadowBlur = 10;
+      ctx.font = 'bold 36px NotoSansDevanagari, sans-serif';
+
+      let curY = capY + 130;
+      for (let l = 0; l < Math.min(subtitleLines.length, 3); l++) {
+        ctx.fillStyle = l === 0 ? '#ffffff' : '#fde047';
+        ctx.fillText(subtitleLines[l], capX + 45, curY);
+        curY += 50;
+      }
+      ctx.restore();
+
+      // Channel Watermark
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.font = '20px NotoSansDevanagari, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`कहानी की दुनिया • @kahanikiduniya58`, width / 2, 1750);
+
+      const overlayPng = path.join(tmpDir, `ai_overlay_${scene.sceneNumber}_chk_${c}_${Date.now()}.png`);
+      fs.writeFileSync(overlayPng, overlayCanvas.toBuffer('image/png'));
+      overlayPngs.push(overlayPng);
     }
-    ctx.restore();
-
-    // Watermark
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
-    ctx.font = '20px NotoSansDevanagari, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(`कहानी की दुनिया • @kahanikiduniya58`, width / 2, 1750);
-
-    const overlayPng = path.join(tmpDir, `ai_overlay_${scene.sceneNumber}_${Date.now()}.png`);
-    fs.writeFileSync(overlayPng, overlayCanvas.toBuffer('image/png'));
-
-    // Loop raw video so it never ends before audio, pad audio with 0.8s silence so sound completes naturally
-    const cmd = `ffmpeg -y -stream_loop -1 -i "${rawVideoPath}" -i "${overlayPng}" -i "${spokenAudioPath}" -filter_complex "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920[v0];[v0][1:v]overlay=0:0[v];[2:a]apad=pad_dur=0.8[a]" -map "[v]" -map "[a]" -t ${durationSec} -c:v libx264 -preset fast -pix_fmt yuv420p -c:a aac -b:a 192k -ar 44100 "${outputClipPath}"`;
-    execSync(cmd, { stdio: 'pipe' });
 
     try {
-      if (fs.existsSync(overlayPng)) fs.unlinkSync(overlayPng);
-    } catch (_) {}
+      // Build dynamic timeline filter: overlays switch synchronously as each sentence is spoken
+      let filterComplex = `[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920[v0];`;
+      let currentV = 'v0';
+
+      for (let c = 0; c < chunks.length; c++) {
+        const nextV = c === chunks.length - 1 ? 'v' : `v${c + 1}`;
+        const inputIdx = c + 1; // 0 is rawVideo, 1..N are overlays
+        const start = chunks[c].startSec;
+        const end = chunks[c].endSec;
+        const enableClause =
+          c === chunks.length - 1 ? `gte(t,${start})` : `between(t,${start},${end})`;
+
+        filterComplex += `[${currentV}][${inputIdx}:v]overlay=0:0:enable='${enableClause}'[${nextV}];`;
+        currentV = nextV;
+      }
+
+      const audioInputIdx = chunks.length + 1;
+      filterComplex += `[${audioInputIdx}:a]apad=pad_dur=0.8[a]`;
+
+      const inputArgs = [
+        `-y -stream_loop -1 -i "${rawVideoPath}"`,
+        ...overlayPngs.map(p => `-i "${p}"`),
+        `-i "${spokenAudioPath}"`,
+      ].join(' ');
+
+      const cmd = `ffmpeg ${inputArgs} -filter_complex "${filterComplex}" -map "[v]" -map "[a]" -t ${durationSec} -c:v libx264 -preset fast -pix_fmt yuv420p -c:a aac -b:a 192k -ar 44100 "${outputClipPath}"`;
+      execSync(cmd, { stdio: 'pipe' });
+    } finally {
+      overlayPngs.forEach(p => {
+        try {
+          if (fs.existsSync(p)) fs.unlinkSync(p);
+        } catch (_) {}
+      });
+    }
   }
 }
