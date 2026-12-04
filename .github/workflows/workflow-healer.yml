@@ -86,9 +86,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
+          git pull --rebase -X theirs origin master || git pull --rebase origin master || true
           git add data/viralx/healer_history.json LATEST_HEALER_RUN.md || true
           git commit -m "chore(healer): record autonomous repair report [skip ci]" || echo "No changes to commit"
-          git pull --rebase origin master || true
           git push origin master || echo "Push skipped"
 
       - name: Render Repair Summary to GitHub Actions

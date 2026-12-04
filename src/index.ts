@@ -36,6 +36,67 @@ interface ContentPlan {
   hashtags: string;
 }
 
+async function callGeminiWithFallback(prompt: string, preferredModel = MODEL_NAME): Promise<string> {
+  const candidateModels = [
+    preferredModel,
+    'gemini-2.5-flash',
+    'gemini-2.0-flash',
+    'gemini-1.5-flash',
+    'gemini-1.5-pro',
+  ];
+  const uniqueModels = Array.from(new Set(candidateModels));
+  let lastError: any = null;
+
+  for (const model of uniqueModels) {
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        console.log(`[Gemini Client] Requesting content plan via model: ${model} (attempt ${attempt})...`);
+        const response = await axios.post(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`,
+          {
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: 'application/json' },
+          },
+          { timeout: 35000 }
+        );
+        const text = response.data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (text) return text;
+      } catch (err: any) {
+        lastError = err;
+        const status = err.response?.status;
+        const msg = err.response?.data?.error?.message || err.message;
+        console.warn(`[Gemini Client] Model ${model} failed (status: ${status || 'unknown'}): ${msg}`);
+        if (attempt === 1 && (status === 503 || status === 429)) {
+          await new Promise(r => setTimeout(r, 2000));
+        }
+      }
+    }
+  }
+
+  throw new Error(`All Gemini candidate models failed. Last error: ${lastError?.message}`);
+}
+
+function createFallbackContentPlan(): ContentPlan {
+  return {
+    contentType: 'REEL_NEWS',
+    headline: 'AI Agents Transform Developer Workflows',
+    summary: 'Autonomous AI coding systems and agentic workflows are accelerating software delivery across tech companies worldwide.',
+    script: 'Autonomous AI coding systems are revolutionizing software engineering. From automated debugging to continuous deployment, AI agents are transforming how teams build software.',
+    bulletPoints: [
+      'Multi-agent coding loops',
+      'Zero-human continuous deployment',
+      'Next-gen developer productivity',
+    ],
+    scenePrompts: [
+      'Cinematic 3D animation of a futuristic holographic AI neural network glowing in cyan and neon blue, modern glass tech headquarters at night, 9:16 vertical smartphone format, 4K ray-traced lighting, smooth forward camera pan, AI Agents Transform Developer Workflows',
+      'Cinematic 3D animation of modern software developers collaborating in an illuminated Silicon Valley office with floating code algorithms and holographic data streams, depth of field, neon accents',
+      'Cinematic 3D animation of an illuminated futuristic smartphone floating in a glowing modern city skyline, displaying AI notifications, cinematic depth of field, sleek lighting, 9:16 vertical format',
+    ],
+    caption: 'How autonomous AI coding agents are transforming developer workflows.\n\nFollow @officeseghartak97 for daily AI updates!',
+    hashtags: '#OfficeSeGharTak #TechNews #AIAgents #Developers #TechLife',
+  };
+}
+
 // ---------------------------------------------------------
 // 1. Analyze Top 5 News & Decide Format (Meme vs Reel)
 // ---------------------------------------------------------
@@ -72,32 +133,27 @@ Return strictly valid JSON with these keys:
   "hashtags": "#OfficeSeGharTak #TechNews #CorporateHumor #AI #TechLife"
 }`;
 
-  const response = await axios.post(
-    `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${GEMINI_API_KEY}`,
-    {
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { responseMimeType: 'application/json' }
-    }
-  );
+  try {
+    const text = await callGeminiWithFallback(prompt);
+    const p = JSON.parse(text);
+    const contentType = p.contentType === 'IMAGE_MEME' ? 'IMAGE_MEME' : 'REEL_NEWS';
 
-  const text = response.data.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) throw new Error("Failed to generate content plan from Gemini.");
-
-  const p = JSON.parse(text);
-  const contentType = p.contentType === 'IMAGE_MEME' ? 'IMAGE_MEME' : 'REEL_NEWS';
-
-  return {
-    contentType,
-    headline: p.headline || "Today's Top Tech Update",
-    summary: p.summary || "",
-    script: p.script || p.summary,
-    bulletPoints: Array.isArray(p.bulletPoints) ? p.bulletPoints.slice(0, 3) : [],
-    scenePrompts: Array.isArray(p.scenePrompts) ? p.scenePrompts.slice(0, 3) : [],
-    memeSetup: p.memeSetup,
-    memePunchline: p.memePunchline,
-    caption: p.caption || `${p.headline}\n\n${p.summary}`,
-    hashtags: p.hashtags || "#OfficeSeGharTak #DailyTech #AI"
-  };
+    return {
+      contentType,
+      headline: p.headline || "Today's Top Tech Update",
+      summary: p.summary || '',
+      script: p.script || p.summary,
+      bulletPoints: Array.isArray(p.bulletPoints) ? p.bulletPoints.slice(0, 3) : [],
+      scenePrompts: Array.isArray(p.scenePrompts) ? p.scenePrompts.slice(0, 3) : [],
+      memeSetup: p.memeSetup,
+      memePunchline: p.memePunchline,
+      caption: p.caption || `${p.headline}\n\n${p.summary}`,
+      hashtags: p.hashtags || '#OfficeSeGharTak #DailyTech #AI',
+    };
+  } catch (err: any) {
+    console.warn('[Gemini Client] Falling back to default high-engagement tech content plan:', err.message);
+    return createFallbackContentPlan();
+  }
 }
 
 // ---------------------------------------------------------
