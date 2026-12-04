@@ -165,15 +165,21 @@ function createFallbackContentPlan(): ContentPlan {
 // ---------------------------------------------------------
 // 1. Analyze Top 5 News & Decide Format (Meme vs Reel)
 // ---------------------------------------------------------
-async function planDailyContent(): Promise<ContentPlan> {
+async function planDailyContent(forcedType?: 'IMAGE_MEME' | 'REEL_NEWS'): Promise<ContentPlan> {
   console.log(`Scraping live Reddit memes, Google News, and Hacker News...`);
   const liveTrends = await fetchLiveMemeAndTechTrends();
   console.log(`Discovered ${liveTrends.length} live trend signals from Reddit, Google Search, and Hacker News.`);
 
-  console.log(`Synthesizing content with Gemini (${MODEL_NAME})...`);
+  const requestedFormatText = forcedType
+    ? `Target Format Requirement: You MUST output contentType "${forcedType}".`
+    : `Format Selection: Choose "IMAGE_MEME" if there is a hilarious meme angle; choose "REEL_NEWS" if there is an important tech breakthrough.`;
+
+  console.log(`Synthesizing content with Gemini (${MODEL_NAME}) [Target: ${forcedType || 'AUTO'}]...`);
 
   const prompt = `You are the lead content director for the viral social media channel 'Office Se Ghar Tak' (@officeseghartak97).
 Your target audience: software engineers, IT professionals, startup employees, and daily office commuters.
+
+${requestedFormatText}
 
 Live Trending Topics & Real Memes Scraped Right Now (Reddit, Google Search, Hacker News):
 ${liveTrends.map(t => `- ${t}`).join('\n') || '- Next-Gen AI agent automation and daily productivity'}
@@ -191,7 +197,7 @@ Mandatory Rules:
 
 Return strictly valid JSON with these keys:
 {
-  "contentType": "REEL_NEWS" or "IMAGE_MEME",
+  "contentType": "${forcedType || 'REEL_NEWS or IMAGE_MEME'}",
   "headline": "Punchy relatable title with emojis (e.g. 'When AI Attends Your Standup Meeting 😴')",
   "summary": "2 sentences explaining the news or context",
   "script": "If REEL_NEWS: conversational 35-45 word voiceover script.",
@@ -1066,51 +1072,97 @@ ${plan.hashtags}
 }
 
 // ---------------------------------------------------------
+// Sub-Pipelines: Meme & Video Post Processors
+// ---------------------------------------------------------
+async function processMemePost(forcedPlan?: ContentPlan, tmpDir = '/tmp'): Promise<void> {
+  const memeCardPath = path.join(tmpDir, `meme-${Date.now()}.png`);
+  try {
+    const plan = forcedPlan || (await planDailyContent('IMAGE_MEME'));
+    console.log(`\n[Meme Engine] Headline: ${plan.headline}`);
+    renderMemeCard(plan, memeCardPath);
+    const publicUrl = await hostAssetOnGitHub(memeCardPath, plan.headline);
+    const liveUrl = await publishToSocialMedia(plan, publicUrl);
+    saveTechRunMarkdown(plan, publicUrl, liveUrl);
+    console.log('[Meme Engine] ✓ Tech Image Meme published successfully!\n');
+  } finally {
+    try {
+      if (fs.existsSync(memeCardPath)) fs.unlinkSync(memeCardPath);
+    } catch (_) {}
+  }
+}
+
+async function processVideoPost(forcedPlan?: ContentPlan, tmpDir = '/tmp'): Promise<void> {
+  const videoPath = path.join(tmpDir, `tech-animated-reel-${Date.now()}.mp4`);
+  let sceneImages: string[] = [];
+  try {
+    const plan = forcedPlan || (await planDailyContent('REEL_NEWS'));
+    console.log(`\n[Video Engine] Headline: ${plan.headline}`);
+    const audioPath = await generateVoiceover(plan.script || plan.summary, tmpDir);
+    const aiVideoSuccess = await renderPromptBasedAITechVideo(plan, audioPath, videoPath, tmpDir);
+    let engineMode = '100% Prompt-based Google Veo 3.1 Lite AI Video';
+
+    if (!aiVideoSuccess) {
+      engineMode = 'Animated Dynamic 2D Canvas with Ken Burns motion';
+      sceneImages = renderTechReelScenes(plan, tmpDir);
+      await renderAnimatedTechVideo(sceneImages, audioPath, videoPath);
+    }
+
+    const publicUrl = await hostAssetOnGitHub(videoPath, plan.headline);
+    const liveUrl = await publishToSocialMedia(plan, publicUrl);
+    saveTechRunMarkdown(plan, publicUrl, liveUrl, engineMode);
+    console.log('[Video Engine] ✓ AI Tech Video Reel published successfully!\n');
+  } finally {
+    try {
+      sceneImages.forEach(p => fs.existsSync(p) && fs.unlinkSync(p));
+      if (fs.existsSync(videoPath)) fs.unlinkSync(videoPath);
+    } catch (_) {}
+  }
+}
+
+// ---------------------------------------------------------
 // Main Pipeline
 // ---------------------------------------------------------
 async function main() {
   const tmpDir = '/tmp';
-  const memeCardPath = path.join(tmpDir, `meme-${Date.now()}.png`);
-  const videoPath = path.join(tmpDir, `tech-animated-reel-${Date.now()}.mp4`);
-  let sceneImages: string[] = [];
+  const args = process.argv.slice(2);
+  const formatArg = args.find(a => a.startsWith('--format='))?.split('=')[1]?.toUpperCase();
+  const envFormat = process.env.POST_FORMAT?.toUpperCase();
+  const requestedFormat = formatArg || envFormat || 'AUTO';
+
+  console.log(`\n============================================================`);
+  console.log(`   🚇 OFFICE SE GHAR TAK: AUTOMATED CONTENT PIPELINE`);
+  console.log(`   Format Mode: ${requestedFormat}`);
+  console.log(`============================================================\n`);
 
   try {
-    const plan = await planDailyContent();
-    console.log(`\nDecision: ${plan.contentType}`);
-    console.log(`Headline: ${plan.headline}`);
-    console.log(`Summary: ${plan.summary}\n`);
+    if (requestedFormat === 'BOTH') {
+      console.log('>>> [Step 1/2] Generating & Publishing Reddit Tech Image Meme...');
+      await processMemePost(undefined, tmpDir);
 
-    if (plan.contentType === 'IMAGE_MEME') {
-      renderMemeCard(plan, memeCardPath);
-      const publicUrl = await hostAssetOnGitHub(memeCardPath, plan.headline);
-      const liveUrl = await publishToSocialMedia(plan, publicUrl);
-      saveTechRunMarkdown(plan, publicUrl, liveUrl);
+      console.log('>>> [Step 2/2] Generating & Publishing 100% AI Tech Video Reel...');
+      await processVideoPost(undefined, tmpDir);
+    } else if (requestedFormat === 'MEME' || requestedFormat === 'IMAGE') {
+      await processMemePost(undefined, tmpDir);
+    } else if (requestedFormat === 'VIDEO' || requestedFormat === 'REEL') {
+      await processVideoPost(undefined, tmpDir);
     } else {
-      const audioPath = await generateVoiceover(plan.script || plan.summary, tmpDir);
-      const aiVideoSuccess = await renderPromptBasedAITechVideo(plan, audioPath, videoPath, tmpDir);
-      let engineMode = '100% Prompt-based Google Veo 3.1 Lite AI Video';
-
-      if (!aiVideoSuccess) {
-        engineMode = 'Animated Dynamic 2D Canvas with Ken Burns motion';
-        sceneImages = renderTechReelScenes(plan, tmpDir);
-        await renderAnimatedTechVideo(sceneImages, audioPath, videoPath);
+      // AUTO mode based on daily commute time:
+      // If UTC hour < 10 (Morning Commute: ~9:00 AM IST) -> Tech Image Meme
+      // If UTC hour >= 10 (Evening Commute: ~6:30 PM IST) -> AI Tech Video Reel
+      const utcHour = new Date().getUTCHours();
+      if (utcHour < 10) {
+        console.log(`[Commute Schedule] Morning Commute detected (${utcHour}:00 UTC). Posting Tech Image Meme.`);
+        await processMemePost(undefined, tmpDir);
+      } else {
+        console.log(`[Commute Schedule] Evening Commute detected (${utcHour}:00 UTC). Posting AI Tech Video Reel.`);
+        await processVideoPost(undefined, tmpDir);
       }
-
-      const publicUrl = await hostAssetOnGitHub(videoPath, plan.headline);
-      const liveUrl = await publishToSocialMedia(plan, publicUrl);
-      saveTechRunMarkdown(plan, publicUrl, liveUrl, engineMode);
     }
 
-    console.log("\nDaily agent run completed successfully!");
+    console.log('\nDaily agent run completed successfully!');
   } catch (err: any) {
-    console.error("Error running agent:", err.response?.data || err.message);
+    console.error('Error running agent:', err.response?.data || err.message);
     process.exit(1);
-  } finally {
-    try {
-      sceneImages.forEach(p => fs.existsSync(p) && fs.unlinkSync(p));
-      if (fs.existsSync(memeCardPath)) fs.unlinkSync(memeCardPath);
-      if (fs.existsSync(videoPath)) fs.unlinkSync(videoPath);
-    } catch (_) {}
   }
 }
 

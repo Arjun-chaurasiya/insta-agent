@@ -2,8 +2,19 @@ name: Daily Instagram News Agent
 
 on:
   schedule:
-    - cron: '0 8 * * *' # Runs every day at 8:00 AM UTC
-  workflow_dispatch: # Allows manual trigger from GitHub Actions tab
+    - cron: '30 3 * * *' # Morning Commute (03:30 UTC / 9:00 AM IST) - Reddit Tech Meme Card (Image)
+    - cron: '0 13 * * *' # Evening Commute (13:00 UTC / 6:30 PM IST) - 100% Google Veo AI Tech Reel (Video)
+  workflow_dispatch:
+    inputs:
+      format:
+        description: 'Content Format to Generate (both, meme, video)'
+        required: false
+        default: 'both'
+        type: choice
+        options:
+          - both
+          - meme
+          - video
 
 jobs:
   run-agent:
@@ -33,8 +44,14 @@ jobs:
         run: npm run build
 
       - name: Run Instagram News Agent
-        run: npm run start
+        run: |
+          if [ -n "${{ inputs.format }}" ]; then
+            npm run start -- --format=${{ inputs.format }}
+          else
+            npm run start
+          fi
         env:
+          POST_FORMAT: ${{ inputs.format }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
           GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}

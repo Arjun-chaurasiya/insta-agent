@@ -5,6 +5,9 @@
   "main": "index.js",
   "scripts": {
     "start": "node dist/src/index.js",
+    "start:meme": "node dist/src/index.js --format=meme",
+    "start:video": "node dist/src/index.js --format=video",
+    "start:both": "node dist/src/index.js --format=both",
     "start:story": "node dist/src/story-agent.js",
     "start:story:ramayana": "node dist/src/story-agent.js --mode=ramayana",
     "start:story:storyweaver": "node dist/src/story-agent.js --mode=storyweaver",
