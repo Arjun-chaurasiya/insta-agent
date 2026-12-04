@@ -1,38 +1,39 @@
 # ⚡ Latest Tech & Meme Run (@officeseghartak97)
-*Generated: 12/3/2026, 9:59:22 AM*
+*Generated: 12/4/2026, 2:54:12 PM*
 
 ---
 
 ## 🚀 Post Overview
-- **Headline**: When AI Writes Your Entire Codebase
+- **Headline**: AI Taking Over The Standup
 - **Format**: `IMAGE_MEME`
-- **Summary**: Developers are increasingly relying on generative AI to write, debug, and ship production code in seconds. However, nobody actually understands how the generated spaghetti code works under the hood.
-- **Live Instagram Post**: [Watch on Instagram](https://www.instagram.com/p/Dge3PD5Dv2m/)
-- **Media CDN Link**: [Download Asset](https://github.com/Arjun-chaurasiya/insta-agent/releases/download/post-1796291946677/meme-1796291945238.png)
+- **Engine Mode**: High-Res Portrait Meme Card (1080x1350)
+- **Summary**: AI agents are now capable of automating daily standup updates and writing Jira tickets. Working professionals are finding new ways to let bots talk to management.
+- **Live Instagram Post**: [Watch on Instagram](https://www.instagram.com/p/Dgh9xPVmm1q/)
+- **Media CDN Link**: [Download Asset](https://github.com/Arjun-chaurasiya/insta-agent/releases/download/post-1796396035052/meme-1796396018640.png)
 
 ---
 
 ## 📝 Script / Narration
-> "POV: You let AI write your entire sprint, and now nobody dares to touch the main branch."
+> "When the AI agent handles your daily standup while you are still sleeping."
 
 ---
 
 ## 🎭 Meme Details
-- **Setup**: "When your tech lead asks you to explain the complex recursive algorithm the AI generated for a simple button click:"
-- **Punchline**: "It just works, bro. Don't question the machine god."
+- **Setup**: "When your AI agent attends the 9 AM standup and promises the impossible sprint delivery:"
+- **Punchline**: "Bro, why did you agree to finish the entire project by Friday?!"
 
 
 ---
 
 ## 🏷️ Caption & Hashtags
 ```
-When AI Writes Your Entire Codebase
+AI Taking Over The Standup
 
-• AI generated 80 percent of codebase
-• Zero bugs found on local machine
-• Production crashed instantly upon deployment
+• AI automates daily standup meetings
+• Jira tickets created without human effort
+• Developers finally get uninterrupted coding time
 
-#OfficeSeGharTak #TechNews #CorporateHumor #AI #TechLife
+#OfficeSeGharTak #TechNews #CorporateHumor #AI #TechLife #CodingLife
 ```
 
 ---
