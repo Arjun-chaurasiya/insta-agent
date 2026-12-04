@@ -538,8 +538,8 @@ async function renderAnimatedStoryVideo(assets: SceneAsset[], outputVideoPath: s
   const finalConcatFile = path.join(tmpDir, `final-concat-${Date.now()}.txt`);
   fs.writeFileSync(finalConcatFile, assets.map(a => `file '${a.clipPath}'`).join('\n'));
 
-  // Concatenate with animated gold progress bar and audio volume boost
-  const finalCmd = `ffmpeg -y -f concat -safe 0 -i "${finalConcatFile}" -vf "drawbox=x=0:y=1910:w=iw*t/${totalDuration}:h=10:color=0xf59e0b@0.9:t=fill" -c:v libx264 -preset fast -pix_fmt yuv420p -r 30 -c:a aac -b:a 192k -ar 44100 -ac 2 -af "volume=2.2" -movflags +faststart "${outputVideoPath}"`;
+  // Concatenate with cinematic dual-layer gold progress bar and crystal clear audio
+  const finalCmd = `ffmpeg -y -f concat -safe 0 -i "${finalConcatFile}" -vf "drawbox=x=0:y=1912:w=iw:h=8:color=0x0f172a@0.55:t=fill,drawbox=x=0:y=1912:w=iw*t/${totalDuration}:h=8:color=0xf59e0b@0.95:t=fill" -c:v libx264 -preset medium -crf 19 -pix_fmt yuv420p -r 30 -c:a aac -b:a 192k -ar 44100 -ac 2 -af "volume=2.2" -movflags +faststart "${outputVideoPath}"`;
   execSync(finalCmd, { stdio: 'inherit' });
 
   try {

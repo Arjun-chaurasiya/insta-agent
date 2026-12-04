@@ -1,3 +1,5 @@
+import * as fs from 'fs';
+import { execSync } from 'child_process';
 import { CONFIG } from '../src/viralx/config.js';
 import { evaluateContentHook } from '../src/viralx/analyzer/hook-evaluator.js';
 import { factCheckClaim } from '../src/viralx/research/fact-checker.js';
@@ -201,6 +203,53 @@ async function runViralXTests() {
     const nonExistentValidation = await AnimationQualityGate.validateVideo('/tmp/non_existent_video_123.mp4', '/tmp');
     assert(nonExistentValidation.isValid === false, 'Quality gate rejects missing files');
     assert(nonExistentValidation.isRealAnimation === false, 'Rejects unverified animations');
+
+    // 12b: Rejects static slideshow / stationary video
+    const staticTestPath = '/tmp/test_static_gate.mp4';
+    execSync(`ffmpeg -y -f lavfi -i color=c=blue:s=1080x1920:d=1.5 -f lavfi -i anullsrc=r=44100:cl=stereo -t 1.5 "${staticTestPath}"`, { stdio: 'ignore' });
+    const staticValidation = await AnimationQualityGate.validateVideo(staticTestPath, '/tmp', 2);
+    assert(staticValidation.isValid === false, 'Quality gate rejects static slide video');
+    assert(staticValidation.isRealAnimation === false, 'Flags static slide video as non-animated');
+    assert(staticValidation.motionScore === 0, 'Scores 0.0% motion on stationary video');
+    try { if (fs.existsSync(staticTestPath)) fs.unlinkSync(staticTestPath); } catch (_) {}
+
+    // 12c: Accepts verified multi-character animated clip
+    const animTestAudio = '/tmp/test_anim_gate_audio.mp3';
+    const animTestClip = '/tmp/test_anim_gate_clip.mp4';
+    execSync(`ffmpeg -y -f lavfi -i anullsrc=r=44100:cl=stereo -t 1.5 "${animTestAudio}"`, { stdio: 'ignore' });
+
+    const storyData = { title: 'जंगल का स्कूल', description: 'शिक्षाप्रद कहानी' };
+    const storyPkg = StoryAnalyzer.createFallbackAnalysis(storyData);
+    const scriptStub = {
+      hindiTitle: 'जंगल का स्कूल',
+      partLabel: 'भाग 1',
+      isMultiPart: false,
+      partNumber: 1,
+      moral: 'ज्ञान ही सबसे बड़ी ताकत है।',
+      ctaMessage: 'फॉलो करें: @kahanikiduniya58',
+      hashtags: '#Kahani',
+    };
+
+    await MultiCharacterRenderer.renderMultiCharacterSceneClip(
+      storyPkg.scenes[0],
+      storyPkg.characters,
+      scriptStub as any,
+      animTestAudio,
+      1.5,
+      animTestClip,
+      '/tmp'
+    );
+
+    const animValidation = await AnimationQualityGate.validateVideo(animTestClip, '/tmp', storyPkg.characters.length);
+    assert(animValidation.isValid === true, 'Quality gate passes verified multi-character animation clip');
+    assert(animValidation.isRealAnimation === true, 'Identifies real character animation');
+    assert(animValidation.detectedCharacterRegions >= 2, 'Detects both character regions in 2-character scene');
+    assert(animValidation.motionScore > 0.05, 'Measures strong character motion (>5%)');
+
+    try {
+      if (fs.existsSync(animTestAudio)) fs.unlinkSync(animTestAudio);
+      if (fs.existsSync(animTestClip)) fs.unlinkSync(animTestClip);
+    } catch (_) {}
   } catch (err: any) {
     assert(false, `Animation Quality Gate threw error: ${err.message}`);
   }

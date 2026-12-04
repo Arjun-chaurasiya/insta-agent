@@ -763,8 +763,198 @@ export class MultiCharacterRenderer {
   }
 
   // ---------------------------------------------------------
-  // 4. Multi-Character Scene Video Compiler
+  // 4. Multi-Character Scene Video Compiler & Cinematic VFX
   // ---------------------------------------------------------
+
+  /**
+   * Draws atmospheric volumetric lighting (sun shafts, golden hour warmth, or moonbeams).
+   */
+  public static drawAtmosphericLighting(
+    ctx: SKRSContext2D,
+    width: number,
+    height: number,
+    timeOfDay: TimeOfDay,
+    f: number
+  ): void {
+    ctx.save();
+    if (timeOfDay === 'NIGHT') {
+      // Ethereal silver-blue moonlight shaft
+      ctx.globalAlpha = 0.12 + Math.sin(f * 0.08) * 0.03;
+      const moonBeam = ctx.createLinearGradient(830, 260, 350, 1500);
+      moonBeam.addColorStop(0, 'rgba(186, 230, 253, 0.45)');
+      moonBeam.addColorStop(0.5, 'rgba(186, 230, 253, 0.18)');
+      moonBeam.addColorStop(1, 'rgba(186, 230, 253, 0)');
+      ctx.fillStyle = moonBeam;
+      ctx.beginPath();
+      ctx.moveTo(830, 260);
+      ctx.lineTo(120, height);
+      ctx.lineTo(550, height);
+      ctx.lineTo(890, 280);
+      ctx.closePath();
+      ctx.fill();
+    } else if (timeOfDay === 'SUNSET') {
+      // Golden hour horizontal atmospheric warmth
+      ctx.globalAlpha = 0.18 + Math.sin(f * 0.06) * 0.04;
+      const sunsetBeam = ctx.createLinearGradient(0, 500, 0, 1400);
+      sunsetBeam.addColorStop(0, 'rgba(249, 115, 22, 0.25)');
+      sunsetBeam.addColorStop(0.5, 'rgba(245, 158, 11, 0.15)');
+      sunsetBeam.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      ctx.fillStyle = sunsetBeam;
+      ctx.fillRect(0, 500, width, 900);
+    } else {
+      // Morning / Afternoon: Volumetric Sunbeams (God rays)
+      ctx.globalAlpha = 0.14 + Math.sin(f * 0.07) * 0.03;
+      const rayGrad = ctx.createLinearGradient(850, 150, 300, height);
+      rayGrad.addColorStop(0, 'rgba(254, 240, 138, 0.65)');
+      rayGrad.addColorStop(0.5, 'rgba(253, 186, 116, 0.22)');
+      rayGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+      ctx.fillStyle = rayGrad;
+
+      // Primary Beam
+      ctx.beginPath();
+      ctx.moveTo(850, 150);
+      ctx.lineTo(80, height);
+      ctx.lineTo(440, height);
+      ctx.lineTo(920, 150);
+      ctx.closePath();
+      ctx.fill();
+
+      // Secondary Beam
+      ctx.beginPath();
+      ctx.moveTo(850, 150);
+      ctx.lineTo(520, height);
+      ctx.lineTo(820, height);
+      ctx.lineTo(960, 150);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /**
+   * Draws drifting cinematic atmospheric particles (dust motes, golden embers, or fireflies).
+   */
+  public static drawFloatingParticles(
+    ctx: SKRSContext2D,
+    width: number,
+    height: number,
+    timeOfDay: TimeOfDay,
+    f: number
+  ): void {
+    ctx.save();
+    const particleCount = 18;
+    for (let i = 0; i < particleCount; i++) {
+      const x0 = (i * 137.5 + 80) % width;
+      const y0 = ((i * 89.3 + 450) % 850) + 400;
+      const px = (x0 + Math.sin(f * 0.04 + i) * 28 + f * 0.6) % width;
+      const py = y0 - (f * 1.3) + Math.cos(f * 0.05 + i) * 16;
+      const rad = 2.0 + (i % 3) * 1.2;
+
+      if (timeOfDay === 'NIGHT') {
+        // Glowing pulsing bioluminescent fireflies
+        const pulse = 0.45 + Math.sin(f * 0.16 + i * 1.3) * 0.35;
+        const glow = ctx.createRadialGradient(px, py, 1, px, py, rad * 3.5);
+        glow.addColorStop(0, `rgba(167, 243, 208, ${pulse})`);
+        glow.addColorStop(0.5, `rgba(52, 211, 153, ${pulse * 0.4})`);
+        glow.addColorStop(1, 'rgba(16, 185, 129, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(px, py, rad * 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (timeOfDay === 'SUNSET') {
+        // Golden glowing amber pollen / embers
+        const pulse = 0.35 + Math.sin(f * 0.1 + i) * 0.2;
+        ctx.fillStyle = `rgba(253, 224, 71, ${pulse})`;
+        ctx.beginPath();
+        ctx.arc(px, py, rad, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Warm sunlit dust motes
+        const pulse = 0.28 + Math.sin(f * 0.08 + i) * 0.15;
+        ctx.fillStyle = `rgba(254, 240, 138, ${pulse})`;
+        ctx.beginPath();
+        ctx.arc(px, py, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  /**
+   * Draws soft foreground framing silhouettes (branches/leaves) creating depth of field.
+   */
+  public static drawForegroundParallax(
+    ctx: SKRSContext2D,
+    width: number,
+    height: number,
+    locationType: LocationType,
+    timeOfDay: TimeOfDay,
+    f: number,
+    progress: number
+  ): void {
+    ctx.save();
+    const pShift = progress * 24;
+    const sway = Math.sin(f * 0.08) * 0.02;
+
+    const leafColor = timeOfDay === 'NIGHT' ? '#09141f' : '#042f2e';
+    ctx.fillStyle = leafColor;
+
+    // Top-Left Foreground Branch with Parallax
+    ctx.save();
+    ctx.translate(-20 + pShift, -20);
+    ctx.rotate(sway);
+    ctx.beginPath();
+    ctx.arc(0, 0, 220, 0, Math.PI * 0.55);
+    ctx.arc(100, 40, 140, 0, Math.PI * 0.45);
+    ctx.fill();
+    ctx.restore();
+
+    // Top-Right Foreground Foliage
+    ctx.save();
+    ctx.translate(width + 20 - pShift, -10);
+    ctx.rotate(-sway);
+    ctx.beginPath();
+    ctx.arc(0, 0, 240, Math.PI * 0.45, Math.PI);
+    ctx.arc(-80, 50, 150, Math.PI * 0.55, Math.PI);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  /**
+   * Applies cinematic edge vignette and time-of-day film color grading wash.
+   */
+  public static drawCinematicGradeAndVignette(
+    ctx: SKRSContext2D,
+    width: number,
+    height: number,
+    timeOfDay: TimeOfDay
+  ): void {
+    ctx.save();
+
+    // 1. Cinematic Radial Vignette
+    const vig = ctx.createRadialGradient(width / 2, 950, 360, width / 2, 950, 1080);
+    vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vig.addColorStop(0.65, 'rgba(0, 0, 0, 0.08)');
+    vig.addColorStop(1, 'rgba(0, 0, 0, 0.40)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, width, height);
+
+    // 2. Cinematic Film Color Grade Wash
+    if (timeOfDay === 'SUNSET') {
+      ctx.fillStyle = 'rgba(249, 115, 22, 0.065)'; // Golden Hour warmth
+    } else if (timeOfDay === 'NIGHT') {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.12)';    // Moody midnight teal
+    } else if (timeOfDay === 'AFTERNOON') {
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.025)'; // Radiant daylight
+    } else {
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.035)'; // Warm sunrise gold
+    }
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.restore();
+  }
 
   /**
    * Renders a 15 FPS multi-character animated scene with story-driven backgrounds,
@@ -795,10 +985,25 @@ export class MultiCharacterRenderer {
     characters.forEach(c => charMap.set(c.id, c));
 
     for (let f = 0; f < totalFrames; f++) {
+      const progress = f / Math.max(1, totalFrames);
+
+      // --- LAYER 1: Cinematic Camera Movement (Ken Burns Push-in & Lateral Drift) ---
+      ctx.save();
+      const camZoom = 1.0 + progress * 0.032; // Smooth 3.2% cinematic push
+      const panDirection = (scene.sceneNumber % 2 === 0 ? -1 : 1);
+      const camPanX = Math.sin(progress * Math.PI) * 14 * panDirection;
+      const camPanY = -progress * 16;
+      ctx.translate(width / 2 + camPanX, 950 + camPanY);
+      ctx.scale(camZoom, camZoom);
+      ctx.translate(-width / 2, -950);
+
       // 1. Draw Story-Driven Environment (Full-bleed, 0 to 1080, 0 to 1920)
       this.drawEnvironment(ctx, width, height, scene.locationType, scene.timeOfDay, f);
 
-      // 2. Draw ALL Planned Characters Present in this Scene
+      // 2. Atmospheric Volumetric Lighting (Sunbeams / Moonbeams)
+      this.drawAtmosphericLighting(ctx, width, height, scene.timeOfDay, f);
+
+      // 3. Draw ALL Planned Characters Present in this Scene
       for (const charState of scene.charactersPresent) {
         const charObj = charMap.get(charState.characterId) || characters[0];
         if (charObj) {
@@ -815,39 +1020,63 @@ export class MultiCharacterRenderer {
         }
       }
 
-      // 3. Top Floating Glass Pill Badge
+      // 4. Drifting Atmospheric Particles (Dust motes / Golden embers / Fireflies)
+      this.drawFloatingParticles(ctx, width, height, scene.timeOfDay, f);
+
+      ctx.restore(); // End Camera Transform
+
+      // --- LAYER 2: Foreground Parallax Depth Framing ---
+      this.drawForegroundParallax(ctx, width, height, scene.locationType, scene.timeOfDay, f, progress);
+
+      // --- LAYER 3: Cinematic Vignette & Color Grading Overlay ---
+      this.drawCinematicGradeAndVignette(ctx, width, height, scene.timeOfDay);
+
+      // --- LAYER 4: Top Floating Glass Pill Badge (Glassmorphic) ---
       const pillW = 600;
       const pillH = 68;
       const pillX = (width - pillW) / 2;
       const pillY = 75;
-      ctx.fillStyle = 'rgba(10, 15, 26, 0.85)';
+
+      const pillGrad = ctx.createLinearGradient(pillX, pillY, pillX, pillY + pillH);
+      pillGrad.addColorStop(0, 'rgba(15, 23, 42, 0.92)');
+      pillGrad.addColorStop(1, 'rgba(30, 41, 59, 0.85)');
+      ctx.fillStyle = pillGrad;
       ctx.beginPath();
       ctx.roundRect(pillX, pillY, pillW, pillH, 34);
       ctx.fill();
+
       ctx.strokeStyle = (script.isMultiPart && script.partNumber === 1 && scene.sceneNumber === 4)
-        ? 'rgba(239, 68, 68, 0.85)'
-        : 'rgba(245, 158, 11, 0.85)';
+        ? 'rgba(239, 68, 68, 0.90)'
+        : 'rgba(245, 158, 11, 0.90)';
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
+      ctx.shadowBlur = 8;
       ctx.fillStyle = '#fbbf24';
       ctx.font = 'bold 28px NotoSansDevanagari, sans-serif';
       ctx.textAlign = 'center';
       const topText = `✨ ${script.hindiTitle} • ${script.partLabel}`.slice(0, 36);
       ctx.fillText(topText, width / 2, pillY + 45);
+      ctx.restore();
 
-      // 4. Lower-Third Floating Subtitle Capsule
+      // --- LAYER 5: Lower-Third Floating Subtitle Capsule (Glassmorphic) ---
       const capX = 60;
       const capY = 1420;
       const capW = 960;
       const capH = 280;
-      ctx.fillStyle = 'rgba(10, 15, 29, 0.88)';
+
+      const capGrad = ctx.createLinearGradient(capX, capY, capX, capY + capH);
+      capGrad.addColorStop(0, 'rgba(10, 15, 29, 0.92)');
+      capGrad.addColorStop(1, 'rgba(15, 23, 42, 0.88)');
+      ctx.fillStyle = capGrad;
       ctx.beginPath();
       ctx.roundRect(capX, capY, capW, capH, 28);
       ctx.fill();
 
       const isCliff = (script.isMultiPart && script.partNumber === 1 && scene.sceneNumber === 4);
-      ctx.strokeStyle = isCliff ? 'rgba(239, 68, 68, 0.85)' : 'rgba(245, 158, 11, 0.75)';
+      ctx.strokeStyle = isCliff ? 'rgba(239, 68, 68, 0.88)' : 'rgba(245, 158, 11, 0.80)';
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
@@ -857,23 +1086,27 @@ export class MultiCharacterRenderer {
       ctx.roundRect(capX + 35, capY + 38, 6, 42, 3);
       ctx.fill();
 
-      // Scene Headline
+      // Scene Headline with Pulse Indicator
       ctx.fillStyle = '#f59e0b';
       ctx.font = 'bold 26px NotoSansDevanagari, sans-serif';
       ctx.textAlign = 'left';
       ctx.fillText(`📖 दृश्य ${scene.sceneNumber}: ${scene.headline}`, capX + 55, capY + 68);
 
-      // Subtitle Line 1 (Crisp White)
+      // Subtitle Line 1 (Crisp White with Cinematic Shadow)
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
+      ctx.shadowBlur = 8;
       ctx.fillStyle = '#ffffff';
       ctx.font = 'bold 42px NotoSansDevanagari, sans-serif';
       ctx.fillText(scene.captionText.slice(0, 32), capX + 45, capY + 148);
 
-      // Subtitle Line 2 (Vibrant Amber)
+      // Subtitle Line 2 (Vibrant Amber with Cinematic Shadow)
       ctx.fillStyle = '#fde047';
       ctx.fillText(scene.captionText.slice(32, 68) || 'आगे क्या हुआ जानने के लिए देखिए...', capX + 45, capY + 220);
+      ctx.restore();
 
       // Minimal Watermark
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
       ctx.font = '20px NotoSansDevanagari, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(`कहानी की दुनिया • @kahanikiduniya58`, width / 2, 1750);
