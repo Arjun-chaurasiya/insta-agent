@@ -1,15 +1,15 @@
 # 📖 Latest Hindi Story Reel Run (@kahanikiduniya58)
-*Generated: 12/4/2026, 11:18:23 AM*
+*Generated: 12/4/2026, 12:03:15 PM*
 
 ---
 
 ## 🎬 Reel Overview
-- **Title**: निराली दादी
-- **Status / Part**: `भाग १ / PART 1`
-- **Moral (सीख)**: सच्ची लगन, समझदारी और आपसी एकता से हर मुश्किल आसान हो जाती है।
-- **Live Instagram Reel**: [Watch on Instagram](https://www.instagram.com/reel/DghlB9hqWJW/)
-- **CDN Video URL**: [Download Release MP4](https://github.com/Arjun-chaurasiya/insta-agent/releases/download/kahani-1796383061555/story-animated-reel-1796382922168.mp4)
-- **Animation Engine**: `Story-Aware Multi-Character Animation (Lip-Sync & Eye Blinks)`
+- **Title**: निराली दादी (भाग २)
+- **Status / Part**: `भाग २ (अंतिम भाग) / PART 2`
+- **Moral (सीख)**: दूसरों को खुशियां देना और उनके जीवन में हंसी लाना ही सबसे बड़ा प्यार है।
+- **Live Instagram Reel**: [Watch on Instagram](https://www.instagram.com/reel/DghqKToNG_k/)
+- **CDN Video URL**: [Download Release MP4](https://github.com/Arjun-chaurasiya/insta-agent/releases/download/kahani-1796385751714/story-animated-reel-1796385457415.mp4)
+- **Animation Engine**: `100% Complete AI Video Generation (Google Veo 3.1 Lite (Vertex AI))`
 
 ---
 
@@ -25,32 +25,32 @@
 - **Quality Status**: ✅ PASSED
 - **Real Character Motion**: ✅ VERIFIED (Talking Mouth & Eye Blinks)
 - **Multi-Character Regions**: Detected `2` (Expected: `2`)
-- **Motion Score**: 100.0%
+- **Motion Score**: 98.3%
 - **Resolution**: `1080x1920` (9:16 Vertical)
-- **Duration**: `32.5s` (Audio Synced: `32.5s`)
+- **Duration**: `27.5s` (Audio Synced: `27.5s`)
 
 ---
 
 ## 🎙️ Spoken Hindi Narration
-> "निराली दादी की शुरुआत बड़ी दिलचस्प है। जब अचानक बड़ी चुनौती सामने आई, तो उन्होंने सूझबूझ से काम लिया। आगे क्या हुआ, जानने के लिए जुड़े रहें!"
+> "अरे बच्चों, दादी की इस हरकत का राज तो बहुत ही प्यारा निकला। जब सबने मिलकर देखा तो पता चला कि दादी हवा में चीज़ें इसलिए उछालती हैं ताकि हर गिरती हुई चीज़ के साथ बच्चों के चेहरों पर प्यारी सी मुस्कान आ जाए। उन्होंने साबित कर दिया कि खुशियां बांटने का उनका यह अनोखा अंदाज़ ही उनकी पहचान है।"
 
 ---
 
 ## 🖼️ Visual Scene Breakdown (Audio-Synced 54px Bold Subtitles)
-### Scene 1: निराली दादी (✨ शुरुआत)
-- **Subtitle Text**: "निराली दादी की यह सुंदर कहानी हमें बहुत कुछ सिखाती है।"
+### Scene 1: सबकी उत्सुकता (⚡ बड़ा मोड़)
+- **Subtitle Text**: "बच्चों ने मिलकर दादी के इस अनोखे खेल का राज जानने का फैसला किया।"
 - **Animation**: Real 2D Animated Character with Talking Mouth, Blinking Eyes, and Dynamic Camera Tracking.
 
-### Scene 2: नई शुरुआत (📖 बातचीत)
-- **Subtitle Text**: "मिलिए हमारी निराली दादी से।इन्हें ची"
+### Scene 2: प्यारी सी वजह (🔍 राज़ खुला)
+- **Subtitle Text**: "पता चला कि दादी सबका मनोरंजन करने और चेहरे पर हंसी लाने के लिए ऐसा करती हैं।"
 - **Animation**: Real 2D Animated Character with Talking Mouth, Blinking Eyes, and Dynamic Camera Tracking.
 
-### Scene 3: रोमांचक मोड़ (⚡ मोड़)
-- **Subtitle Text**: "तभी कुछ ऐसा हुआ जिसने सबकी सोच को बदल कर रख दिया!"
+### Scene 3: हंसता खेलता घर (🎉 सुखद अंत)
+- **Subtitle Text**: "अब सब बच्चे भी दादी के साथ मिलकर प्यार से खुशियां उछालने लगे।"
 - **Animation**: Real 2D Animated Character with Talking Mouth, Blinking Eyes, and Dynamic Camera Tracking.
 
-### Scene 4: आगे क्या हुआ? (🌟 सीख)
-- **Subtitle Text**: "आगे की रोमांचक कहानी जानने के लिए अगला भाग अवश्य देखें!"
+### Scene 4: अपनों का प्यार (🌟 अंतिम सीख)
+- **Subtitle Text**: "दूसरों के चेहरों पर मुस्कान लाना ही जीवन का सबसे बड़ा आनंद है।"
 - **Animation**: Real 2D Animated Character with Talking Mouth, Blinking Eyes, and Dynamic Camera Tracking.
 
 
@@ -61,7 +61,7 @@
 - **Authors**: Mala Kumar, Manisha Chaudhry
 - **Illustrators**: Niloufer Wadia
 - **Publisher**: Pratham Books (CC-BY 4.0 compliant)
-- **Call to Action**: आगे क्या हुआ जानने के लिए अभी फॉलो करें: @kahanikiduniya58
+- **Call to Action**: रोज़ाना ऐसी ही प्यारी कहानियों के लिए फॉलो करें: @kahanikiduniya58
 
 ---
 *Generated autonomously by Kahani Ki Duniya Story Agent.*
