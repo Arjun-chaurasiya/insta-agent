@@ -1,39 +1,40 @@
 # ⚡ Latest Tech & Meme Run (@officeseghartak97)
-*Generated: 12/4/2026, 6:03:20 PM*
+*Generated: 12/5/2026, 12:25:45 PM*
 
 ---
 
 ## 🚀 Post Overview
-- **Headline**: Bro thinks he's a Full Stack Developer because he can merge cells in Excel 📊💀
-- **Format**: `IMAGE_MEME`
-- **Engine Mode**: High-Res Portrait Meme Card (1080x1350)
-- **Summary**: IT professionals across corporate offices are debating whether mastering VLOOKUP and conditional formatting officially makes Excel a complete developer environment.
-- **Live Instagram Post**: [Watch on Instagram](https://www.instagram.com/p/DgiTabXD9Ix/)
-- **Media CDN Link**: [Download Asset](https://github.com/Arjun-chaurasiya/insta-agent/releases/download/post-1796407383820/meme-1796407380650.png)
+- **Headline**: Amazon's New AI Office Suite Just Dropped! 🤖🏢
+- **Format**: `REEL_NEWS`
+- **Engine Mode**: 100% Prompt-based Google Veo 3.1 Lite AI Video
+- **Summary**: AWS has launched 'Quick', a brand new AI-native office productivity suite built specifically for autonomous AI agents to challenge Microsoft and Google in the enterprise software market.
+- **Live Instagram Post**: [Watch on Instagram](https://www.instagram.com/reel/DgkRh_JvgEu/)
+- **Media CDN Link**: [Download Asset](https://github.com/Arjun-chaurasiya/insta-agent/releases/download/post-1796473502340/tech-animated-reel-1796473321592.mp4)
 
 ---
 
 ## 📝 Script / Narration
-> "IT professionals across corporate offices are debating whether mastering VLOOKUP and conditional formatting officially makes Excel a complete developer environment."
+> "Big tech war alert! AWS just dropped 'Quick', an AI-native office suite built purely for autonomous AI agents. Say goodbye to spreadsheets because Amazon is coming straight for Microsoft and Google's throne. What are you using next?"
 
 ---
 
-## 🎭 Meme Details
-- **Setup**: "👨‍💻 Management: 'We need a scalable full-stack application with a UI, database, and real-time debugging by Monday.' 📋✨"
-- **Punchline**: "😎 Me opening Microsoft Excel with 47 nested IF formulas, VBA macros, and conditional formatting: 'Done. Deployed to production.' 🚀📉🔥"
+## 💡 Key Bullet Points & Scene Takeaways
+1. AWS launches AI-native Quick suite
+2. Built for autonomous AI agents
+3. Direct challenge to Microsoft Office
 
 
 ---
 
 ## 🏷️ Caption & Hashtags
 ```
-Bro thinks he's a Full Stack Developer because he can merge cells in Excel 📊💀
+Amazon's New AI Office Suite Just Dropped! 🤖🏢
 
-• Excel is the ultimate database
-• Macros are your backend logic
-• Infinite grid of raw power
+• AWS launches AI-native Quick suite
+• Built for autonomous AI agents
+• Direct challenge to Microsoft Office
 
-#OfficeSeGharTak #ProgrammerHumor #DeveloperMemes #CorporateLife #ExcelArchitect #TechJokes #CodingLife
+#OfficeSeGharTak #ProgrammerHumor #DeveloperMemes #CorporateLife #TechNews #AI #CodingLife
 ```
 
 ---
