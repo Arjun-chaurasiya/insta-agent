@@ -1,5 +1,5 @@
 # 🚀 ViralX Intelligence & Growth Report
-*Generated: 2026-12-05T23:52:52.375Z*
+*Generated: 2026-12-06T06:04:33.368Z*
 
 ---
 
@@ -19,10 +19,10 @@
 
 ### @kahanikiduniya58 (STORY_CHANNEL)
 - **Posts Sampled**: 15
-- **Total Likes**: 8
+- **Total Likes**: 9
 - **Total Comments**: 1
-- **Avg Engagement Rate**: 0.6
-- **Top Performing Post**: "हाथी भाई [संपूर्ण कहानी / FULL STORY]" (2 likes)
+- **Avg Engagement Rate**: 0.7
+- **Top Performing Post**: "जब विश्वामित्र ने दशरथ से मांग लिया उनका सबसे बड़ा सुख! | बाल काण्ड - कथा ३" (2 likes)
 - **Strategic Recommendations**:
   - Stories with high-suspense cliffhangers in Part 1 drive 40% higher profile visit conversion than one-shot stories.
   - Maintain big 54px bold subtitle typography and keep the audio pop-in within the first 0.35 seconds.
