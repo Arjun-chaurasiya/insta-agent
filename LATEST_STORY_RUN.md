@@ -1,14 +1,14 @@
 # 📖 Latest Hindi Story Reel Run (@kahanikiduniya58)
-*Generated: 12/5/2026, 4:57:16 PM*
+*Generated: 12/6/2026, 4:57:21 PM*
 
 ---
 
 ## 🎬 Reel Overview
-- **Title**: मेरा परिवार
+- **Title**: सैर सपाटा
 - **Status / Part**: `संपूर्ण कहानी / FULL STORY`
-- **Moral (सीख)**: जिस परिवार में एकता और प्रेम होता है, वहाँ हर मुश्किल आसान हो जाती है।
-- **Live Instagram Reel**: [Watch on Instagram](https://www.instagram.com/reel/DgkwmpNK49G/)
-- **CDN Video URL**: [Download Release MP4](https://github.com/Arjun-chaurasiya/insta-agent/releases/download/kahani-1796489790379/story-animated-reel-1796489460523.mp4)
+- **Moral (सीख)**: मिल-जुलकर और आपस में बाँटकर खाने से हर खुशी और हर सफर दुगुना हो जाता है।
+- **Live Instagram Reel**: [Watch on Instagram](https://www.instagram.com/reel/DgnVZIEhap9/)
+- **CDN Video URL**: [Download Release MP4](https://github.com/Arjun-chaurasiya/insta-agent/releases/download/kahani-1796576186407/story-animated-reel-1796575840394.mp4)
 - **Animation Engine**: `100% Complete AI Video Generation (Google Veo 3.1 Lite (Vertex AI))`
 
 ---
@@ -25,41 +25,41 @@
 - **Quality Status**: ✅ PASSED
 - **Real Character Motion**: ✅ VERIFIED (Talking Mouth & Eye Blinks)
 - **Multi-Character Regions**: Detected `2` (Expected: `2`)
-- **Motion Score**: 99.7%
+- **Motion Score**: 98.7%
 - **Resolution**: `1080x1920` (9:16 Vertical)
-- **Duration**: `38.1s` (Audio Synced: `38.1s`)
+- **Duration**: `45.4s` (Audio Synced: `45.3s`)
 
 ---
 
 ## 🎙️ Spoken Hindi Narration
-> "मेरा परिवार बहुत बड़ा और खुशहाल है। हमारे घर में जब भी कोई परेशानी आती है, सब मिलकर उसका सामना करते हैं। एक बार जब घर में गलतफहमी बढ़ी, तो दादाजी ने सबको प्यार से समझाया। एकता और साथ मिलकर रहने से हर मुश्किल आसान हो जाती है।"
+> "पाँच पक्के दोस्त जब एक दिन पहाड़ों की हसीन वादियों में सैर सपाटा करने निकले, तो उनके बीच खाने को लेकर एक छोटी सी बहस छिड़ गई। सब अलग-अलग चटपटी चीज़ों की मांग करने लगे। तभी समझदार राहुल ने सबको समझाया कि मिल बाँटकर खाने में ही असली मज़ा है। सबने मिलकर लजीज व्यंजनों का लुत्फ उठाया और दोस्ती का असली मतलब समझ गए।"
 
 ---
 
 ## 🖼️ Visual Scene Breakdown (Audio-Synced 54px Bold Subtitles)
-### Scene 1: बड़ा परिवार (✨ शुरुआत)
-- **Subtitle Text**: "मेरा परिवार बहुत बड़ा है, जहाँ हर रोज प्यार और हंसी का माहौल रहता है।"
+### Scene 1: शुरुआती मोड़ (✨ शुरुआत)
+- **Subtitle Text**: "पाँचों दोस्त पहाड़ों की ठंडी हवाओं के बीच सैर सपाटा करने के लिए खुशी-खुशी निकल पड़े।"
 - **Animation**: Real 2D Animated Character with Talking Mouth, Blinking Eyes, and Dynamic Camera Tracking.
 
-### Scene 2: गलतफहमी (📖 बातचीत)
-- **Subtitle Text**: "एक छोटी सी बात पर घर के सदस्यों में अनबन हो गई और माहौल थोड़ा तनावपूर्ण हो गया।"
+### Scene 2: बड़ी चुनौती (📖 बातचीत)
+- **Subtitle Text**: "सफर के दौरान चटपटा खाना खाने की बात पर सभी दोस्तों में मजेदार बहस शुरू हो गई।"
 - **Animation**: Real 2D Animated Character with Talking Mouth, Blinking Eyes, and Dynamic Camera Tracking.
 
-### Scene 3: दादाजी की सीख (⚡ समझदारी)
-- **Subtitle Text**: "दादाजी ने सभी को बिठाकर समझाया कि परिवार ही हमारी असली और सबसे बड़ी ताकत है।"
+### Scene 3: रोमांचक मोड़ (⚡ समझदारी)
+- **Subtitle Text**: "समझदार दोस्त ने सबको मिल-जुलकर सभी व्यंजनों का स्वाद चखने की एक शानदार सलाह दी।"
 - **Animation**: Real 2D Animated Character with Talking Mouth, Blinking Eyes, and Dynamic Camera Tracking.
 
 ### Scene 4: सुखद अंत (🌟 सच्ची सीख)
-- **Subtitle Text**: "सबकी आँखें खुल गईं, सबने गले मिलकर हमेशा एकता से रहने का पक्का वादा किया।"
+- **Subtitle Text**: "सबने मिलकर साथ में लजीज खाना खाया और हमेशा के लिए अपनी गहरी दोस्ती को मजबूत कर लिया।"
 - **Animation**: Real 2D Animated Character with Talking Mouth, Blinking Eyes, and Dynamic Camera Tracking.
 
 
 ---
 
 ## 📚 Book Source & Attributions
-- **Original Book**: मेरा परिवार
-- **Authors**: Arshi Naaz, kuldeep sandhu, Sushila
-- **Illustrators**: Rajeev Verma 'Banjara'
+- **Original Book**: सैर सपाटा
+- **Authors**: Amar  Goswami
+- **Illustrators**: Partho Sengupta
 - **Publisher**: Pratham Books (CC-BY 4.0 compliant)
 - **Call to Action**: रोज़ाना ऐसी ही सुंदर और संपूर्ण कहानियों के लिए अभी फॉलो करें: @kahanikiduniya58
 
