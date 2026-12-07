@@ -6,7 +6,10 @@
 - Sequence: 5
 - Language: Hindi
 - Target Duration: 2 Minutes
-- Status: Pending
+- Status: Published
+- Published At: 2026-12-07T06:58:11.437Z
+- Instagram Post ID: published
+- Instagram Reel URL: https://www.instagram.com/reel/Dgo1h9jT4sg/
 - Source: RAMAYANA_KANDAS.md
 - Source Section: Vishvamitra's Mission
 - Ramayana Tradition: Valmiki Ramayana (Bala Kanda, Sargas 30–31)
