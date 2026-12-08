@@ -1,8 +1,8 @@
 # 🛡️ ViralX Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-07T23:28:29.218Z
-**Trigger Mode:** `SCHEDULED_SCAN`
-
-
+**Run Timestamp:** 2026-12-08T01:29:11.378Z
+**Trigger Mode:** `MANUAL_DISPATCH`
+**Target Workflow:** Autonomous 6-Hour Kahani & Ramayana Story Agent
+**Target Run ID:** [#47962796751](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/47962796751)
 
 ---
 
@@ -10,16 +10,17 @@
 - **Category:** `UNKNOWN`
 - **Summary:** No diagnosis generated
 - **Root Cause:** N/A
-- **Failed Step:** `Unknown`
+- **Failed Step:** `Run StoryWeaver Hindi Story Agent`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
 - **Validation (Build & Tests):** ✅ PASSED
-- **Rerun Triggered:** ❌ NO
+- **Rerun Triggered:** ✅ YES
 - **Modified Files:** None
 
 ### 📋 Executive Details
-Hourly health check: Zero unhealed failed workflows in repository.
+Transient external API/capacity failure detected (2026-12-08T01:28:29.0922153Z npm warn EBADENGINE   package: 'google-logging-utils@2.3.0',
+2026-12-08T01:28:29.0922450Z npm warn EBADENGINE   required:...). Automatically triggered GitHub Actions rerun.
 
 ---
 *Generated autonomously by ViralX Workflow Healer & Self-Repair Agent.*
