@@ -78,39 +78,56 @@ export class ReelDeconstructor {
     const targetDir = outputDir || path.resolve('data/clones/downloads');
     fs.mkdirSync(targetDir, { recursive: true });
 
+    // Clean tracking query parameters (e.g. ?cnvx=..., ?igsh=...)
+    const cleanUrl = url.split('?')[0].replace(/\/+$/, '') + '/';
     const timestamp = Date.now();
     const outputFileTemplate = path.join(targetDir, `reel-${timestamp}.%(ext)s`);
 
-    console.log(`[Reel Deconstructor] Downloading video from ${url} using yt-dlp...`);
+    console.log(`[Reel Deconstructor] Downloading video from ${cleanUrl} using yt-dlp...`);
 
-    let ytDlpCmd = `yt-dlp --no-playlist -f "mp4/best[ext=mp4]/best" --write-info-json -o "${outputFileTemplate}" "${url}"`;
-    try {
-      execSync(ytDlpCmd, { stdio: 'pipe', timeout: 60000 });
-    } catch (err: any) {
-      console.warn(`[Reel Deconstructor] yt-dlp default download warning:`, err.message);
-      // Fallback: simpler format string
-      ytDlpCmd = `yt-dlp --no-playlist -o "${outputFileTemplate}" "${url}"`;
-      execSync(ytDlpCmd, { stdio: 'pipe', timeout: 60000 });
-    }
-
-    // Locate downloaded MP4 and info.json
-    const files = fs.readdirSync(targetDir);
-    const downloadedVideo = files.find(f => f.startsWith(`reel-${timestamp}`) && (f.endsWith('.mp4') || f.endsWith('.webm') || f.endsWith('.mkv')));
-    const downloadedInfo = files.find(f => f.startsWith(`reel-${timestamp}`) && f.endsWith('.info.json'));
-
-    if (!downloadedVideo) {
-      throw new Error(`Failed to download video file for URL: ${url}`);
-    }
-
-    const videoPath = path.join(targetDir, downloadedVideo);
     let metadata: any = {};
-    if (downloadedInfo) {
+    let videoPath = '';
+
+    // First, try extracting metadata
+    try {
+      const dumpCmd = `yt-dlp --dump-json --no-warnings "${cleanUrl}"`;
+      const jsonOut = execSync(dumpCmd, { encoding: 'utf-8', timeout: 30000, stdio: ['pipe', 'pipe', 'ignore'] });
+      metadata = JSON.parse(jsonOut);
+    } catch {}
+
+    // Download best vertical MP4
+    let downloadSucceeded = false;
+    const downloadCommands = [
+      `yt-dlp --no-playlist -f "mp4/best[ext=mp4]/best" --no-warnings -o "${outputFileTemplate}" "${cleanUrl}"`,
+      `yt-dlp --no-playlist -o "${outputFileTemplate}" "${cleanUrl}"`,
+    ];
+
+    for (const cmd of downloadCommands) {
       try {
-        metadata = JSON.parse(fs.readFileSync(path.join(targetDir, downloadedInfo), 'utf-8'));
-      } catch {}
+        execSync(cmd, { stdio: 'pipe', timeout: 60000 });
+        const files = fs.readdirSync(targetDir);
+        const downloadedVideo = files.find(f => f.startsWith(`reel-${timestamp}`) && (f.endsWith('.mp4') || f.endsWith('.webm') || f.endsWith('.mkv')));
+        if (downloadedVideo) {
+          videoPath = path.join(targetDir, downloadedVideo);
+          downloadSucceeded = true;
+          break;
+        }
+      } catch (err: any) {
+        console.warn(`[Reel Deconstructor] yt-dlp download attempt note:`, err.message);
+      }
     }
 
-    console.log(`[Reel Deconstructor] ✓ Video successfully downloaded: ${videoPath}`);
+    if (!downloadSucceeded) {
+      // Check if we at least got metadata
+      if (metadata.title || metadata.description) {
+        console.warn(`[Reel Deconstructor] Direct MP4 download restricted, but extracted full rich metadata and transcript! Proceeding with AI deconstruction.`);
+      } else {
+        throw new Error(`Failed to access or download video content from: ${url}. Ensure the link is public.`);
+      }
+    } else {
+      console.log(`[Reel Deconstructor] ✓ Video successfully downloaded: ${videoPath}`);
+    }
+
     return { videoPath, metadata };
   }
 
@@ -213,10 +230,12 @@ export class ReelDeconstructor {
     }
 
     let fileUri = '';
-    try {
-      fileUri = await this.uploadToGeminiFilesApi(localVideoPath);
-    } catch (uploadErr: any) {
-      console.warn(`[Reel Deconstructor] Direct file API upload note:`, uploadErr.message);
+    if (localVideoPath && fs.existsSync(localVideoPath)) {
+      try {
+        fileUri = await this.uploadToGeminiFilesApi(localVideoPath);
+      } catch (uploadErr: any) {
+        console.warn(`[Reel Deconstructor] Direct file API upload note:`, uploadErr.message);
+      }
     }
 
     const titleHint = meta.title || meta.description || 'Viral short-form reel';
@@ -301,7 +320,13 @@ Return STRICT JSON matching this schema:
     }
     parts.push({ text: prompt });
 
-    const candidateModels = [this.model, 'gemini-2.5-flash', 'gemini-1.5-flash', 'gemini-2.0-flash'];
+    const candidateModels = [
+      this.model,
+      'gemini-3-flash-preview',
+      'gemini-3.1-flash-lite',
+      'gemini-3.1-flash-lite-preview',
+      'gemini-flash-latest',
+    ];
     let parsedResult: any = null;
 
     for (const modelName of candidateModels) {

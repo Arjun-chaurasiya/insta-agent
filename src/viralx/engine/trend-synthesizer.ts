@@ -43,7 +43,7 @@ export class TrendSynthesizer {
 
   constructor() {
     this.apiKey = CONFIG.gemini.apiKey || process.env.GEMINI_API_KEY || '';
-    this.model = CONFIG.gemini.model || process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+    this.model = CONFIG.gemini.model || process.env.GEMINI_MODEL || 'gemini-3-flash-preview';
   }
 
   /**
