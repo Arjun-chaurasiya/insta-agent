@@ -29,6 +29,28 @@ export interface AIVideoProvider {
   generateSceneVideo(req: VideoGenerationRequest, outputDir: string): Promise<VideoGenerationResult>;
 }
 
+/**
+ * Synthesizes a master 3D cinematic CGI prompt with Unreal Engine 5 visual fidelity,
+ * volumetric lighting, physics-based atmosphere, and continuous dynamic camera motion.
+ */
+export function buildCinematicScenePrompt(req: VideoGenerationRequest): string {
+  const charsDesc = (req.characterBible?.characters || [])
+    .map(
+      (c, idx) =>
+        `Character ${idx + 1}: ${c.name} (${(c.gender || 'neutral').toLowerCase()} ${(c.species || 'human').toLowerCase()}, ${c.appearance?.skinTone || 'warm'} skin, ${c.appearance?.hairStyle || 'neat hair'}, wearing ${c.clothing?.outfit || 'traditional attire'} in ${c.clothing?.primaryColor || 'saffron'} and ${c.clothing?.secondaryColor || 'gold'})`
+    )
+    .join('; and ');
+
+  const prefix = req.characterBible?.consistentPromptPrefix || 'Masterpiece 3D cinematic CGI animation, Unreal Engine 5 aesthetic, 9:16 vertical video';
+
+  return `${prefix}.
+Scene ${req.sceneIndex + 1}: ${req.prompt}.
+Cast & Staging: ${charsDesc || 'Main characters'}.
+Visual Fidelity: Hyper-realistic 3D cinematic CGI rendering, Unreal Engine 5 and Octane aesthetic, raytraced subsurface scattering, volumetric atmospheric god rays, physical fluid and particle dynamics, rich tactile surface textures.
+Camera Choreography: Continuous dynamic camera motion, slow cinematic push-in, subtle orbital parallax, dramatic depth of field, 9:16 vertical smartphone composition.
+Motion & Animation: Breathtaking organic motion, natural expressive facial micro-expressions, fluid lip-sync and eye blinks, physics-based clothing and hair movement.`;
+}
+
 // ---------------------------------------------------------
 // 1. Replicate Provider (Wan 2.1 / Kling / Minimax)
 // ---------------------------------------------------------
@@ -49,12 +71,9 @@ export class ReplicateVideoProvider implements AIVideoProvider {
       throw new Error(`[${this.name}] REPLICATE_API_TOKEN is not set in environment.`);
     }
 
-    // Compose rich multi-character prompt with interaction
-    const charsDesc = req.characterBible.characters
-      .map((c, idx) => `Character ${idx + 1} (${c.name}, ${c.gender} ${(c.species || 'human').toLowerCase()}, wearing ${c.clothing?.outfit || 'kurta'})`)
-      .join(' and ');
-    const fullPrompt = `${req.characterBible.consistentPromptPrefix}. Scene ${req.sceneIndex + 1} (${req.characterBible.storyTheme}): ${charsDesc}. ${req.prompt}. Real multi-character interaction, characters talking to each other, walking, expressive face and body movement, 2D cartoon animation.`;
-    const negativePrompt = req.negativePrompt || req.characterBible.negativePrompt;
+    // Compose rich 3D cinematic CGI prompt with continuous camera choreography
+    const fullPrompt = buildCinematicScenePrompt(req);
+    const negativePrompt = req.negativePrompt || req.characterBible?.negativePrompt || 'flat 2D cartoon, flash drawing, slideshow, static image, blurry, low resolution, ugly, distorted face, bad anatomy, jittery camera, watermark';
 
     console.log(`[Replicate] Initiating AI video generation with Wan2.1/Minimax for Scene ${req.sceneIndex + 1}...`);
     console.log(`[Replicate] Prompt: "${fullPrompt.slice(0, 100)}..."`);
@@ -155,10 +174,7 @@ export class LumaVideoProvider implements AIVideoProvider {
       throw new Error(`[${this.name}] LUMA_API_KEY is not set in environment.`);
     }
 
-    const charsDesc = req.characterBible.characters
-      .map((c, idx) => `${c.name} (${c.gender} ${(c.species || 'human').toLowerCase()})`)
-      .join(' and ');
-    const prompt = `${req.characterBible.consistentPromptPrefix}. Scene ${req.sceneIndex + 1} (${req.characterBible.storyTheme}): ${charsDesc}, ${req.prompt}. 2D animated cartoon characters interacting, walking, talking, expressive faces.`;
+    const prompt = buildCinematicScenePrompt(req);
 
     console.log(`[Luma] Triggering Dream Machine video generation for Scene ${req.sceneIndex + 1}...`);
 
@@ -271,7 +287,7 @@ export class FalVideoProvider implements AIVideoProvider {
       throw new Error(`[${this.name}] FAL_KEY is not set in environment.`);
     }
 
-    const fullPrompt = `${req.characterBible.consistentPromptPrefix}. Scene ${req.sceneIndex + 1}: ${req.prompt}. Masterpiece 3D animated feature film, Pixar and Disney aesthetic, expressive talking faces, fluid natural character motion, vertical 9:16 aspect ratio.`;
+    const fullPrompt = buildCinematicScenePrompt(req);
     console.log(`[Fal.ai] Submitting prompt to Fal video model for Scene ${req.sceneIndex + 1}...`);
 
     const submitRes = await axios.post(
@@ -405,7 +421,7 @@ export class GoogleVeoVideoProvider implements AIVideoProvider {
     const endpoint = `https://${this.location}-aiplatform.googleapis.com/v1/projects/${this.projectId}/locations/${this.location}/publishers/google/models/veo-3.1-lite-generate-001:predictLongRunning`;
     const fetchEndpoint = `https://${this.location}-aiplatform.googleapis.com/v1/projects/${this.projectId}/locations/${this.location}/publishers/google/models/veo-3.1-lite-generate-001:fetchPredictOperation`;
 
-    const fullPrompt = `${req.characterBible.consistentPromptPrefix}. Scene ${req.sceneIndex + 1}: ${req.prompt}. 3D Pixar animated film aesthetic, 9:16 vertical video, fluid character motion.`;
+    const fullPrompt = buildCinematicScenePrompt(req);
 
     console.log(`[GoogleVeo] Initiating Veo 3.1 Lite AI video generation for Scene ${req.sceneIndex + 1}...`);
     console.log(`[GoogleVeo] Prompt: "${fullPrompt.slice(0, 120)}..."`);

@@ -43,19 +43,19 @@ export async function generateCharacterBible(story: {
   title: string;
   description: string;
 }): Promise<CharacterBible> {
-  const prompt = `You are a Lead Character Designer and Animation Director at an elite 2D animation studio producing viral Hindi animated series (like 'Chalaak Bhai').
+  const prompt = `You are a Lead Visual Director and Animation Architect producing viral, hyper-engaging Hindi cinematic animated videos with the visual fidelity of Unreal Engine 5 CGI and Pixar/Ghibli aesthetic.
 
 Based on this story:
 Title: "${story.title}"
 Synopsis: "${story.description}"
 
 Create a comprehensive Character Bible with 1 to 2 main characters.
-Define exact visual features (hair, skin tone, clothing colors, outfit, accessories) so that any AI video generation model (Wan2.1, Kling, Minimax, Luma) will generate consistent, recognizable characters across all scenes.
+Define exact visual features (hair, skin tone, clothing colors, outfit, accessories) and cinematic rendering aesthetic so that any AI video generation model (Wan2.1, Kling, Minimax, Luma, Veo) generates consistent, breathtaking characters and cinematic environments across all scenes.
 
 Return strictly valid JSON:
 {
-  "storyTheme": "Descriptive setting, e.g. Vibrant Indian rural countryside with mud huts and lush green fields",
-  "artStyle": "High-quality 2D Indian cartoon animation style, clean ink outlines, vibrant colors, Pixar-inspired expressive facial animation",
+  "storyTheme": "Atmospheric 3D cinematic setting, e.g. Vibrant Indian countryside with golden hour sunbeams, rich mud textures, and volumetric dust motes",
+  "artStyle": "Masterpiece 3D cinematic CGI rendering, Unreal Engine 5 and Octane aesthetic, Pixar/Ghibli hyper-expressive character fidelity, raytraced subsurface scattering, volumetric god rays, rich physical textures",
   "characters": [
     {
       "id": "char_1",
@@ -64,26 +64,26 @@ Return strictly valid JSON:
       "ageGroup": "YOUNG_ADULT",
       "gender": "MALE",
       "appearance": {
-        "hairStyle": "Thick wavy black hair with sideburns",
-        "hairColor": "Deep black",
-        "skinTone": "Warm Indian wheatish skin",
-        "eyeColor": "Dark brown expressive anime eyes",
-        "facialFeatures": "Handsome, sharp jawline, playful smirk",
-        "bodyBuild": "Slim and agile"
+        "hairStyle": "Detailed textured wavy black hair catching rim lighting",
+        "hairColor": "Deep obsidian black",
+        "skinTone": "Warm Indian wheatish skin with soft subsurface scattering",
+        "eyeColor": "Large expressive dark brown eyes with glowing catchlights",
+        "facialFeatures": "Handsome, sculpted jawline, lively expressive smirk",
+        "bodyBuild": "Agile, natural proportions"
       },
       "clothing": {
-        "outfit": "Traditional Indian cotton Kurta with embroidered collar and white pajama",
-        "primaryColor": "Saffron orange",
-        "secondaryColor": "Golden yellow",
+        "outfit": "Woven Indian cotton Kurta with rich fabric weave texture and white pajama",
+        "primaryColor": "Vibrant saffron orange",
+        "secondaryColor": "Golden yellow trim",
         "accessories": "Brown leather mojari shoes"
       },
-      "personality": "Clever, quick-witted, talkative",
+      "personality": "Clever, quick-witted, talkative, courageous",
       "voiceStyle": "Conversational, charismatic, energetic",
-      "animationArchetype": "Expressive hand gestures, active talking lip-sync, lively head tilts, natural blinking"
+      "animationArchetype": "Expressive hand gestures, active talking lip-sync, lively head tilts, natural blinking, weight-shifting body motion"
     }
   ],
-  "consistentPromptPrefix": "Masterpiece 2D Indian cartoon animation, consistent character design, vibrant village scenery, 9:16 vertical video",
-  "negativePrompt": "photorealistic, 3d render, live action, slideshow, static image, blurry, ugly, disfigured, text, watermark, bad anatomy"
+  "consistentPromptPrefix": "Masterpiece 3D cinematic CGI animation, Unreal Engine 5 render, volumetric lighting, raytraced depth, continuous dynamic camera motion, 9:16 vertical full-screen video, 4K hyper-detailed",
+  "negativePrompt": "flat 2D cartoon, flash drawing, slideshow, static image, blurry, low resolution, ugly, disfigured, distorted face, bad anatomy, jittery shaky camera, text, watermark"
 }`;
 
   if (!CONFIG.gemini.apiKey) {
@@ -110,8 +110,8 @@ Return strictly valid JSON:
 
 function createFallbackCharacterBible(story: { title: string; description: string }): CharacterBible {
   return {
-    storyTheme: 'Authentic Indian rural village with banyan trees, clay chulha stove, and open green fields',
-    artStyle: 'High-quality 2D Indian cartoon animation, Pixar/Disney aesthetic, clean outlines, rich saturated colors',
+    storyTheme: 'Authentic 3D cinematic Indian environment with volumetric sunlight, lush flora, and physical depth',
+    artStyle: 'Masterpiece 3D cinematic CGI animation, Unreal Engine 5 aesthetic, Pixar/Ghibli style, raytraced volumetric lighting',
     characters: [
       {
         id: 'char_1',
@@ -120,25 +120,25 @@ function createFallbackCharacterBible(story: { title: string; description: strin
         ageGroup: 'YOUNG_ADULT',
         gender: 'MALE',
         appearance: {
-          hairStyle: 'Neat parted black hair',
+          hairStyle: 'Textured parted black hair with natural rim light highlights',
           hairColor: 'Jet black',
-          skinTone: 'Warm wheatish Indian tone',
-          eyeColor: 'Dark brown',
-          facialFeatures: 'Bright curious eyes, cheerful smile',
+          skinTone: 'Warm wheatish Indian tone with realistic subsurface scattering',
+          eyeColor: 'Dark brown with crisp eye catchlights',
+          facialFeatures: 'Bright curious eyes, cheerful warm smile, detailed 3D facial expressions',
           bodyBuild: 'Athletic, youthful',
         },
         clothing: {
-          outfit: 'Traditional Indian cotton Kurta with buttons and white pajama',
+          outfit: 'Textured Indian cotton Kurta with fine woven seams and pajama',
           primaryColor: 'Bright saffron orange',
-          secondaryColor: 'Gold',
+          secondaryColor: 'Warm gold',
           accessories: 'Cloth waistband',
         },
-        personality: 'Kind, enthusiastic, hardworking',
+        personality: 'Kind, enthusiastic, hardworking, clever',
         voiceStyle: 'Clear Hindi, expressive, natural cadence',
-        animationArchetype: 'Active walking, speaking lip movements, eye blinks, emotional facial expressions',
+        animationArchetype: 'Active walking, speaking lip movements, eye blinks, emotional facial expressions, dynamic posture shifts',
       },
     ],
-    consistentPromptPrefix: `Masterpiece 2D Indian cartoon animation, ${story.title}, vibrant colors, consistent character`,
-    negativePrompt: 'photorealistic, live action, static slide, 3d render, blurry, distorted face, bad anatomy',
+    consistentPromptPrefix: `Masterpiece 3D cinematic CGI animation, Unreal Engine 5 render, ${story.title}, volumetric lighting, continuous dynamic camera motion, 9:16 vertical video`,
+    negativePrompt: 'flat 2D cartoon, flash drawing, static slide, blurry, low resolution, distorted face, bad anatomy, jittery camera, watermark',
   };
 }

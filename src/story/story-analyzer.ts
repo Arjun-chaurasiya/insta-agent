@@ -66,9 +66,20 @@ export interface PlannedScene {
   captionText: string;
   locationType: LocationType;
   timeOfDay: TimeOfDay;
-  cameraShot: 'TWO_SHOT' | 'MEDIUM_INTERACTION' | 'CLOSE_UP' | 'WIDE_ESTABLISHING' | 'THREE_SHOT';
+  cameraShot:
+    | 'TWO_SHOT'
+    | 'MEDIUM_INTERACTION'
+    | 'CLOSE_UP'
+    | 'WIDE_ESTABLISHING'
+    | 'THREE_SHOT'
+    | 'CROSS_SECTION_CUTAWAY'
+    | 'SPLIT_LEVEL_WATERLINE'
+    | 'DYNAMIC_PUSH_IN'
+    | 'ORBITAL_FLYOVER';
   charactersPresent: CharacterSceneState[];
   sceneAtmosphere: string;
+  visualAnalogy?: string;
+  cameraChoreography?: string;
 }
 
 export interface AnalyzedStoryPackage {
@@ -99,7 +110,7 @@ export class StoryAnalyzer {
   }, targetPart: number = 1): Promise<AnalyzedStoryPackage> {
     console.log(`[StoryAnalyzer] Conducting deep story understanding for "${story.title}"...`);
 
-    const prompt = `You are a Master Animation Story Director and Screenplay Architect at an elite Indian 2D animation studio (creators of hit series like 'Chalaak Bhai').
+    const prompt = `You are a Master Visual Story Director, 3D Cinematographer, and Narrative Architect producing viral, hyper-engaging animated stories with Unreal Engine 5 visual graphics, relatable physical analogies, and dynamic 3D camera choreography (like top-tier educational and cinematic viral reels).
 
 Your mission: Perform a deep analysis of this story before video generation.
 Story:
@@ -121,9 +132,11 @@ Analysis Requirements:
      - Exactly ONE character speaking dialogue in this scene (isSpeaking: true), while the other character listens/reacts (isSpeaking: false).
      - Character expression (HAPPY, CURIOUS, SCARED, SURPRISED, ANGRY, SAD, NEUTRAL).
      - Concise Hindi spoken subtitle text (12-16 words max).
-   - Scene 1: Introduction & Hook (characters meet or setting established).
-   - Scene 2: The Rising Conflict or Dialogue between characters.
-   - Scene 3: The Climax / Clever Attempt / Emotional Turning Point.
+     - visualAnalogy: A relatable physical analogy, tangible visual metaphor, or tactile action that makes the concept/emotion instantly clear (e.g. comparing water pressure to an inverted can, or showing roots clinging to soil).
+     - cameraChoreography: Continuous dynamic camera motion (e.g. "Slow cinematic push-in from wide establishing to intimate medium two-shot with subtle parallax drift", "Low-angle upward tilt capturing sunbeams filtering through leaves", or "Cross-section cutaway showing internal mechanism and outside environment simultaneously").
+   - Scene 1: Introduction & Hook (characters meet or setting established, visual mystery or intrigue).
+   - Scene 2: The Rising Conflict or Dialogue between characters (dilemma explained with tangible analogy).
+   - Scene 3: The Climax / Clever Attempt / Emotional Turning Point (dynamic action, visual breakthrough).
    - Scene 4: Complete Story Resolution & Inspiring Moral Payoff. The challenge is fully solved, peace and happiness are restored, and the inspiring moral lesson (सच्ची सीख) is delivered. Every story must be complete and satisfying in this video.
 
 Return strictly valid JSON:

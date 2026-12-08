@@ -20,7 +20,15 @@ export interface DirectorScene {
   headline: string;
   popInText: string;
   visualTheme: 'CYBER_DARK' | 'GOLDEN_STORY' | 'CORPORATE_MEME';
-  cameraMotion: 'ZOOM_IN' | 'ZOOM_OUT';
+  cameraMotion:
+    | 'ZOOM_IN'
+    | 'ZOOM_OUT'
+    | 'CROSS_SECTION_ORBIT'
+    | 'SPLIT_LEVEL_DIP'
+    | 'DYNAMIC_PUSH_IN'
+    | 'STRATA_TILT';
+  visualAnalogy?: string;
+  renderPrompt?: string;
 }
 
 export interface ProductionPackage {
@@ -102,10 +110,10 @@ Psychology Profile:
 - Banned Clichés: ${psychology.bannedClichés.join(', ')}
 
 Script Structure Rules (Strict ${targetDurationSeconds} seconds / 50-65 words total):
-1. Second 0-3: The Pattern Interrupt (Start MID-ACTION or with a bold contrarian claim. ZERO preambles).
-2. Second 3-15: The Escalation / Conflict.
-3. Second 15-22: The Revelation / Breakthrough insight.
-4. Second 22-25: Immediate Call-To-Action loop.
+1. Second 0-4: The Conversational Hook & Cognitive Paradox (Open with an intriguing everyday question or mystery, e.g. "क्या आपने कभी गौर किया है?").
+2. Second 4-12: The Common-Sense Obstacle & Misconception (Explain why intuitive thinking fails).
+3. Second 12-20: The Relatable Physical Analogy (Use a simple household or tangible comparison that makes the complex idea instantly click, like an inverted soda can in a water bucket).
+4. Second 20-25: The Breakthrough Revelation & Awe-Inspiring Takeaway / Call-To-Action.
 
 Return strictly valid JSON:
 {
@@ -144,23 +152,25 @@ Return strictly valid JSON:
   ): Promise<DirectorScene[]> {
     console.log(`[AI Director - Stage 3] Designing 3 visual scenes with audio-synced text pop-in...`);
 
-    const prompt = `You are a Cinematic Video Producer for Instagram vertical 9:16 reels.
+    const prompt = `You are a Cinematic 3D Video Producer for Instagram vertical 9:16 reels (specializing in Unreal Engine 5 level hyper-realistic CGI and tangible physical analogies).
 Topic: "${topic}"
 Full Script: "${scriptPlan.fullNarration}"
 Opening Hook: "${scriptPlan.patternInterruptHook}"
 Channel: "${channelType}"
 
 Design exactly 3 visual scenes synchronized with the audio:
-Scene 1 (The Hook): High-contrast opener. Dialogue pops in at 0.35s as the first syllable speaks.
-Scene 2 (The Insight): Deep dive analysis and key tension.
-Scene 3 (The Takeaway & CTA): Final takeaway with an explicit follow CTA.
+Scene 1 (The Hook): High-contrast opener establishing the visual mystery or paradoxical situation.
+Scene 2 (The Analogy & Mechanism): Tangible real-world demonstration, cross-section cutaway, or macro physical analogy.
+Scene 3 (The Breakthrough & Takeaway): 3D cinematic structural revelation and an awe-inspiring takeaway.
 
 For each scene provide:
 - badge (e.g. "🚨 BREAKING AI [1/3]")
 - headline (Short 2-4 word punchy title)
 - popInText (The exact bold sentence to appear on screen in sync with spoken voice)
 - visualTheme ("CYBER_DARK", "GOLDEN_STORY", "CORPORATE_MEME")
-- cameraMotion ("ZOOM_IN", "ZOOM_OUT")
+- cameraMotion ("DYNAMIC_PUSH_IN", "CROSS_SECTION_ORBIT", "SPLIT_LEVEL_DIP", "STRATA_TILT", "ZOOM_IN", "ZOOM_OUT")
+- visualAnalogy (A tangible physical analogy, real-world metaphor, or macro demonstration)
+- renderPrompt (Detailed 3D cinematic CGI rendering prompt in Unreal Engine 5 aesthetic with volumetric lighting and dynamic camera choreography)
 
 Return strictly valid JSON:
 {
@@ -170,21 +180,9 @@ Return strictly valid JSON:
       "headline": "...",
       "popInText": "...",
       "visualTheme": "CYBER_DARK",
-      "cameraMotion": "ZOOM_IN"
-    },
-    {
-      "badge": "...",
-      "headline": "...",
-      "popInText": "...",
-      "visualTheme": "CYBER_DARK",
-      "cameraMotion": "ZOOM_OUT"
-    },
-    {
-      "badge": "...",
-      "headline": "...",
-      "popInText": "...",
-      "visualTheme": "CYBER_DARK",
-      "cameraMotion": "ZOOM_IN"
+      "cameraMotion": "DYNAMIC_PUSH_IN",
+      "visualAnalogy": "...",
+      "renderPrompt": "..."
     }
   ]
 }`;

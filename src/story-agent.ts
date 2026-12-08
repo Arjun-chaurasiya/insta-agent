@@ -825,13 +825,16 @@ Once configured, the agent sends every single character, environmental, and dial
       return `${charDef.name} (${genderStr} ${ageStr} ${speciesStr}, ${skinStr} skin, ${hairStr}, wearing ${outfitStr} with colors ${primaryColorStr} and ${secondaryColorStr}, position: ${cp.position}, action: ${cp.action}, expression: ${cp.expression}, gaze: ${cp.gazeTarget})`;
     }).join('; and ');
 
+    const cameraMotion = scene.cameraChoreography || 'Smooth continuous dynamic camera slowly pushing in with subtle orbital parallax and dramatic depth of field';
+    const visualAnalogyText = scene.visualAnalogy ? `Visual Analogy & Tangible Metaphor: ${scene.visualAnalogy}.\n` : '';
+
     const fullAIPrompt = `${characterBible.consistentPromptPrefix}.
-Setting: ${scene.locationType} during ${scene.timeOfDay}, authentic Indian scenery, volumetric atmospheric lighting.
+Setting: ${scene.locationType} during ${scene.timeOfDay}, authentic 3D cinematic scenery, volumetric atmospheric god rays, physical fluid and particle dynamics.
 Characters Present: ${charsInScene}.
 Scene Action: ${scene.sceneAtmosphere}.
-Dialogue Context: "${scene.captionText}".
-Camera Direction: Smooth dynamic cinematic camera slowly pushing in, medium two-shot framing, expressive natural facial acting, continuous fluid body movement and lip sync.
-Masterpiece 3D animated feature film in Pixar and Studio Ghibli style, 9:16 vertical full-screen smartphone ratio, 4K high detail.`;
+${visualAnalogyText}Dialogue Context: "${scene.captionText}".
+Camera Direction: ${cameraMotion}, ${scene.cameraShot} framing, expressive natural facial acting, continuous fluid organic motion and lip sync.
+Aesthetic: Hyper-realistic 3D cinematic CGI rendering, Unreal Engine 5 and Octane aesthetic, raytraced subsurface scattering, 9:16 vertical full-screen smartphone ratio, 4K high detail.`;
 
     console.log(`[AI Video Studio] Generating 100% AI Scene ${i + 1} with ${primaryProvider.name}...`);
     console.log(`[AI Video Studio] Full Prompt: "${fullAIPrompt.slice(0, 140)}..."`);
