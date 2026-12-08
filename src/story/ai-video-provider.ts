@@ -4,6 +4,7 @@ import { execSync } from 'child_process';
 import axios from 'axios';
 import { GoogleAuth } from 'google-auth-library';
 import { CharacterBible } from './character-bible.js';
+import { KeyframeDesigner } from './keyframe-designer.js';
 
 export interface VideoGenerationRequest {
   sceneIndex: number;
@@ -13,6 +14,7 @@ export interface VideoGenerationRequest {
   durationSec: number;
   aspectRatio: '9:16' | '16:9';
   characterRefImageUrl?: string;
+  anchorKeyframePath?: string;
 }
 
 export interface VideoGenerationResult {
@@ -429,6 +431,40 @@ export class GoogleVeoVideoProvider implements AIVideoProvider {
 
     const fullPrompt = buildCinematicScenePrompt(req);
 
+    // Stage 1: Design Anchor Keyframe if not already provided
+    let keyframePath = req.anchorKeyframePath;
+    if (!keyframePath || !fs.existsSync(keyframePath)) {
+      try {
+        const designer = new KeyframeDesigner();
+        keyframePath = await designer.generateAnchorKeyframe({
+          sceneIndex: req.sceneIndex,
+          prompt: req.prompt,
+          theme: req.characterBible?.storyTheme,
+          aspectRatio: req.aspectRatio || '9:16',
+          outputDir,
+        });
+      } catch (keyframeErr: any) {
+        console.warn(`[GoogleVeo] Stage 1 Keyframe note:`, keyframeErr.message);
+      }
+    }
+
+    // Stage 2: Camera & Fluid Motion Animation (Image-to-Video)
+    const instancePayload: any = { prompt: fullPrompt };
+    let durationSeconds = 6; // Standard optimal duration for Veo I2V [4, 6, 8]
+
+    if (keyframePath && fs.existsSync(keyframePath)) {
+      try {
+        const keyframeBytes = fs.readFileSync(keyframePath).toString('base64');
+        instancePayload.image = {
+          bytesBase64Encoded: keyframeBytes,
+          mimeType: 'image/jpeg',
+        };
+        console.log(`[GoogleVeo] ✓ Two-Stage Keyframe-First I2V: Animating anchor frame for Scene ${req.sceneIndex + 1}...`);
+      } catch (b64Err: any) {
+        console.warn(`[GoogleVeo] Keyframe base64 load error:`, b64Err.message);
+      }
+    }
+
     console.log(`[GoogleVeo] Initiating Veo 3.1 Lite AI video generation for Scene ${req.sceneIndex + 1}...`);
     console.log(`[GoogleVeo] Prompt: "${fullPrompt.slice(0, 120)}..."`);
 
@@ -437,11 +473,12 @@ export class GoogleVeoVideoProvider implements AIVideoProvider {
       const res = await axios.post(
         endpoint,
         {
-          instances: [{ prompt: fullPrompt }],
+          instances: [instancePayload],
           parameters: {
             sampleCount: 1,
             aspectRatio: '9:16',
-            generateAudio: true,
+            durationSeconds: durationSeconds,
+            generateAudio: false,
           },
         },
         {
@@ -456,9 +493,27 @@ export class GoogleVeoVideoProvider implements AIVideoProvider {
       if (!opName) throw new Error('No operation name returned from predictLongRunning.');
       console.log(`[GoogleVeo] Operation started: ${opName}`);
     } catch (err: any) {
-      const status = err.response?.status;
-      const msg = err.response?.data?.error?.message || err.message;
-      throw new Error(`[GoogleVeo] predictLongRunning failed (HTTP ${status}): ${msg}`);
+      // Fallback: If I2V fails, retry as text-to-video
+      console.warn(`[GoogleVeo] I2V failed (${err.response?.data?.error?.message || err.message}). Retrying as Text-to-Video...`);
+      const fallbackRes = await axios.post(
+        endpoint,
+        {
+          instances: [{ prompt: fullPrompt }],
+          parameters: {
+            sampleCount: 1,
+            aspectRatio: '9:16',
+          },
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          timeout: 45000,
+        }
+      );
+      opName = fallbackRes.data?.name;
+      if (!opName) throw new Error('Fallback predictLongRunning failed.');
     }
 
     const startTime = Date.now();

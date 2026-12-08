@@ -9,6 +9,8 @@ import { AIVideoProviderRegistry, VideoGenerationRequest } from './story/ai-vide
 import { YouTubeShortsPublisher } from './viralx/syndication/youtube-publisher.js';
 import { FacebookPagePublisher } from './viralx/syndication/facebook-publisher.js';
 import { MonetizationTracker } from './viralx/growth/monetization-tracker.js';
+import { WhisperAligner, WhisperWordTiming } from './story/whisper-aligner.js';
+import { RemotionReelRenderer } from './remotion/renderer.js';
 
 dotenv.config();
 
@@ -844,16 +846,39 @@ async function renderPromptBasedAITechVideo(
       clipPaths.push(result.localPath);
     }
 
-    const concatFile = path.join(tmpDir, `tech-ai-concat-${Date.now()}.txt`);
-    fs.writeFileSync(concatFile, clipPaths.map(p => `file '${p}'`).join('\n'));
+    // Transcribe with Whisper for exact word-level kinetic subtitles
+    const whisper = new WhisperAligner();
+    let words: WhisperWordTiming[] = [];
+    try {
+      const wRes = await whisper.transcribeAudio(audioPath);
+      words = wRes.words;
+    } catch (e: any) {
+      console.warn('[Tech Reel - Whisper] Note:', e.message);
+    }
 
-    console.log('[Tech Reel] Assembling final 100% AI video Reel with audio & progress bar...');
-    const concatCmd = `ffmpeg -y -f concat -safe 0 -i "${concatFile}" -i "${audioPath}" -vf "drawbox=x=0:y=1908:w=iw*t/${totalDuration}:h=12:color=0x38bdf8@0.9:t=fill" -c:v libx264 -preset fast -crf 20 -pix_fmt yuv420p -r 30 -g 60 -b:v 5000k -c:a aac -b:a 192k -ar 44100 -ac 2 -af "volume=2.2" -movflags +faststart -shortest "${outputVideoPath}"`;
-    execSync(concatCmd, { stdio: 'inherit' });
+    console.log('[Tech Reel] Assembling final 100% AI video Reel with Remotion Kinetic Subtitles & Progress Bar...');
+    try {
+      const remotion = new RemotionReelRenderer();
+      await remotion.renderReel({
+        videoClips: clipPaths,
+        audioPath,
+        words,
+        headline: plan.headline,
+        channelName: '@officeseghartak97',
+        accentColor: '#38BDF8',
+      }, outputVideoPath, totalDuration);
+    } catch (remotionErr: any) {
+      console.warn('[Tech Reel - Remotion] Fallback to FFmpeg:', remotionErr.message);
+      const concatFile = path.join(tmpDir, `tech-ai-concat-${Date.now()}.txt`);
+      fs.writeFileSync(concatFile, clipPaths.map(p => `file '${p}'`).join('\n'));
+
+      const concatCmd = `ffmpeg -y -f concat -safe 0 -i "${concatFile}" -i "${audioPath}" -map 0:v:0 -map 1:a:0 -vf "drawbox=x=0:y=1908:w='max(1,min(iw,iw*t/${totalDuration.toFixed(2)}))':h=12:color=0x38bdf8@0.9:t=fill" -c:v libx264 -preset fast -crf 20 -pix_fmt yuv420p -r 30 -g 60 -b:v 5000k -c:a aac -b:a 192k -ar 44100 -ac 2 -af "volume=2.2" -movflags +faststart -shortest "${outputVideoPath}"`;
+      execSync(concatCmd, { stdio: 'inherit' });
+      if (fs.existsSync(concatFile)) fs.unlinkSync(concatFile);
+    }
 
     try {
       clipPaths.forEach(p => fs.existsSync(p) && fs.unlinkSync(p));
-      if (fs.existsSync(concatFile)) fs.unlinkSync(concatFile);
     } catch (_) {}
 
     return true;
