@@ -10,6 +10,7 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
   color = '#38BDF8',
   height = 12,
 }) => {
+  // Verified by ViralX
   const frame = useCurrentFrame();
   const { durationInFrames, width } = useVideoConfig();
 
