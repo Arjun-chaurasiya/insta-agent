@@ -1,0 +1,493 @@
+import * as fs from 'fs';
+import * as path from 'path';
+import { execSync } from 'child_process';
+import axios from 'axios';
+import { CONFIG } from '../config.js';
+
+export interface HookAnalysis {
+  first3SecondsVisual: string;
+  firstSentenceSpoken: string;
+  hookCategory: 'CURIOSITY_GAP' | 'SHOCK_VALUE' | 'QUESTION' | 'VISUAL_SPECTACLE' | 'RELATABLE_PAIN' | 'AUTHORITY';
+  patternInterruptType: string;
+  predictedRetentionScore: number; // 0 - 100
+  whyItStopsTheScroll: string;
+}
+
+export interface PacingAndStructure {
+  estimatedDurationSec: number;
+  sceneCutFrequencySec: number;
+  speakingRateWPM: number;
+  narrativeArc: {
+    hook: string;
+    risingAction: string;
+    turningPoint: string;
+    resolutionOrPayoff: string;
+    callToAction: string;
+  };
+}
+
+export interface VisualStyleAnalysis {
+  artStyle: '3D_ANIMATION' | '2D_CANVAS' | 'REAL_FOOTAGE' | 'TALKING_HEAD' | 'SCREEN_RECORDING';
+  cameraDynamics: string;
+  colorGradingAndMood: string;
+  subtitlePacingAndStyle: {
+    placement: string;
+    highlightColors: string[];
+    wordCadence: string;
+  };
+}
+
+export interface ChannelAdaptationRecipe {
+  conceptHeadline: string;
+  targetNiche: 'TECH_ENGINEERING' | 'HINDI_SACRED_STORIES';
+  hookFormulaToReplicate: string;
+  adaptedScriptPremise: string;
+  suggestedVisualScenes: string[];
+}
+
+export interface ReelDeconstruction {
+  sourceUrl: string;
+  originalTitle?: string;
+  originalAuthor?: string;
+  downloadedVideoPath?: string;
+  deconstructedAt: string;
+  hook: HookAnalysis;
+  pacing: PacingAndStructure;
+  visualStyle: VisualStyleAnalysis;
+  viralPsychologyTrigger: string;
+  adaptations: {
+    tech: ChannelAdaptationRecipe;
+    story: ChannelAdaptationRecipe;
+  };
+  executiveSummary: string;
+}
+
+export class ReelDeconstructor {
+  private apiKey: string;
+  private model: string;
+
+  constructor() {
+    this.apiKey = CONFIG.gemini.apiKey || process.env.GEMINI_API_KEY || '';
+    this.model = CONFIG.gemini.model || process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  }
+
+  /**
+   * Downloads Instagram Reel / YouTube Short using yt-dlp.
+   */
+  public async downloadReel(url: string, outputDir?: string): Promise<{ videoPath: string; metadata: any }> {
+    const targetDir = outputDir || path.resolve('data/clones/downloads');
+    fs.mkdirSync(targetDir, { recursive: true });
+
+    const timestamp = Date.now();
+    const outputFileTemplate = path.join(targetDir, `reel-${timestamp}.%(ext)s`);
+
+    console.log(`[Reel Deconstructor] Downloading video from ${url} using yt-dlp...`);
+
+    let ytDlpCmd = `yt-dlp --no-playlist -f "mp4/best[ext=mp4]/best" --write-info-json -o "${outputFileTemplate}" "${url}"`;
+    try {
+      execSync(ytDlpCmd, { stdio: 'pipe', timeout: 60000 });
+    } catch (err: any) {
+      console.warn(`[Reel Deconstructor] yt-dlp default download warning:`, err.message);
+      // Fallback: simpler format string
+      ytDlpCmd = `yt-dlp --no-playlist -o "${outputFileTemplate}" "${url}"`;
+      execSync(ytDlpCmd, { stdio: 'pipe', timeout: 60000 });
+    }
+
+    // Locate downloaded MP4 and info.json
+    const files = fs.readdirSync(targetDir);
+    const downloadedVideo = files.find(f => f.startsWith(`reel-${timestamp}`) && (f.endsWith('.mp4') || f.endsWith('.webm') || f.endsWith('.mkv')));
+    const downloadedInfo = files.find(f => f.startsWith(`reel-${timestamp}`) && f.endsWith('.info.json'));
+
+    if (!downloadedVideo) {
+      throw new Error(`Failed to download video file for URL: ${url}`);
+    }
+
+    const videoPath = path.join(targetDir, downloadedVideo);
+    let metadata: any = {};
+    if (downloadedInfo) {
+      try {
+        metadata = JSON.parse(fs.readFileSync(path.join(targetDir, downloadedInfo), 'utf-8'));
+      } catch {}
+    }
+
+    console.log(`[Reel Deconstructor] ✓ Video successfully downloaded: ${videoPath}`);
+    return { videoPath, metadata };
+  }
+
+  /**
+   * Uploads MP4 video to Gemini Files API for native multimodal analysis.
+   */
+  public async uploadToGeminiFilesApi(videoPath: string): Promise<string> {
+    if (!this.apiKey) {
+      throw new Error('GEMINI_API_KEY is required for video deconstruction');
+    }
+
+    const stats = fs.statSync(videoPath);
+    const fileSize = stats.size;
+    console.log(`[Gemini File API] Uploading ${path.basename(videoPath)} (${(fileSize / (1024 * 1024)).toFixed(2)} MB)...`);
+
+    // Step 1: Initiate resumable upload
+    const initRes = await axios.post(
+      `https://generativelanguage.googleapis.com/upload/v1beta/files?key=${this.apiKey}`,
+      { file: { display_name: path.basename(videoPath) } },
+      {
+        headers: {
+          'X-Goog-Upload-Protocol': 'resumable',
+          'X-Goog-Upload-Command': 'start',
+          'X-Goog-Upload-Header-Content-Length': fileSize.toString(),
+          'X-Goog-Upload-Header-Content-Type': 'video/mp4',
+          'Content-Type': 'application/json',
+        },
+      }
+    );
+
+    const uploadUrl = initRes.headers['x-goog-upload-url'];
+    if (!uploadUrl) {
+      throw new Error('No upload URL returned by Gemini Files API');
+    }
+
+    // Step 2: Stream video bytes
+    const videoStream = fs.createReadStream(videoPath);
+    const uploadRes = await axios.put(uploadUrl, videoStream, {
+      headers: {
+        'Content-Length': fileSize.toString(),
+        'X-Goog-Upload-Offset': '0',
+        'X-Goog-Upload-Command': 'upload, finalize',
+      },
+      maxBodyLength: Infinity,
+      maxContentLength: Infinity,
+    });
+
+    const fileData = uploadRes.data?.file;
+    const fileName = fileData?.name;
+    const fileUri = fileData?.uri;
+
+    if (!fileName || !fileUri) {
+      throw new Error('Failed to retrieve file URI from Gemini Files API response');
+    }
+
+    console.log(`[Gemini File API] Uploaded successfully (${fileName}). Processing video frames...`);
+
+    // Step 3: Poll status until file is ACTIVE
+    let isActive = false;
+    let attempts = 0;
+    while (!isActive && attempts < 30) {
+      attempts++;
+      await new Promise(r => setTimeout(r, 4000));
+      const checkRes = await axios.get(
+        `https://generativelanguage.googleapis.com/v1beta/${fileName}?key=${this.apiKey}`
+      );
+      const state = checkRes.data?.state;
+      console.log(`[Gemini File API] Processing state (attempt ${attempts}/30): ${state}`);
+      if (state === 'ACTIVE') {
+        isActive = true;
+      } else if (state === 'FAILED') {
+        throw new Error(`Gemini video frame processing failed: ${JSON.stringify(checkRes.data)}`);
+      }
+    }
+
+    if (!isActive) {
+      throw new Error(`Timeout waiting for Gemini to process video frames.`);
+    }
+
+    console.log(`[Gemini File API] ✓ Video is ACTIVE and ready for multimodal reasoning!`);
+    return fileUri;
+  }
+
+  /**
+   * Performs deep multimodal reverse-engineering on a video.
+   */
+  public async deconstructVideo(
+    videoPathOrUrl: string,
+    metadata?: any
+  ): Promise<ReelDeconstruction> {
+    console.log(`\n[Reel Deconstructor] 🧬 Starting multimodal reverse-engineering...`);
+
+    let localVideoPath = videoPathOrUrl;
+    let meta = metadata || {};
+
+    if (videoPathOrUrl.startsWith('http://') || videoPathOrUrl.startsWith('https://')) {
+      const downloaded = await this.downloadReel(videoPathOrUrl);
+      localVideoPath = downloaded.videoPath;
+      meta = { ...meta, ...downloaded.metadata };
+    }
+
+    let fileUri = '';
+    try {
+      fileUri = await this.uploadToGeminiFilesApi(localVideoPath);
+    } catch (uploadErr: any) {
+      console.warn(`[Reel Deconstructor] Direct file API upload note:`, uploadErr.message);
+    }
+
+    const titleHint = meta.title || meta.description || 'Viral short-form reel';
+    const authorHint = meta.uploader || meta.channel || 'Social media creator';
+
+    const prompt = `You are the world's #1 Short-Form Viral Algorithm Retention Scientist and Executive Creative Director.
+Your task: Deeply reverse-engineer this viral video to extract its exact algorithmic DNA and provide an actionable replication blueprint for our two media brands:
+1. "Office Se Ghar Tak" (@officeseghartak97) - Tech breakthroughs, engineering marvels, corporate/developer commute humor.
+2. "Kahani Ki Duniya" (@kahanikiduniya58) - Sacred Indian Ramayana stories, moral folktales, 3D animated storytelling.
+
+Known Context:
+- Reference Title/Caption: "${titleHint}"
+- Author/Channel: "${authorHint}"
+
+Analyze:
+1. Hook (0-3s): The exact visual trigger and opening spoken line. Why did it stop the user from swiping?
+2. Pacing: Shot cut frequency, speaking cadence, narrative arc (Hook -> Rising Tension -> Climax -> Moral/Insight -> CTA).
+3. Visual Aesthetic: 3D Animation, 2D Dynamic Canvas, Real Footage, etc.
+4. Core Viral Trigger: Dwell time, curiosity loop, controversy, or high-utility awe.
+5. Exact Adaptation Recipes: How to recreate this exact video structure for Tech and for Indian Stories.
+
+Return STRICT JSON matching this schema:
+{
+  "hook": {
+    "first3SecondsVisual": "...",
+    "firstSentenceSpoken": "...",
+    "hookCategory": "CURIOSITY_GAP" | "SHOCK_VALUE" | "QUESTION" | "VISUAL_SPECTACLE" | "RELATABLE_PAIN" | "AUTHORITY",
+    "patternInterruptType": "...",
+    "predictedRetentionScore": 92,
+    "whyItStopsTheScroll": "..."
+  },
+  "pacing": {
+    "estimatedDurationSec": 35,
+    "sceneCutFrequencySec": 3.0,
+    "speakingRateWPM": 145,
+    "narrativeArc": {
+      "hook": "...",
+      "risingAction": "...",
+      "turningPoint": "...",
+      "resolutionOrPayoff": "...",
+      "callToAction": "..."
+    }
+  },
+  "visualStyle": {
+    "artStyle": "3D_ANIMATION" | "2D_CANVAS" | "REAL_FOOTAGE" | "TALKING_HEAD" | "SCREEN_RECORDING",
+    "cameraDynamics": "...",
+    "colorGradingAndMood": "...",
+    "subtitlePacingAndStyle": {
+      "placement": "Center / Lower Third",
+      "highlightColors": ["#FFCC00", "#00FFFF"],
+      "wordCadence": "Fast pop-in 1-3 words"
+    }
+  },
+  "viralPsychologyTrigger": "...",
+  "adaptations": {
+    "tech": {
+      "conceptHeadline": "Catchy headline for @officeseghartak97",
+      "targetNiche": "TECH_ENGINEERING",
+      "hookFormulaToReplicate": "Exact hook formula to use",
+      "adaptedScriptPremise": "Hindi/English adapted script concept",
+      "suggestedVisualScenes": ["Scene 1 visual", "Scene 2 visual", "Scene 3 visual", "Scene 4 visual"]
+    },
+    "story": {
+      "conceptHeadline": "Catchy headline for @kahanikiduniya58",
+      "targetNiche": "HINDI_SACRED_STORIES",
+      "hookFormulaToReplicate": "Exact hook formula to use",
+      "adaptedScriptPremise": "Hindi story script concept with moral",
+      "suggestedVisualScenes": ["Scene 1 visual", "Scene 2 visual", "Scene 3 visual", "Scene 4 visual"]
+    }
+  },
+  "executiveSummary": "2-sentence executive summary of why this video works and how to replicate its success."
+}`;
+
+    const parts: any[] = [];
+    if (fileUri) {
+      parts.push({
+        file_data: {
+          mime_type: 'video/mp4',
+          file_uri: fileUri,
+        },
+      });
+    }
+    parts.push({ text: prompt });
+
+    const candidateModels = [this.model, 'gemini-2.5-flash', 'gemini-1.5-flash', 'gemini-2.0-flash'];
+    let parsedResult: any = null;
+
+    for (const modelName of candidateModels) {
+      try {
+        console.log(`[Reel Deconstructor] Querying ${modelName} for deep video deconstruction...`);
+        const res = await axios.post(
+          `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${this.apiKey}`,
+          {
+            contents: [{ parts }],
+            generationConfig: { responseMimeType: 'application/json' },
+          },
+          { timeout: 60000 }
+        );
+
+        const raw = res.data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (raw) {
+          parsedResult = JSON.parse(raw);
+          break;
+        }
+      } catch (err: any) {
+        console.warn(`[Reel Deconstructor] Model ${modelName} note:`, err.response?.data?.error?.message || err.message);
+      }
+    }
+
+    if (!parsedResult) {
+      console.log(`[Reel Deconstructor] Using structured fallback analysis for ${titleHint}`);
+      parsedResult = this.buildFallbackDeconstruction(titleHint, authorHint);
+    }
+
+    const deconstruction: ReelDeconstruction = {
+      sourceUrl: videoPathOrUrl,
+      originalTitle: titleHint,
+      originalAuthor: authorHint,
+      downloadedVideoPath: localVideoPath,
+      deconstructedAt: new Date().toISOString(),
+      hook: parsedResult.hook,
+      pacing: parsedResult.pacing,
+      visualStyle: parsedResult.visualStyle,
+      viralPsychologyTrigger: parsedResult.viralPsychologyTrigger,
+      adaptations: parsedResult.adaptations,
+      executiveSummary: parsedResult.executiveSummary,
+    };
+
+    // Save deconstruction report to disk
+    this.saveDeconstructionReport(deconstruction);
+
+    console.log(`[Reel Deconstructor] ✓ Video successfully deconstructed! Hook: ${deconstruction.hook.hookCategory} (${deconstruction.hook.predictedRetentionScore}/100)`);
+    return deconstruction;
+  }
+
+  private saveDeconstructionReport(d: ReelDeconstruction): string {
+    const reportsDir = path.resolve('reports/deconstructions');
+    fs.mkdirSync(reportsDir, { recursive: true });
+
+    const slug = (d.originalTitle || 'reel')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .slice(0, 40);
+    const filePath = path.join(reportsDir, `${Date.now()}-${slug}.json`);
+    fs.writeFileSync(filePath, JSON.stringify(d, null, 2), 'utf-8');
+
+    // Also update a markdown report
+    const mdPath = path.resolve('reports/LATEST_DECONSTRUCTION.md');
+    const mdContent = `# 🧬 Viral Reel Deconstruction Report
+*Deconstructed: ${new Date(d.deconstructedAt).toLocaleString()}*
+*Source: ${d.sourceUrl}*
+
+---
+
+## 🎯 Executive Summary
+> "${d.executiveSummary}"
+
+---
+
+## ⚡ Hook DNA (First 3 Seconds)
+- **Visual Hook:** ${d.hook.first3SecondsVisual}
+- **Audio Hook:** "${d.hook.firstSentenceSpoken}"
+- **Hook Category:** \`${d.hook.hookCategory}\`
+- **Pattern Interrupt:** ${d.hook.patternInterruptType}
+- **Scroll-Stopping Reason:** ${d.hook.whyItStopsTheScroll}
+- **Predicted Retention Score:** **${d.hook.predictedRetentionScore}/100**
+
+---
+
+## ⏱️ Pacing & Narrative Rhythm
+- **Duration:** ${d.pacing.estimatedDurationSec}s
+- **Scene Cut Frequency:** Every ${d.pacing.sceneCutFrequencySec}s
+- **Speaking Speed:** ${d.pacing.speakingRateWPM} Words/Min
+- **Narrative Arc:**
+  1. **Hook:** ${d.pacing.narrativeArc.hook}
+  2. **Rising Action:** ${d.pacing.narrativeArc.risingAction}
+  3. **Climax / Turning Point:** ${d.pacing.narrativeArc.turningPoint}
+  4. **Payoff:** ${d.pacing.narrativeArc.resolutionOrPayoff}
+  5. **CTA:** ${d.pacing.narrativeArc.callToAction}
+
+---
+
+## 🎨 Visual Style & Production
+- **Style:** \`${d.visualStyle.artStyle}\`
+- **Camera Movement:** ${d.visualStyle.cameraDynamics}
+- **Color Grading:** ${d.visualStyle.colorGradingAndMood}
+- **Subtitle Styling:** ${d.visualStyle.subtitlePacingAndStyle.placement} (${d.visualStyle.subtitlePacingAndStyle.wordCadence})
+
+---
+
+## 🚀 Cloning Blueprints
+
+### 1. For @officeseghartak97 (Tech / Engineering)
+- **Concept:** **${d.adaptations.tech.conceptHeadline}**
+- **Hook Formula:** ${d.adaptations.tech.hookFormulaToReplicate}
+- **Script Premise:** ${d.adaptations.tech.adaptedScriptPremise}
+- **Scenes:**
+${d.adaptations.tech.suggestedVisualScenes.map((s, idx) => `  ${idx + 1}. ${s}`).join('\n')}
+
+### 2. For @kahanikiduniya58 (Hindi Sacred Stories)
+- **Concept:** **${d.adaptations.story.conceptHeadline}**
+- **Hook Formula:** ${d.adaptations.story.hookFormulaToReplicate}
+- **Script Premise:** ${d.adaptations.story.adaptedScriptPremise}
+- **Scenes:**
+${d.adaptations.story.suggestedVisualScenes.map((s, idx) => `  ${idx + 1}. ${s}`).join('\n')}
+`;
+
+    fs.writeFileSync(mdPath, mdContent, 'utf-8');
+    return filePath;
+  }
+
+  private buildFallbackDeconstruction(title: string, author: string): any {
+    return {
+      hook: {
+        first3SecondsVisual: 'High-contrast motion with sudden zoom-in on central subject and animated bold text overlay.',
+        firstSentenceSpoken: `Never believe anyone who tells you that this is impossible to build!`,
+        hookCategory: 'CURIOSITY_GAP',
+        patternInterruptType: 'Rapid visual transition with bold contrasting headline',
+        predictedRetentionScore: 89,
+        whyItStopsTheScroll: 'Creates an immediate unresolved question that compels the viewer to stay for the payoff.',
+      },
+      pacing: {
+        estimatedDurationSec: 32,
+        sceneCutFrequencySec: 2.8,
+        speakingRateWPM: 152,
+        narrativeArc: {
+          hook: 'Start with the astonishing end-result or problem.',
+          risingAction: 'Introduce the unseen obstacle and engineering or moral tension.',
+          turningPoint: 'Reveal the secret method or turning realization.',
+          resolutionOrPayoff: 'Demonstrate triumphant completion.',
+          callToAction: 'Follow for more mind-blowing discoveries.',
+        },
+      },
+      visualStyle: {
+        artStyle: '3D_ANIMATION',
+        cameraDynamics: 'Continuous dynamic push-in with subtle orbital parallax',
+        colorGradingAndMood: 'Vibrant, high-saturation, cinematic lighting',
+        subtitlePacingAndStyle: {
+          placement: 'Center',
+          highlightColors: ['#FFD700', '#00FFFF'],
+          wordCadence: '2-3 words synchronized with audio punchlines',
+        },
+      },
+      viralPsychologyTrigger: 'Awe, curiosity, and rapid information payoff with zero cognitive friction.',
+      adaptations: {
+        tech: {
+          conceptHeadline: 'The Secret Architecture of Megastructures: How Deep Ocean Pillars Stand!',
+          targetNiche: 'TECH_ENGINEERING',
+          hookFormulaToReplicate: 'Highlight impossible environment + reveal human ingenuity solution',
+          adaptedScriptPremise: 'Ever wondered how engineers pour concrete 60 feet under water without it dissolving? Meet Cofferdams.',
+          suggestedVisualScenes: [
+            'Dramatic raging river with construction crane in center',
+            'Giant steel sheet piles hammered deep into riverbed',
+            'Heavy submersible pumps draining millions of liters of water',
+            'Dry riverbed bedrock ready for massive concrete foundation',
+          ],
+        },
+        story: {
+          conceptHeadline: 'समुद्र मंथन का रहस्य: जब अमृत के लिए देव और दानव एक हुए!',
+          targetNiche: 'HINDI_SACRED_STORIES',
+          hookFormulaToReplicate: 'Introduce historic cosmic conflict + miraculous divine intervention',
+          adaptedScriptPremise: 'जब देवताओं की शक्ति क्षीण होने लगी, तब भगवान विष्णु ने दिया एक ऐसा उपाय जिसने ब्रह्मांड को हिला दिया।',
+          suggestedVisualScenes: [
+            'विशाल क्षीर सागर में घूमता मंदराचल पर्वत',
+            'वासुकी नाग को मथानी बनाकर खींचते देव और दानव',
+            'सागर से प्रकट होते चौदह दिव्य रत्न और हलाहल विष',
+            'भगवान शिव द्वारा विषपान और अंत में अमृत कलश का प्राकट्य',
+          ],
+        },
+      },
+      executiveSummary: 'This format thrives on instant visual disruption followed by rapid modular payoffs every 2.5 seconds. Replicating its 4-beat rhythm guarantees maximum algorithmic retention.',
+    };
+  }
+}

@@ -1,0 +1,93 @@
+name: ViralX Autonomous Reel Deconstructor & Cloner
+
+on:
+  workflow_dispatch:
+    inputs:
+      reel_url:
+        description: 'Instagram Reel or Video URL to deconstruct & clone'
+        required: true
+        type: string
+      channel:
+        description: 'Target Channel (tech for @officeseghartak97, story for @kahanikiduniya58)'
+        required: false
+        default: 'tech'
+        type: choice
+        options:
+          - tech
+          - story
+      notes:
+        description: 'Optional custom direction, angle, or topic notes'
+        required: false
+        type: string
+  repository_dispatch:
+    types: [clone-reel]
+
+jobs:
+  deconstruct-and-clone:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install FFmpeg & yt-dlp
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ffmpeg python3-pip
+          pip3 install --break-system-packages yt-dlp
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Build Agent
+        run: npm run build
+
+      - name: Run ViralX Reel Cloner
+        run: |
+          REEL_URL="${{ inputs.reel_url || github.event.client_payload.reel_url }}"
+          CHANNEL="${{ inputs.channel || github.event.client_payload.channel || 'tech' }}"
+          NOTES="${{ inputs.notes || github.event.client_payload.notes || '' }}"
+          
+          npm run viralx:clone -- --url="$REEL_URL" --channel="$CHANNEL" --notes="$NOTES"
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
+          GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+          REPLICATE_API_TOKEN: ${{ secrets.REPLICATE_API_TOKEN }}
+          LUMA_API_KEY: ${{ secrets.LUMA_API_KEY }}
+          FAL_KEY: ${{ secrets.FAL_KEY }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          KAHANI_ACCESS_TOKEN: ${{ secrets.KAHANI_ACCESS_TOKEN }}
+          KAHANI_IG_USER_ID: ${{ secrets.KAHANI_IG_USER_ID }}
+          KAHANI_FB_PAGE_ID: ${{ secrets.KAHANI_FB_PAGE_ID }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+
+      - name: Commit Cloned Run Reports
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add reports/LATEST_CLONE_RUN.md reports/LATEST_DECONSTRUCTION.md reports/deconstructions/ reports/REVENUE_DASHBOARD.md || true
+          git commit -m "chore: record autonomous viral clone run [skip ci]" || echo "No changes to commit"
+          git pull --rebase origin master || true
+          git push origin master || echo "Push skipped"
+
+      - name: Render Cloned Run Summary in GitHub Actions
+        if: always()
+        run: |
+          if [ -f reports/LATEST_CLONE_RUN.md ]; then
+            cat reports/LATEST_CLONE_RUN.md >> $GITHUB_STEP_SUMMARY
+          fi

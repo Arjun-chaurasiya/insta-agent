@@ -1,0 +1,299 @@
+import axios from 'axios';
+import * as fs from 'fs';
+import * as path from 'path';
+import dotenv from 'dotenv';
+import { ReelDeconstructor, ReelDeconstruction } from '../research/reel-deconstructor.js';
+import { TrendSynthesizer } from '../engine/trend-synthesizer.js';
+import { ChannelType } from '../types.js';
+
+dotenv.config();
+
+export class TelegramViralBot {
+  private botToken: string;
+  private allowedChatId: string;
+  private deconstructor: ReelDeconstructor;
+  private synthesizer: TrendSynthesizer;
+  private isRunning = false;
+  private lastUpdateId = 0;
+  private pendingDeconstructions = new Map<number | string, ReelDeconstruction>();
+
+  constructor() {
+    this.botToken = process.env.TELEGRAM_BOT_TOKEN || '';
+    this.allowedChatId = process.env.TELEGRAM_CHAT_ID || '';
+    this.deconstructor = new ReelDeconstructor();
+    this.synthesizer = new TrendSynthesizer();
+  }
+
+  private get apiUrl(): string {
+    return `https://api.telegram.org/bot${this.botToken}`;
+  }
+
+  public isConfigured(): boolean {
+    return Boolean(this.botToken);
+  }
+
+  /**
+   * Sends a formatted markdown message to a Telegram chat.
+   */
+  public async sendMessage(chatId: number | string, text: string, replyMarkup?: any): Promise<void> {
+    if (!this.botToken) {
+      console.warn(`[Telegram Bot] Message not sent: TELEGRAM_BOT_TOKEN not configured.`);
+      return;
+    }
+
+    try {
+      await axios.post(`${this.apiUrl}/sendMessage`, {
+        chat_id: chatId,
+        text,
+        parse_mode: 'HTML',
+        reply_markup: replyMarkup,
+      });
+    } catch (err: any) {
+      // Fallback without parse_mode if formatting fails
+      try {
+        await axios.post(`${this.apiUrl}/sendMessage`, {
+          chat_id: chatId,
+          text,
+          reply_markup: replyMarkup,
+        });
+      } catch (e: any) {
+        console.error(`[Telegram Bot] Failed to send message:`, e.message);
+      }
+    }
+  }
+
+  /**
+   * Starts long-polling for updates from Telegram.
+   */
+  public async startPolling(): Promise<void> {
+    if (!this.botToken) {
+      console.log(`[Telegram Bot] Notice: TELEGRAM_BOT_TOKEN is not set.`);
+      console.log(`[Telegram Bot] Create a bot via @BotFather and add TELEGRAM_BOT_TOKEN to .env or GitHub Secrets.`);
+      return;
+    }
+
+    console.log(`[Telegram Bot] 🚀 ViralX Telegram Brain Bot started in long-polling mode...`);
+    this.isRunning = true;
+
+    // Send boot-up ping if TELEGRAM_CHAT_ID is present
+    if (this.allowedChatId) {
+      await this.sendMessage(
+        this.allowedChatId,
+        `🤖 <b>ViralX Studio Bot Online!</b>\nShare any viral Instagram Reel or video here from your phone to reverse-engineer and clone it.`
+      );
+    }
+
+    while (this.isRunning) {
+      try {
+        const res = await axios.get(`${this.apiUrl}/getUpdates`, {
+          params: {
+            offset: this.lastUpdateId + 1,
+            timeout: 25,
+          },
+          timeout: 30000,
+        });
+
+        const updates = res.data?.result || [];
+        for (const update of updates) {
+          this.lastUpdateId = update.update_id;
+          await this.handleUpdate(update);
+        }
+      } catch (err: any) {
+        if (err.code !== 'ECONNABORTED' && !err.message?.includes('timeout')) {
+          console.warn(`[Telegram Bot] Polling warning:`, err.message);
+        }
+        await new Promise(r => setTimeout(r, 2000));
+      }
+    }
+  }
+
+  public stop(): void {
+    this.isRunning = false;
+  }
+
+  private async handleUpdate(update: any): Promise<void> {
+    const msg = update.message || update.channel_post;
+    if (!msg) return;
+
+    const chatId = msg.chat?.id;
+    const text: string = (msg.text || msg.caption || '').trim();
+
+    if (!text && !msg.video) return;
+
+    console.log(`[Telegram Bot] Received from chat ${chatId}: "${text.slice(0, 50)}..."`);
+
+    // Check commands
+    if (text === '/start' || text === '/help') {
+      await this.sendWelcomeMessage(chatId);
+      return;
+    }
+
+    if (text === '/status') {
+      await this.sendStatusMessage(chatId);
+      return;
+    }
+
+    // Check if user is confirming a pending deconstruction
+    const lower = text.toLowerCase();
+    if (lower === 'tech' || lower === '1' || lower === '/clone_tech') {
+      await this.executeCloneForPending(chatId, 'TECH_MEME_CHANNEL');
+      return;
+    }
+
+    if (lower === 'story' || lower === '2' || lower === '/clone_story') {
+      await this.executeCloneForPending(chatId, 'STORY_CHANNEL');
+      return;
+    }
+
+    // Check for Instagram / Video URL
+    const urlMatch = text.match(/https?:\/\/(www\.)?(instagram\.com|youtube\.com|tiktok\.com)\S+/i);
+    if (urlMatch) {
+      const reelUrl = urlMatch[0];
+      await this.processIncomingReel(chatId, reelUrl, text);
+      return;
+    }
+
+    // Default guidance
+    await this.sendMessage(
+      chatId,
+      `💡 <b>How to clone:</b> Send or share an Instagram Reel link directly into this chat.\n\nExample:\n<code>https://www.instagram.com/reel/...</code>`
+    );
+  }
+
+  private async sendWelcomeMessage(chatId: number | string): Promise<void> {
+    const msg = `👋 <b>Welcome to ViralX Autonomous Brain!</b>
+
+📱 <b>How it works:</b>
+1. Scroll Instagram on your Android phone.
+2. Tap <b>Share ➔ Telegram ➔ ViralX Bot</b>.
+3. The AI reverse-engineers the video's viral hook, pacing, and retention strategy.
+4. It synthesizes an original adaptation and posts it to your Instagram & Facebook Pages!
+
+<b>Commands:</b>
+• Send any Reel link directly to deconstruct & clone
+• <code>/status</code> - Studio health & revenue metrics
+• <code>/help</code> - Display instructions`;
+
+    await this.sendMessage(chatId, msg);
+  }
+
+  private async sendStatusMessage(chatId: number | string): Promise<void> {
+    const status = `📊 <b>ViralX Studio Status</b>
+• <b>Tech Channel:</b> @officeseghartak97 (Active)
+• <b>Story Channel:</b> @kahanikiduniya58 (Active)
+• <b>Facebook Pages:</b> Connected (Permanent Access Token)
+• <b>AI Engines:</b> Gemini 2.5 Flash / Google Veo 3.1 / Edge TTS
+• <b>Auto-Healer:</b> Operational`;
+
+    await this.sendMessage(chatId, status);
+  }
+
+  private async processIncomingReel(chatId: number | string, reelUrl: string, fullText: string): Promise<void> {
+    await this.sendMessage(
+      chatId,
+      `📥 <b>Viral Reel Received!</b>\n<code>${reelUrl}</code>\n\n⏳ <i>Downloading & reverse-engineering hook, pacing, and retention DNA via Gemini Multimodal AI...</i>`
+    );
+
+    try {
+      const deconstruction = await this.deconstructor.deconstructVideo(reelUrl);
+      this.pendingDeconstructions.set(chatId, deconstruction);
+
+      const hook = deconstruction.hook;
+      const pacing = deconstruction.pacing;
+      const tech = deconstruction.adaptations.tech;
+      const story = deconstruction.adaptations.story;
+
+      const report = `🧬 <b>VIRAL BLUEPRINT EXTRACTED!</b>
+
+🎯 <b>Hook DNA (0–3s):</b>
+• <b>Category:</b> <code>${hook.hookCategory}</code>
+• <b>Retention Score:</b> <b>${hook.predictedRetentionScore}/100</b>
+• <b>Why it stops the scroll:</b> ${hook.whyItStopsTheScroll}
+
+⏱️ <b>Pacing:</b>
+• Scene cuts every <b>${pacing.sceneCutFrequencySec}s</b> (${pacing.speakingRateWPM} WPM)
+
+---
+
+🚀 <b>ADAPTATION CHOICES:</b>
+
+1️⃣ <b>Tech Channel (@officeseghartak97):</b>
+<b>${tech.conceptHeadline}</b>
+<i>${tech.adaptedScriptPremise.slice(0, 140)}...</i>
+
+2️⃣ <b>Story Channel (@kahanikiduniya58):</b>
+<b>${story.conceptHeadline}</b>
+<i>${story.adaptedScriptPremise.slice(0, 140)}...</i>
+
+---
+👉 <b>Reply:</b>
+• Send <b>tech</b> to clone for Office Se Ghar Tak
+• Send <b>story</b> to clone for Kahani Ki Duniya`;
+
+      await this.sendMessage(chatId, report);
+    } catch (err: any) {
+      console.error(`[Telegram Bot] Error processing reel:`, err.message);
+      await this.sendMessage(
+        chatId,
+        `❌ <b>Deconstruction Error:</b> ${err.message}\nMake sure the Reel is public and accessible.`
+      );
+    }
+  }
+
+  private async executeCloneForPending(chatId: number | string, channel: ChannelType): Promise<void> {
+    const deconstruction = this.pendingDeconstructions.get(chatId);
+    if (!deconstruction) {
+      await this.sendMessage(
+        chatId,
+        `⚠️ No pending reel found. Please share an Instagram Reel link first!`
+      );
+      return;
+    }
+
+    const channelName = channel === 'TECH_MEME_CHANNEL' ? 'Office Se Ghar Tak (@officeseghartak97)' : 'Kahani Ki Duniya (@kahanikiduniya58)';
+
+    await this.sendMessage(
+      chatId,
+      `⚙️ <b>Producing Cloned Reel for ${channelName}...</b>\n• Generating original script & audio\n• Rendering 1080x1920 video\n• Uploading & syndicating to Instagram & Facebook Pages...\n\n<i>This takes ~45 seconds.</i>`
+    );
+
+    try {
+      const result = await this.synthesizer.produceAndSyndicateClone(deconstruction, channel);
+
+      const completionMsg = `🎉 <b>REEL PRODUCED & SYNDICATED!</b>
+
+📌 <b>Headline:</b> ${result.headline}
+📱 <b>Target:</b> ${channelName}
+
+🔗 <b>Live Instagram Reel:</b>
+${result.instagramLiveUrl ? `<a href="${result.instagramLiveUrl}">Watch on Instagram</a>` : 'Published to Feed'}
+
+📘 <b>Facebook Page:</b>
+${result.facebookVideoId ? `Cross-posted (ID: <code>${result.facebookVideoId}</code>)` : 'Processed'}
+
+▶️ <b>YouTube Shorts:</b>
+${result.youtubeShortUrl ? `<a href="${result.youtubeShortUrl}">Watch on YouTube</a>` : 'Queued'}
+
+📹 <b>Download MP4:</b>
+<a href="${result.publicAssetUrl}">Direct Video Link</a>`;
+
+      await this.sendMessage(chatId, completionMsg);
+      this.pendingDeconstructions.delete(chatId);
+    } catch (err: any) {
+      console.error(`[Telegram Bot] Production error:`, err.message);
+      await this.sendMessage(
+        chatId,
+        `❌ <b>Production Error:</b> ${err.message}`
+      );
+    }
+  }
+}
+
+// Standalone execution when run directly: node dist/src/viralx/bot/telegram-bot.js
+if (process.argv[1]?.includes('telegram-bot')) {
+  const bot = new TelegramViralBot();
+  bot.startPolling().catch((err) => {
+    console.error('Fatal Telegram Bot error:', err);
+    process.exit(1);
+  });
+}

@@ -15,6 +15,9 @@ import { AnimationQualityGate } from '../src/story/animation-quality-gate.js';
 import { StoryAnalyzer } from '../src/story/story-analyzer.js';
 import { MultiCharacterRenderer } from '../src/story/multi-character-renderer.js';
 import { sanitizeAndParseJson, createFallbackStoryScript, findNextPendingRamayanaStory, distributeNarrationIntoScenes } from '../src/story-agent.js';
+import { ReelDeconstructor } from '../src/viralx/research/reel-deconstructor.js';
+import { TrendSynthesizer } from '../src/viralx/engine/trend-synthesizer.js';
+import { TelegramViralBot } from '../src/viralx/bot/telegram-bot.js';
 
 async function runViralXTests() {
   console.log(`\n============================================================`);
@@ -390,6 +393,51 @@ async function runViralXTests() {
     }
   } catch (err: any) {
     assert(false, `Ramayana Episode Queue test failed: ${err.message}`);
+  }
+
+  // --- Test 16: Reel Deconstructor & Multimodal Viral Reverse Engineering ---
+  console.log('\n[Phase 10] Testing Reel Deconstructor & Trend Synthesizer Pipeline...');
+  try {
+    const deconstructor = new ReelDeconstructor();
+    assert(deconstructor !== null, 'ReelDeconstructor successfully instantiated');
+
+    // Test deconstruction data structure
+    const sampleDeconstruction = (deconstructor as any).buildFallbackDeconstruction('How Deep Bridge Pillars Stand Under Water', 'MegaEngineering');
+    assert(Boolean(sampleDeconstruction.hook.first3SecondsVisual), 'Deconstruction contains 0-3s visual hook analysis');
+    assert(typeof sampleDeconstruction.hook.predictedRetentionScore === 'number', 'Predicted retention score is valid number');
+    assert(Boolean(sampleDeconstruction.pacing.narrativeArc.hook), 'Narrative arc contains hook definition');
+    assert(Boolean(sampleDeconstruction.adaptations.tech.conceptHeadline), 'Contains Tech channel adaptation blueprint');
+    assert(Boolean(sampleDeconstruction.adaptations.story.conceptHeadline), 'Contains Story channel adaptation blueprint');
+
+    // Test Trend Synthesizer Plan Generation
+    const synthesizer = new TrendSynthesizer();
+    assert(synthesizer !== null, 'TrendSynthesizer successfully instantiated');
+
+    const techPlan = (synthesizer as any).buildFallbackPlan(sampleDeconstruction.adaptations.tech, 'TECH_MEME_CHANNEL');
+    assert(Boolean(techPlan.headline), 'Tech cloned plan contains catchy headline');
+    assert(techPlan.scenes.length === 4, 'Tech cloned plan contains exactly 4 visual scenes');
+    assert(Boolean(techPlan.voiceoverScript), 'Tech cloned plan contains complete voiceover narration');
+    assert(Boolean(techPlan.hashtags), 'Tech cloned plan contains SEO hashtags');
+
+    const storyPlan = (synthesizer as any).buildFallbackPlan(sampleDeconstruction.adaptations.story, 'STORY_CHANNEL');
+    assert(Boolean(storyPlan.headline), 'Story cloned plan contains catchy Hindi headline');
+    assert(storyPlan.scenes.length === 4, 'Story cloned plan contains exactly 4 visual scenes');
+    assert(Boolean(storyPlan.engagementQuestion), 'Story cloned plan contains audience engagement prompt');
+
+    // Test Scene Card Rendering
+    const tmpCardsDir = '/tmp/viralx-test-cards';
+    const cardPaths = synthesizer.renderSceneCards(techPlan, tmpCardsDir);
+    assert(cardPaths.length === 4, 'Rendered exactly 4 scene cards for 1080x1920 video composition');
+    assert(cardPaths.every(p => fs.existsSync(p)), 'All rendered scene card PNGs exist on disk');
+
+    // Clean up test card images
+    cardPaths.forEach(p => fs.existsSync(p) && fs.unlinkSync(p));
+
+    // Test Telegram Bot Instantiation
+    const bot = new TelegramViralBot();
+    assert(typeof bot.isConfigured === 'function', 'TelegramViralBot exposes isConfigured check');
+  } catch (err: any) {
+    assert(false, `Reel Deconstructor & Trend Synthesizer test failed: ${err.message}`);
   }
 
   console.log(`\n============================================================`);

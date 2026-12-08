@@ -16,6 +16,8 @@
     "viralx:improve": "node dist/src/viralx/devops/repo-improver.js",
     "agent:heal": "node dist/src/viralx/devops/workflow-healer.js",
     "agent:heal-run": "node dist/src/viralx/devops/workflow-healer.js --run",
+    "start:bot": "node dist/src/viralx/bot/telegram-bot.js",
+    "viralx:clone": "node dist/src/viralx/cli/clone-runner.js",
     "test": "node dist/tests/viralx.test.js",
     "build": "tsc"
   },
