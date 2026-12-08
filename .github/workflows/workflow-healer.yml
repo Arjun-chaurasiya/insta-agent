@@ -87,13 +87,13 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git pull --rebase -X theirs origin master || git pull --rebase origin master || true
-          git add .github/healer_state.json LATEST_HEALER_RUN.md || true
+          git add .github/healer_state.json reports/LATEST_HEALER_RUN.md || true
           git commit -m "chore(healer): record autonomous repair report [skip ci]" || echo "No changes to commit"
           git push origin master || echo "Push skipped"
 
       - name: Render Repair Summary to GitHub Actions
         if: always()
         run: |
-          if [ -f LATEST_HEALER_RUN.md ]; then
-            cat LATEST_HEALER_RUN.md >> $GITHUB_STEP_SUMMARY
+          if [ -f reports/LATEST_HEALER_RUN.md ]; then
+            cat reports/LATEST_HEALER_RUN.md >> $GITHUB_STEP_SUMMARY
           fi

@@ -58,7 +58,7 @@ Analytics Engine        Hook Matrix                 Studio                Self-I
 * Evaluates the repository codebase with Gemini AI for viral retention hooks, performance, and code quality.
 * Validates changes with `npm run build && npm test` (100% test passing required).
 * Automatically commits and pushes verified improvements directly to `master` so the next scheduled run immediately uses the latest code.
-* Logs all improvements to `VIRALX_IMPROVEMENTS.md`.
+* Logs all improvements to `reports/VIRALX_IMPROVEMENTS.md`.
 
 ### 5. Interactive Web Dashboard (`src/viralx/dashboard/`)
 * Real-time dark-mode glassmorphic dashboard on port 3000.
@@ -70,11 +70,11 @@ Analytics Engine        Hook Matrix                 Studio                Self-I
 
 Every autonomous run maintains transparent, human-readable Markdown logs:
 
-* [`VIRALX_STRATEGIC_BLUEPRINT.md`](./VIRALX_STRATEGIC_BLUEPRINT.md): Master architecture covering audio-video precision standards, multi-platform market research (Google Trends, Reddit, Instagram), and long-term enterprise reliability.
-* [`LATEST_STORY_RUN.md`](./LATEST_STORY_RUN.md): Full narration, 4 scene breakdowns, moral, and live Instagram/CDN links for `@kahanikiduniya58`.
-* [`LATEST_TECH_RUN.md`](./LATEST_TECH_RUN.md): Tech news headline, visual plan, audio script, and live links for `@officeseghartak97`.
-* [`viralx_latest_report.md`](./viralx_latest_report.md): Latest executive audit of both channels, engagement rates, and scouted viral opportunities.
-* [`VIRALX_IMPROVEMENTS.md`](./VIRALX_IMPROVEMENTS.md): Chronological changelog of autonomous AI commits made to the repository.
+* [`reports/VIRALX_STRATEGIC_BLUEPRINT.md`](./reports/VIRALX_STRATEGIC_BLUEPRINT.md): Master architecture covering audio-video precision standards, multi-platform market research (Google Trends, Reddit, Instagram), and long-term enterprise reliability.
+* [`reports/LATEST_STORY_RUN.md`](./reports/LATEST_STORY_RUN.md): Full narration, 4 scene breakdowns, moral, and live Instagram/CDN links for `@kahanikiduniya58`.
+* [`reports/LATEST_TECH_RUN.md`](./reports/LATEST_TECH_RUN.md): Tech news headline, visual plan, audio script, and live links for `@officeseghartak97`.
+* [`reports/viralx_latest_report.md`](./reports/viralx_latest_report.md): Latest executive audit of both channels, engagement rates, and scouted viral opportunities.
+* [`reports/VIRALX_IMPROVEMENTS.md`](./reports/VIRALX_IMPROVEMENTS.md): Chronological changelog of autonomous AI commits made to the repository.
 
 ---
 

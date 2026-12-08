@@ -16,11 +16,11 @@ export class MonetizationTracker {
   private dashboardFile: string;
 
   constructor() {
-    this.dashboardFile = path.resolve('REVENUE_DASHBOARD.md');
+    this.dashboardFile = path.resolve('reports/REVENUE_DASHBOARD.md');
   }
 
   /**
-   * Calculates real metrics across the repository and generates an executive REVENUE_DASHBOARD.md
+   * Calculates real metrics across the repository and generates an executive reports/REVENUE_DASHBOARD.md
    */
   public generateRevenueDashboard(): void {
     // 1. Calculate story publications

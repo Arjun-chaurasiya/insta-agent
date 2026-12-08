@@ -1010,7 +1010,7 @@ async function publishToSocialMedia(plan: ContentPlan, mediaUrl: string) {
 // Helper: Save Tech Run Markdown Log
 // ---------------------------------------------------------
 function saveTechRunMarkdown(plan: ContentPlan, mediaUrl: string, liveUrl?: string, engineMode?: string) {
-  const mdPath = path.resolve('LATEST_TECH_RUN.md');
+  const mdPath = path.resolve('reports/LATEST_TECH_RUN.md');
   const bulletLines = (plan.bulletPoints || []).map((bp: string, i: number) => `${i + 1}. ${bp}`).join('\n');
   const bulletBullets = (plan.bulletPoints || []).map((b: string) => `• ${b}`).join('\n');
 

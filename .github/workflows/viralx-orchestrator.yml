@@ -58,7 +58,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add viralx_knowledge.json viralx_latest_report.md
+          git add viralx_knowledge.json reports/viralx_latest_report.md
           git commit -m "chore(viralx): update autonomous learning knowledge base [skip ci]" || echo "No changes to commit"
           git pull --rebase origin master || true
           git push origin master || echo "Push skipped"
@@ -66,6 +66,6 @@ jobs:
       - name: Render Executive Dashboard in GitHub Actions Summary
         if: always()
         run: |
-          if [ -f viralx_latest_report.md ]; then
-            cat viralx_latest_report.md >> $GITHUB_STEP_SUMMARY
+          if [ -f reports/viralx_latest_report.md ]; then
+            cat reports/viralx_latest_report.md >> $GITHUB_STEP_SUMMARY
           fi

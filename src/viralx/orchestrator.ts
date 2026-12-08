@@ -131,7 +131,7 @@ ${repoAudit.issuesFound.length > 0 ? repoAudit.issuesFound.map((i: string) => ` 
   }
 
   private saveMarkdownReport(audits: ChannelAudit[], opportunities: ContentOpportunity[], repoAudit: any): void {
-    const reportPath = path.resolve('viralx_latest_report.md');
+    const reportPath = path.resolve('reports/viralx_latest_report.md');
     let md = `# 🚀 ViralX Intelligence & Growth Report
 *Generated: ${new Date().toISOString()}*
 
