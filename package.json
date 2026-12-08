@@ -23,15 +23,23 @@
   },
   "dependencies": {
     "@napi-rs/canvas": "^1.2.1",
+    "@remotion/bundler": "^4.0.549",
+    "@remotion/install-whisper-cpp": "^4.0.549",
+    "@remotion/renderer": "^4.0.549",
     "axios": "^1.7.9",
     "dotenv": "^16.4.7",
     "express": "^5.3.0",
     "google-auth-library": "^11.3.4",
-    "msedge-tts": "^2.1.1"
+    "msedge-tts": "^2.1.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.549"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@types/node": "^22.10.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "typescript": "^5.7.2"
   }
 }

@@ -18,6 +18,8 @@ import { sanitizeAndParseJson, createFallbackStoryScript, findNextPendingRamayan
 import { ReelDeconstructor } from '../src/viralx/research/reel-deconstructor.js';
 import { TrendSynthesizer } from '../src/viralx/engine/trend-synthesizer.js';
 import { TelegramViralBot } from '../src/viralx/bot/telegram-bot.js';
+import { WhisperAligner } from '../src/story/whisper-aligner.js';
+import { RemotionReelRenderer } from '../src/remotion/renderer.js';
 
 async function runViralXTests() {
   console.log(`\n============================================================`);
@@ -438,6 +440,21 @@ async function runViralXTests() {
     assert(typeof bot.isConfigured === 'function', 'TelegramViralBot exposes isConfigured check');
   } catch (err: any) {
     assert(false, `Reel Deconstructor & Trend Synthesizer test failed: ${err.message}`);
+  }
+
+  // --- Test 17: Whisper Subtitle Engine & Remotion Declarative Framework ---
+  console.log('\n[Phase 11] Testing Local Whisper Subtitle Engine & Remotion Framework...');
+  try {
+    const whisper = new WhisperAligner();
+    assert(whisper !== null, 'WhisperAligner instantiated successfully');
+    assert(typeof whisper.isAvailable === 'function', 'WhisperAligner exposes isAvailable check');
+    assert(whisper.isAvailable(), 'Whisper.cpp native binary and GGML Base model are available');
+
+    const remotionRenderer = new RemotionReelRenderer();
+    assert(remotionRenderer !== null, 'RemotionReelRenderer instantiated successfully');
+    assert(typeof remotionRenderer.renderReel === 'function', 'RemotionReelRenderer exposes renderReel method');
+  } catch (err: any) {
+    assert(false, `Whisper & Remotion test failed: ${err.message}`);
   }
 
   console.log(`\n============================================================`);

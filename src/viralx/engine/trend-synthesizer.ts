@@ -11,6 +11,8 @@ import { FacebookPagePublisher } from '../syndication/facebook-publisher.js';
 import { YouTubeShortsPublisher } from '../syndication/youtube-publisher.js';
 import { MonetizationTracker } from '../growth/monetization-tracker.js';
 import { AIVideoProviderRegistry, VideoGenerationRequest } from '../../story/ai-video-provider.js';
+import { WhisperAligner, WhisperWordTiming } from '../../story/whisper-aligner.js';
+import { RemotionReelRenderer } from '../../remotion/renderer.js';
 
 // Register Hindi Devanagari font for clean subtitles
 const fontPath = path.resolve('assets/fonts/NotoSansDevanagari.ttf');
@@ -530,6 +532,8 @@ Return STRICT JSON:
     // 2. Generate Voiceover Audio
     await this.generateVoiceover(plan.voiceoverScript, channel, audioPath);
 
+    const isTech = channel === 'TECH_MEME_CHANNEL';
+
     let totalDur = 30.0;
     try {
       const probeOut = execSync(`ffprobe -i "${audioPath}" -show_entries format=duration -v quiet -of csv="p=0"`, { encoding: 'utf-8' });
@@ -537,13 +541,37 @@ Return STRICT JSON:
       if (!isNaN(val) && val > 0) totalDur = val;
     } catch {}
 
+    // 2b. Transcribe Audio with Whisper for Exact Word-Level Timestamps
+    const whisper = new WhisperAligner();
+    let words: WhisperWordTiming[] = [];
+    try {
+      const whisperRes = await whisper.transcribeAudio(audioPath);
+      words = whisperRes.words;
+    } catch (e: any) {
+      console.warn('[Whisper] Transcribe note:', e.message);
+    }
+
     // 3. Attempt 100% True 3D AI Video Generation (Google Veo 3.1 Lite)
-    let engineUsed = '100% True 3D AI Video Generation (Google Veo 3.1 Lite)';
+    let engineUsed = '100% True 3D AI Video Generation (Google Veo 3.1 Lite) + Whisper Kinetic Subtitles';
     const aiClips = await this.renderAIVideoScenes(plan, totalDur, workDir);
 
     if (aiClips && aiClips.length > 0) {
       console.log(`[Trend Synthesizer] ✓ Successfully generated ${aiClips.length} 3D AI video clips via Google Veo 3.1!`);
-      await this.assembleAIVideoWithSubtitles(aiClips, audioPath, plan, videoPath);
+      // Try Remotion Declarative Render with Kinetic Hormozi Subtitles
+      try {
+        const remotion = new RemotionReelRenderer();
+        await remotion.renderReel({
+          videoClips: aiClips,
+          audioPath,
+          words,
+          headline: plan.headline,
+          channelName: isTech ? '@officeseghartak97' : '@kahanikiduniya58',
+          accentColor: isTech ? '#38BDF8' : '#F59E0B',
+        }, videoPath, totalDur);
+      } catch (err: any) {
+        console.warn('[Remotion] Headless render fallback:', err.message);
+        await this.assembleAIVideoWithSubtitles(aiClips, audioPath, plan, videoPath);
+      }
       aiClips.forEach(p => fs.existsSync(p) && fs.unlinkSync(p));
     } else {
       engineUsed = 'Animated Dynamic 2D Canvas with Ken Burns motion';
@@ -557,7 +585,6 @@ Return STRICT JSON:
     const publicAssetUrl = await this.hostAssetOnGitHub(videoPath, plan.headline);
 
     // 5. Cross-Post to Social Media
-    const isTech = channel === 'TECH_MEME_CHANNEL';
     const igUserId = isTech ? (process.env.IG_USER_ID || '17841446389821054') : (process.env.KAHANI_IG_USER_ID || '17841414057516503');
     const accessToken = isTech ? process.env.IG_ACCESS_TOKEN : process.env.KAHANI_ACCESS_TOKEN;
     const fbPageId = isTech ? (process.env.FB_PAGE_ID || '1412124595323481') : (process.env.KAHANI_FB_PAGE_ID || '1449002648300034');
