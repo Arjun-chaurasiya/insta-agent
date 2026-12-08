@@ -20,6 +20,7 @@ import { TrendSynthesizer } from '../src/viralx/engine/trend-synthesizer.js';
 import { TelegramViralBot } from '../src/viralx/bot/telegram-bot.js';
 import { WhisperAligner } from '../src/story/whisper-aligner.js';
 import { RemotionReelRenderer } from '../src/remotion/renderer.js';
+import { CodeEngineer } from '../src/viralx/bot/code-engineer.js';
 
 async function runViralXTests() {
   console.log(`\n============================================================`);
@@ -455,6 +456,19 @@ async function runViralXTests() {
     assert(typeof remotionRenderer.renderReel === 'function', 'RemotionReelRenderer exposes renderReel method');
   } catch (err: any) {
     assert(false, `Whisper & Remotion test failed: ${err.message}`);
+  }
+
+  // --- Test 18: Telegram Autonomous AI Coding Engineer ---
+  console.log('\n[Phase 12] Testing Telegram Autonomous AI Coding Engineer...');
+  try {
+    const engineer = new CodeEngineer();
+    assert(engineer !== null, 'CodeEngineer instantiated successfully');
+    assert(typeof engineer.isAuthorized === 'function', 'CodeEngineer exposes isAuthorized security check');
+    assert(engineer.isAuthorized('813927849'), 'Owner chat ID 813927849 is authorized');
+    assert(!engineer.isAuthorized('999999999'), 'Unknown chat ID is blocked by security shield');
+    assert(typeof engineer.executeInstruction === 'function', 'CodeEngineer exposes executeInstruction method');
+  } catch (err: any) {
+    assert(false, `CodeEngineer test failed: ${err.message}`);
   }
 
   console.log(`\n============================================================`);

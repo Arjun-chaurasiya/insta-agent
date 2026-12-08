@@ -5,6 +5,7 @@ import dotenv from 'dotenv';
 import { ReelDeconstructor, ReelDeconstruction } from '../research/reel-deconstructor.js';
 import { TrendSynthesizer } from '../engine/trend-synthesizer.js';
 import { ChannelType } from '../types.js';
+import { CodeEngineer } from './code-engineer.js';
 
 dotenv.config();
 
@@ -13,6 +14,7 @@ export class TelegramViralBot {
   private allowedChatId: string;
   private deconstructor: ReelDeconstructor;
   private synthesizer: TrendSynthesizer;
+  private codeEngineer: CodeEngineer;
   private isRunning = false;
   private lastUpdateId = 0;
   private pendingDeconstructions = new Map<number | string, ReelDeconstruction>();
@@ -22,6 +24,7 @@ export class TelegramViralBot {
     this.allowedChatId = process.env.TELEGRAM_CHAT_ID || '';
     this.deconstructor = new ReelDeconstructor();
     this.synthesizer = new TrendSynthesizer();
+    this.codeEngineer = new CodeEngineer();
   }
 
   private get apiUrl(): string {
@@ -180,6 +183,20 @@ export class TelegramViralBot {
       return;
     }
 
+    // Check AI Coding Engineer command (/code, /dev, /edit)
+    if (text.startsWith('/code') || text.startsWith('/dev') || text.startsWith('/edit')) {
+      const instruction = text.replace(/^\/(code|dev|edit)\s*/i, '').trim();
+      if (!instruction) {
+        await this.sendMessage(
+          chatId,
+          `💡 <b>Usage:</b> <code>/code &lt;your instruction&gt;</code>\n\nExample:\n<code>/code change subtitle accent color to cyan in remotion</code>`
+        );
+        return;
+      }
+      await this.handleCodeDirective(chatId, instruction);
+      return;
+    }
+
     // Check manual override commands
     const lower = text.toLowerCase();
     if (lower === 'tech' || lower === '1' || lower === '/clone_tech') {
@@ -217,6 +234,7 @@ export class TelegramViralBot {
 
 <b>Commands:</b>
 • Send any Reel link directly to trigger auto-production
+• <code>/code &lt;instruction&gt;</code> - Mobile AI Engineer (modifies code, runs tests, commits & pushes to master!)
 • <code>/status</code> - Studio health & revenue metrics
 • <code>/help</code> - Display instructions`;
 
@@ -341,6 +359,50 @@ ${result.youtubeShortUrl ? `<a href="${result.youtubeShortUrl}">Watch on YouTube
       await this.sendMessage(
         chatId,
         `❌ <b>Production Error:</b> ${err.message}`
+      );
+    }
+  }
+
+  private async handleCodeDirective(chatId: number | string, instruction: string): Promise<void> {
+    await this.sendMessage(
+      chatId,
+      `🧑‍💻 <b>AI Coding Engineer Activated!</b>\n<i>Analyzing instruction, formulating surgical edits, and checking tests...</i>\n\n🎯 <b>Task:</b> "${instruction}"`
+    );
+
+    try {
+      const res = await this.codeEngineer.executeInstruction(instruction, chatId);
+
+      if (res.success) {
+        const commitText = res.commitHash ? `<code>${res.commitHash}</code>` : 'verified locally';
+        const msg = `🎉 <b>CODE DEPLOYED TO MASTER!</b>
+
+📌 <b>Commit:</b> ${commitText}
+💬 <b>Summary:</b> ${res.summary}
+
+📁 <b>Files Modified:</b>
+${res.modifiedFiles.map(f => `• <code>${f}</code>`).join('\n')}
+
+🧪 <b>Quality Gate:</b> ${res.testOutput}
+${res.gitCommitUrl ? `🔗 <a href="${res.gitCommitUrl}">View on GitHub</a>` : ''}`;
+
+        await this.sendMessage(chatId, msg);
+      } else {
+        const errorDetails = res.errorMessage || 'Unknown error occurred.';
+        const msg = `❌ <b>Code Deployment Blocked:</b>
+${errorDetails}
+
+🧪 <b>Quality Gate Output:</b>
+<code>${res.testOutput ? res.testOutput.slice(0, 300) : 'Test check failed'}</code>
+
+<i>🛡️ Safety Shield: Master branch protected. All files safely restored to original state.</i>`;
+
+        await this.sendMessage(chatId, msg);
+      }
+    } catch (fatalErr: any) {
+      console.error(`[Telegram Bot] Code Directive fatal error:`, fatalErr.message);
+      await this.sendMessage(
+        chatId,
+        `❌ <b>Fatal AI Error:</b> ${fatalErr.message}`
       );
     }
   }
