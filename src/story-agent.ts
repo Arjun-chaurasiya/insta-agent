@@ -16,6 +16,8 @@ import { MultiCharacterRenderer } from './story/multi-character-renderer.js';
 import { YouTubeShortsPublisher } from './viralx/syndication/youtube-publisher.js';
 import { FacebookPagePublisher } from './viralx/syndication/facebook-publisher.js';
 import { MonetizationTracker } from './viralx/growth/monetization-tracker.js';
+import { WhisperAligner, WhisperWordTiming } from './story/whisper-aligner.js';
+import { RemotionReelRenderer } from './remotion/renderer.js';
 
 dotenv.config();
 
@@ -877,8 +879,8 @@ Aesthetic: Hyper-realistic 3D cinematic CGI rendering, Unreal Engine 5 and Octan
 // ---------------------------------------------------------
 // 5. Concatenate All Animated Character Scenes into Final Reel
 // ---------------------------------------------------------
-async function renderAnimatedStoryVideo(assets: SceneAsset[], outputVideoPath: string): Promise<void> {
-  console.log("Stitching all 4 animated character scenes into final high-def Reel with progress bar...");
+async function renderAnimatedStoryVideo(assets: SceneAsset[], outputVideoPath: string, storyTitle = 'रामायण अमर कथा'): Promise<void> {
+  console.log("Stitching all 4 animated character scenes into final high-def Reel with Remotion & Whisper...");
   const tmpDir = '/tmp';
 
   const totalDuration = assets.reduce((sum, a) => sum + a.duration, 0);
@@ -887,17 +889,55 @@ async function renderAnimatedStoryVideo(assets: SceneAsset[], outputVideoPath: s
   const finalConcatFile = path.join(tmpDir, `final-concat-${Date.now()}.txt`);
   fs.writeFileSync(finalConcatFile, assets.map(a => `file '${a.clipPath}'`).join('\n'));
 
-  // Concatenate with cinematic dual-layer gold progress bar and crystal clear audio
-  const finalCmd = `ffmpeg -y -f concat -safe 0 -i "${finalConcatFile}" -vf "drawbox=x=0:y=1912:w=iw:h=8:color=0x0f172a@0.55:t=fill,drawbox=x=0:y=1912:w=iw*t/${totalDuration}:h=8:color=0xf59e0b@0.95:t=fill" -c:v libx264 -preset medium -crf 19 -pix_fmt yuv420p -r 30 -c:a aac -b:a 192k -ar 44100 -ac 2 -af "volume=2.2" -movflags +faststart "${outputVideoPath}"`;
-  execSync(finalCmd, { stdio: 'inherit' });
+  // Extract combined audio from the scenes for Whisper acoustic transcription
+  const combinedAudioPath = path.join(tmpDir, `story_audio_${Date.now()}.mp3`);
+  try {
+    execSync(`ffmpeg -y -f concat -safe 0 -i "${finalConcatFile}" -vn -c:a aac -b:a 192k "${combinedAudioPath}"`, { stdio: 'pipe' });
+  } catch {}
+
+  // Transcribe with Whisper for exact millisecond word timestamps
+  const whisper = new WhisperAligner();
+  let words: WhisperWordTiming[] = [];
+  if (fs.existsSync(combinedAudioPath)) {
+    try {
+      const wRes = await whisper.transcribeAudio(combinedAudioPath, 'hi');
+      words = wRes.words;
+    } catch (e: any) {
+      console.warn('[Story - Whisper] Note:', e.message);
+    }
+  }
+
+  // Attempt Remotion Declarative Render with Kinetic Glowing Subtitles
+  let remotionSucceeded = false;
+  try {
+    const remotion = new RemotionReelRenderer();
+    await remotion.renderReel({
+      videoClips: assets.map(a => a.clipPath),
+      audioPath: combinedAudioPath,
+      words,
+      headline: storyTitle,
+      channelName: '@kahanikiduniya58',
+      accentColor: '#F59E0B',
+    }, outputVideoPath, totalDuration);
+    remotionSucceeded = true;
+  } catch (remotionErr: any) {
+    console.warn('[Story - Remotion] Fallback to FFmpeg:', remotionErr.message);
+  }
+
+  if (!remotionSucceeded) {
+    // Concatenate with cinematic dual-layer gold progress bar and crystal clear audio
+    const finalCmd = `ffmpeg -y -f concat -safe 0 -i "${finalConcatFile}" -vf "drawbox=x=0:y=1912:w=iw:h=8:color=0x0f172a@0.55:t=fill,drawbox=x=0:y=1912:w='max(1,min(iw,iw*t/${totalDuration.toFixed(2)}))':h=8:color=0xf59e0b@0.95:t=fill" -c:v libx264 -preset medium -crf 19 -pix_fmt yuv420p -r 30 -c:a aac -b:a 192k -ar 44100 -ac 2 -af "volume=2.2" -movflags +faststart "${outputVideoPath}"`;
+    execSync(finalCmd, { stdio: 'inherit' });
+  }
 
   try {
     assets.forEach(a => fs.existsSync(a.clipPath) && fs.unlinkSync(a.clipPath));
     if (fs.existsSync(finalConcatFile)) fs.unlinkSync(finalConcatFile);
+    if (fs.existsSync(combinedAudioPath)) fs.unlinkSync(combinedAudioPath);
   } catch (_) {}
 
   const stats = fs.statSync(outputVideoPath);
-  console.log(`✓ 100% Synchronized 2D Animated Cartoon Story Reel produced (${(stats.size / 1024 / 1024).toFixed(2)} MB): ${outputVideoPath}`);
+  console.log(`✓ 100% Synchronized Story Reel produced (${(stats.size / 1024 / 1024).toFixed(2)} MB): ${outputVideoPath}`);
 }
 
 // ---------------------------------------------------------
@@ -1289,7 +1329,7 @@ Once configured, the agent sends every single character, environmental, and dial
 
     // 4. Generate Synchronized Multi-Character AI Video Scenes
     sceneAssets = await prepareAnimatedSceneAssets(story, script, storyPackage, characterBible, primaryProvider, tmpDir);
-    await renderAnimatedStoryVideo(sceneAssets, videoPath);
+    await renderAnimatedStoryVideo(sceneAssets, videoPath, script.hindiTitle);
 
     // 5. Animation Quality Gate Validation
     console.log("\n[QualityGate] Running Automated Video & Animation Quality Gate...");
