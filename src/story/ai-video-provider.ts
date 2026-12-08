@@ -362,7 +362,13 @@ export class GoogleVeoVideoProvider implements AIVideoProvider {
   private location: string;
 
   constructor() {
-    this.projectId = process.env.GCP_PROJECT_ID || 'my-project-35151-492406';
+    let proj = process.env.GCP_PROJECT_ID;
+    if (!proj) {
+      try {
+        proj = execSync('gcloud config get-value project 2>/dev/null', { encoding: 'utf-8' }).trim();
+      } catch {}
+    }
+    this.projectId = proj || 'project-5507205c-a025-464b-808';
     this.location = process.env.GCP_LOCATION || 'us-central1';
   }
 
