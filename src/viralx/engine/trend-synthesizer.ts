@@ -158,7 +158,13 @@ Return STRICT JSON:
     console.log(`[Audio Engine] Synthesizing high-retention narration using ${voice}...`);
     const tts = new MsEdgeTTS();
     await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
-    await tts.toFile(outputPath, script);
+    const outDir = path.dirname(outputPath);
+    fs.mkdirSync(outDir, { recursive: true });
+    const res = await tts.toFile(outDir, script);
+    if (res?.audioFilePath && res.audioFilePath !== outputPath) {
+      if (fs.existsSync(outputPath)) fs.unlinkSync(outputPath);
+      fs.renameSync(res.audioFilePath, outputPath);
+    }
 
     console.log(`[Audio Engine] ✓ Narration audio ready: ${outputPath}`);
     return outputPath;

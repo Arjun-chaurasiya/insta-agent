@@ -33,7 +33,7 @@ export class TelegramViralBot {
   }
 
   /**
-   * Sends a formatted markdown message to a Telegram chat.
+   * Sends a formatted markdown/HTML message to a Telegram chat.
    */
   public async sendMessage(chatId: number | string, text: string, replyMarkup?: any): Promise<void> {
     if (!this.botToken) {
@@ -49,7 +49,6 @@ export class TelegramViralBot {
         reply_markup: replyMarkup,
       });
     } catch (err: any) {
-      // Fallback without parse_mode if formatting fails
       try {
         await axios.post(`${this.apiUrl}/sendMessage`, {
           chat_id: chatId,
@@ -63,6 +62,39 @@ export class TelegramViralBot {
   }
 
   /**
+   * Responds to an inline keyboard callback query.
+   */
+  public async answerCallbackQuery(callbackQueryId: string, text?: string): Promise<void> {
+    if (!this.botToken) return;
+    try {
+      await axios.post(`${this.apiUrl}/answerCallbackQuery`, {
+        callback_query_id: callbackQueryId,
+        text,
+      });
+    } catch (_) {}
+  }
+
+  /**
+   * Automatically detects the most fitting channel for a viral video.
+   */
+  public autoDetectChannel(deconstruction: ReelDeconstruction, userText = ''): ChannelType {
+    const text = `${userText} ${deconstruction.originalTitle || ''} ${deconstruction.originalAuthor || ''} ${deconstruction.hook.firstSentenceSpoken || ''} ${deconstruction.viralPsychologyTrigger || ''}`.toLowerCase();
+
+    const storyKeywords = [
+      'ram', 'shri ram', 'krishna', 'hanuman', 'shiva', 'mahadev', 'mandir', 'kahani',
+      'story', 'katha', 'moral', 'mythology', 'dharma', 'bhagwan', 'sanatan', 'valmiki',
+      'purana', 'god', 'spiritual', 'temple', 'avatar'
+    ];
+
+    for (const kw of storyKeywords) {
+      if (text.includes(kw)) {
+        return 'STORY_CHANNEL';
+      }
+    }
+    return 'TECH_MEME_CHANNEL';
+  }
+
+  /**
    * Starts long-polling for updates from Telegram.
    */
   public async startPolling(): Promise<void> {
@@ -72,14 +104,14 @@ export class TelegramViralBot {
       return;
     }
 
-    console.log(`[Telegram Bot] 🚀 ViralX Telegram Brain Bot started in long-polling mode...`);
+    console.log(`[Telegram Bot] 🚀 ViralX Telegram Brain Bot started in autonomous long-polling mode...`);
     this.isRunning = true;
 
     // Send boot-up ping if TELEGRAM_CHAT_ID is present
     if (this.allowedChatId) {
       await this.sendMessage(
         this.allowedChatId,
-        `🤖 <b>ViralX Studio Bot Online!</b>\nShare any viral Instagram Reel or video here from your phone to reverse-engineer and clone it.`
+        `🤖 <b>ViralX Studio Bot Online!</b>\nShare any viral Instagram Reel here from your phone. The bot will automatically deconstruct, generate, and publish the video with zero typing required.`
       );
     }
 
@@ -112,6 +144,21 @@ export class TelegramViralBot {
   }
 
   private async handleUpdate(update: any): Promise<void> {
+    // 1. Handle Inline Button Clicks (Callback Queries)
+    if (update.callback_query) {
+      const cb = update.callback_query;
+      const chatId = cb.message?.chat?.id;
+      const data = cb.data;
+
+      await this.answerCallbackQuery(cb.id, 'Processing choice...');
+      if (chatId && data === 'clone_tech') {
+        await this.executeCloneForPending(chatId, 'TECH_MEME_CHANNEL');
+      } else if (chatId && data === 'clone_story') {
+        await this.executeCloneForPending(chatId, 'STORY_CHANNEL');
+      }
+      return;
+    }
+
     const msg = update.message || update.channel_post;
     if (!msg) return;
 
@@ -133,7 +180,7 @@ export class TelegramViralBot {
       return;
     }
 
-    // Check if user is confirming a pending deconstruction
+    // Check manual override commands
     const lower = text.toLowerCase();
     if (lower === 'tech' || lower === '1' || lower === '/clone_tech') {
       await this.executeCloneForPending(chatId, 'TECH_MEME_CHANNEL');
@@ -163,14 +210,13 @@ export class TelegramViralBot {
   private async sendWelcomeMessage(chatId: number | string): Promise<void> {
     const msg = `👋 <b>Welcome to ViralX Autonomous Brain!</b>
 
-📱 <b>How it works:</b>
+📱 <b>100% Autonomous Mode Active:</b>
 1. Scroll Instagram on your Android phone.
-2. Tap <b>Share ➔ Telegram ➔ ViralX Bot</b>.
-3. The AI reverse-engineers the video's viral hook, pacing, and retention strategy.
-4. It synthesizes an original adaptation and posts it to your Instagram & Facebook Pages!
+2. Tap <b>Share ➔ Telegram ➔ ViralX Studio Bot</b>.
+3. <b>Zero Typing Required:</b> The bot automatically analyzes the video, selects the best channel (@officeseghartak97 or @kahanikiduniya58), generates the script & video, and publishes it live to Instagram & Facebook!
 
 <b>Commands:</b>
-• Send any Reel link directly to deconstruct & clone
+• Send any Reel link directly to trigger auto-production
 • <code>/status</code> - Studio health & revenue metrics
 • <code>/help</code> - Display instructions`;
 
@@ -182,7 +228,8 @@ export class TelegramViralBot {
 • <b>Tech Channel:</b> @officeseghartak97 (Active)
 • <b>Story Channel:</b> @kahanikiduniya58 (Active)
 • <b>Facebook Pages:</b> Connected (Permanent Access Token)
-• <b>AI Engines:</b> Gemini 2.5 Flash / Google Veo 3.1 / Edge TTS
+• <b>Autonomous Mode:</b> Enabled (Zero typing needed)
+• <b>AI Engines:</b> Gemini 3 Flash / Google Veo 3.1 / Edge TTS
 • <b>Auto-Healer:</b> Operational`;
 
     await this.sendMessage(chatId, status);
@@ -200,37 +247,47 @@ export class TelegramViralBot {
 
       const hook = deconstruction.hook;
       const pacing = deconstruction.pacing;
-      const tech = deconstruction.adaptations.tech;
-      const story = deconstruction.adaptations.story;
+      const detectedChannel = this.autoDetectChannel(deconstruction, fullText);
+      const isTech = detectedChannel === 'TECH_MEME_CHANNEL';
+      const channelLabel = isTech ? 'Office Se Ghar Tak (@officeseghartak97)' : 'Kahani Ki Duniya (@kahanikiduniya58)';
+      const chosenAdaptation = isTech ? deconstruction.adaptations.tech : deconstruction.adaptations.story;
+
+      const inlineKeyboard = {
+        inline_keyboard: [
+          [
+            { text: isTech ? '✓ Tech (@officeseghartak97)' : 'Switch to Tech', callback_data: 'clone_tech' },
+            { text: !isTech ? '✓ Story (@kahanikiduniya58)' : 'Switch to Story', callback_data: 'clone_story' },
+          ],
+        ],
+      };
 
       const report = `🧬 <b>VIRAL BLUEPRINT EXTRACTED!</b>
 
 🎯 <b>Hook DNA (0–3s):</b>
 • <b>Category:</b> <code>${hook.hookCategory}</code>
 • <b>Retention Score:</b> <b>${hook.predictedRetentionScore}/100</b>
-• <b>Why it stops the scroll:</b> ${hook.whyItStopsTheScroll}
+• <b>Why it stops scroll:</b> ${hook.whyItStopsTheScroll}
 
 ⏱️ <b>Pacing:</b>
-• Scene cuts every <b>${pacing.sceneCutFrequencySec}s</b> (${pacing.speakingRateWPM} WPM)
+• Cuts every <b>${pacing.sceneCutFrequencySec}s</b> (${pacing.speakingRateWPM} WPM)
 
 ---
 
-🚀 <b>ADAPTATION CHOICES:</b>
+🤖 <b>AUTO-DETECTED CHANNEL:</b>
+<b>${channelLabel}</b>
 
-1️⃣ <b>Tech Channel (@officeseghartak97):</b>
-<b>${tech.conceptHeadline}</b>
-<i>${tech.adaptedScriptPremise.slice(0, 140)}...</i>
-
-2️⃣ <b>Story Channel (@kahanikiduniya58):</b>
-<b>${story.conceptHeadline}</b>
-<i>${story.adaptedScriptPremise.slice(0, 140)}...</i>
+📌 <b>Original Adapted Headline:</b>
+<b>${chosenAdaptation.conceptHeadline}</b>
+<i>${chosenAdaptation.adaptedScriptPremise.slice(0, 150)}...</i>
 
 ---
-👉 <b>Reply:</b>
-• Send <b>tech</b> to clone for Office Se Ghar Tak
-• Send <b>story</b> to clone for Kahani Ki Duniya`;
+🚀 <b>100% AUTOMATED: Generating & Publishing Video Now...</b>
+<i>(No typing needed! You can tap buttons below only if you want to switch channels).</i>`;
 
-      await this.sendMessage(chatId, report);
+      await this.sendMessage(chatId, report, inlineKeyboard);
+
+      // Execute Autonomous End-to-End Production Immediately
+      await this.executeCloneForPending(chatId, detectedChannel);
     } catch (err: any) {
       console.error(`[Telegram Bot] Error processing reel:`, err.message);
       await this.sendMessage(
@@ -240,7 +297,7 @@ export class TelegramViralBot {
     }
   }
 
-  private async executeCloneForPending(chatId: number | string, channel: ChannelType): Promise<void> {
+  public async executeCloneForPending(chatId: number | string, channel: ChannelType): Promise<void> {
     const deconstruction = this.pendingDeconstructions.get(chatId);
     if (!deconstruction) {
       await this.sendMessage(
@@ -254,7 +311,7 @@ export class TelegramViralBot {
 
     await this.sendMessage(
       chatId,
-      `⚙️ <b>Producing Cloned Reel for ${channelName}...</b>\n• Generating original script & audio\n• Rendering 1080x1920 video\n• Uploading & syndicating to Instagram & Facebook Pages...\n\n<i>This takes ~45 seconds.</i>`
+      `⚙️ <b>Autonomously Producing Reel for ${channelName}...</b>\n• Synthesizing high-retention script\n• Generating Edge TTS audio\n• Rendering 1080x1920 video with dynamic motion\n• Publishing to Instagram & Facebook Pages...\n\n<i>ETA: ~45 seconds.</i>`
     );
 
     try {
@@ -275,7 +332,7 @@ ${result.facebookVideoId ? `Cross-posted (ID: <code>${result.facebookVideoId}</c
 ${result.youtubeShortUrl ? `<a href="${result.youtubeShortUrl}">Watch on YouTube</a>` : 'Queued'}
 
 📹 <b>Download MP4:</b>
-<a href="${result.publicAssetUrl}">Direct Video Link</a>`;
+<a href="${result.publicAssetUrl}">Direct Video CDN Link</a>`;
 
       await this.sendMessage(chatId, completionMsg);
       this.pendingDeconstructions.delete(chatId);
