@@ -1,40 +1,39 @@
 # ⚡ Latest Tech & Meme Run (@officeseghartak97)
-*Generated: 12/7/2026, 2:00:25 PM*
+*Generated: 12/8/2026, 3:04:51 AM*
 
 ---
 
 ## 🚀 Post Overview
-- **Headline**: AWS Just Dropped AI Office Apps! 🤖💼 Microsoft & Google Are Sweating!
-- **Format**: `REEL_NEWS`
-- **Engine Mode**: 100% Prompt-based Google Veo 3.1 Lite AI Video
-- **Summary**: Amazon has officially entered the office suite wars with AI-native productivity tools built entirely for AI agents. Say goodbye to manual spreadsheets and hello to autonomous corporate takeover!
-- **Live Instagram Post**: [Watch on Instagram](https://www.instagram.com/reel/Dgpl7RKMoFl/)
-- **Media CDN Link**: [Download Asset](https://github.com/Arjun-chaurasiya/insta-agent/releases/download/post-1796651967885/tech-animated-reel-1796651802819.mp4)
+- **Headline**: When You Try To Be The Rockstar Developer In A 5-Minute Meeting 🎸🤡
+- **Format**: `IMAGE_MEME`
+- **Engine Mode**: High-Res Portrait Meme Card (1080x1350)
+- **Summary**: Developers trying to give a quick status update often end up sucked into a technical abyss of meetings that could have easily been emails.
+- **Live Instagram Post**: [Watch on Instagram](https://www.instagram.com/p/Dgq_xbGjTFt/)
+- **Media CDN Link**: [Download Asset](https://github.com/Arjun-chaurasiya/insta-agent/releases/download/post-1796699075731/meme-1796699068048.png)
 
 ---
 
 ## 📝 Script / Narration
-> "Amazon just launched 'Quick', an AI-powered office suite built specifically for AI agents! It's gunning straight for Microsoft Office and Google Workspace. While you're stuck in Jira, your new AI co-worker is about to take over your entire workload!"
+> "Developers trying to give a quick status update often end up sucked into a technical abyss of meetings that could have easily been emails."
 
 ---
 
-## 💡 Key Bullet Points & Scene Takeaways
-1. AWS launches AI-native office apps
-2. Built specifically for AI agents
-3. Challenging Microsoft and Google dominance
+## 🎭 Meme Details
+- **Setup**: "🧑‍💻 Me: 'I'll just join this quick 5-minute sync before my coffee gets cold ☕'"
+- **Punchline**: "💀 The Meeting: Suddenly discussing microservices migration, legacy database refactoring, and why production is down 🔥"
 
 
 ---
 
 ## 🏷️ Caption & Hashtags
 ```
-AWS Just Dropped AI Office Apps! 🤖💼 Microsoft & Google Are Sweating!
+When You Try To Be The Rockstar Developer In A 5-Minute Meeting 🎸🤡
 
-• AWS launches AI-native office apps
-• Built specifically for AI agents
-• Challenging Microsoft and Google dominance
+• That quick meeting took 45 minutes
+• Manager asked for more features
+• Jira ticket updated with panic
 
-#OfficeSeGharTak #ProgrammerHumor #DeveloperMemes #CorporateLife #TechNews #AI #CodingLife
+#OfficeSeGharTak #ProgrammerHumor #DeveloperMemes #CorporateLife #TechHumor #StandupMeeting #CodingLife
 ```
 
 ---
