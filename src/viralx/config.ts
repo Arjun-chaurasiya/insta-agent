@@ -6,7 +6,7 @@ dotenv.config();
 export const CONFIG = {
   gemini: {
     apiKey: process.env.GEMINI_API_KEY || '',
-    model: process.env.GEMINI_MODEL || 'gemini-3-flash-preview',
+    model: process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite',
   },
   accounts: {
     tech: {

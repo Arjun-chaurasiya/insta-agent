@@ -122,30 +122,43 @@ RULES:
 - Ensure TypeScript syntax and imports remain 100% valid.
 - Never delete required types or break existing test suites.`;
 
-    let plan: CodeEditPlan | null = null;
-    try {
-      const res = await axios.post(
-        `https://generativelanguage.googleapis.com/v1beta/models/${this.model}:generateContent?key=${this.apiKey}`,
-        {
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: 'application/json' },
-        },
-        { timeout: 45000 }
-      );
+    const candidateModels = [
+      this.model,
+      'gemini-3.1-flash-lite',
+      'gemini-3.1-flash-lite-preview',
+      'gemini-3-flash-preview',
+      'gemini-flash-latest',
+    ];
 
-      const raw = res.data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (raw) {
-        plan = JSON.parse(raw);
+    let plan: CodeEditPlan | null = null;
+    let lastError = '';
+
+    for (const modelName of candidateModels) {
+      try {
+        console.log(`[CodeEngineer] Querying ${modelName} for surgical code plan...`);
+        const res = await axios.post(
+          `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${this.apiKey}`,
+          {
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: 'application/json' },
+          },
+          { timeout: 45000 }
+        );
+
+        let raw = res.data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (raw) {
+          raw = raw.replace(/^```json\s*/i, '').replace(/\s*```$/i, '').trim();
+          plan = JSON.parse(raw);
+          console.log(`[CodeEngineer] ✓ Code plan successfully created via ${modelName}`);
+          break;
+        }
+      } catch (err: any) {
+        lastError = err.response?.data?.error?.message || err.message;
+        console.warn(`[CodeEngineer] Model ${modelName} note:`, lastError);
+        if (err.response?.status === 429) {
+          await new Promise(r => setTimeout(r, 1500));
+        }
       }
-    } catch (err: any) {
-      console.error(`[CodeEngineer] Gemini planning failed:`, err.message);
-      return {
-        success: false,
-        summary: 'Failed to generate code edit plan',
-        modifiedFiles: [],
-        testOutput: '',
-        errorMessage: `AI Planning error: ${err.message}`,
-      };
     }
 
     if (!plan || !plan.edits || plan.edits.length === 0) {
@@ -154,7 +167,7 @@ RULES:
         summary: 'No edits proposed',
         modifiedFiles: [],
         testOutput: '',
-        errorMessage: 'AI could not determine exact file modifications for this instruction.',
+        errorMessage: `AI Planning error: ${lastError || 'Could not determine exact file modifications for this instruction.'}`,
       };
     }
 
