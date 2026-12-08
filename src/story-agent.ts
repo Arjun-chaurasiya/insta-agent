@@ -996,7 +996,7 @@ function saveStoryRunMarkdown(
   engineMode: string,
   liveUrl?: string
 ) {
-  const mdPath = path.resolve('LATEST_STORY_RUN.md');
+  const mdPath = path.resolve('reports/LATEST_STORY_RUN.md');
   const md = `# 📖 Latest Hindi Story Reel Run (@kahanikiduniya58)
 *Generated: ${new Date().toLocaleString()}*
 

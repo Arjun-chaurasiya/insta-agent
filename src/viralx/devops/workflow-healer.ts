@@ -73,7 +73,7 @@ export class WorkflowHealer {
   constructor() {
     this.repo = CONFIG.github.repository || 'Arjun-chaurasiya/insta-agent';
     this.token = CONFIG.github.token;
-    this.logFile = path.resolve('LATEST_HEALER_RUN.md');
+    this.logFile = path.resolve('reports/LATEST_HEALER_RUN.md');
     this.historyFile = path.resolve('data/viralx/healer_history.json');
     this.healedRunsFile = path.resolve('.github/healer_state.json');
     fs.mkdirSync(path.dirname(this.historyFile), { recursive: true });

@@ -54,6 +54,6 @@ jobs:
       - name: Render Improvement Log in GitHub Actions Summary
         if: always()
         run: |
-          if [ -f VIRALX_IMPROVEMENTS.md ]; then
-            cat VIRALX_IMPROVEMENTS.md >> $GITHUB_STEP_SUMMARY
+          if [ -f reports/VIRALX_IMPROVEMENTS.md ]; then
+            cat reports/VIRALX_IMPROVEMENTS.md >> $GITHUB_STEP_SUMMARY
           fi
