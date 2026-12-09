@@ -1,37 +1,38 @@
 # ⚡ Latest Tech & Meme Run (@officeseghartak97)
-*Generated: 12/9/2026, 12:13:21 AM*
+*Generated: 12/9/2026, 5:14:49 PM*
 
 ---
 
 ## 🚀 Post Overview
-- **Headline**: When You Fix One Tiny Bug in Production on a Friday 💀
-- **Format**: `IMAGE_MEME`
-- **Engine Mode**: High-Res Portrait Meme Card (1080x1350)
-- **Summary**: Developers face the terrifying reality of breaking the entire system right before signing off for the weekend, turning a quick fix into the seventh circle of developer hell.
-- **Live Instagram Post**: [Watch on Instagram](https://www.instagram.com/p/DgtQ76UF6-Y/)
-- **Media CDN Link**: [Download Asset](https://github.com/Arjun-chaurasiya/insta-agent/releases/download/post-1796775180769/meme-1796775177233.png)
+- **Headline**: Amazon Just Declared War on Microsoft Office! 🚀🤖
+- **Format**: `REEL_NEWS`
+- **Engine Mode**: 100% Prompt-based Google Veo 3.1 Lite AI Video
+- **Summary**: AWS has dropped 'Quick', an AI-native productivity suite built strictly for AI agents. Corporate office software will never be the same again.
+- **Live Instagram Post**: [Watch on Instagram](https://www.instagram.com/reel/DgvFyjvyHqf/)
+- **Media CDN Link**: [Download Asset](https://github.com/Arjun-chaurasiya/insta-agent/releases/download/post-1796836446581/tech-animated-reel-1796836247012.mp4)
 
 ---
 
 ## 📝 Script / Narration
-> "Developers face the terrifying reality of breaking the entire system right before signing off for the weekend, turning a quick fix into the seventh circle of developer hell."
+> "Amazon is coming straight for Microsoft Office! AWS just launched 'Quick', a brand new AI-powered office suite built purely for AI agents to collaborate. Say goodbye to manual spreadsheets and hello to autonomous agents doing your paperwork!"
 
 ---
 
-## 🎭 Meme Details
-- **Setup**: "🧑‍💻 Me on Friday at 4:58 PM: 'Just pushing a tiny styling fix, heading home now! 🚀☕'"
-- **Punchline**: "💀 Production database drops itself, AWS bills triple, and HR schedules a mandatory alignment call for Monday 9 AM 🤡🔥"
+## 💡 Key Bullet Points & Scene Takeaways
+1. AWS launches AI-native office suite
+2. Built for autonomous AI agents
+3. Challenging Microsoft and Google dominance
 
 
 ---
 
 ## 🏷️ Caption & Hashtags
 ```
-When You Fix One Tiny Bug in Production on a Friday 💀
+Amazon Just Declared War on Microsoft Office! 🚀🤖
 
-• Friday deploy panic is real
-• One line fix breaks everything
-• Weekend plans instantly cancelled
+• AWS launches AI-native office suite
+• Built for autonomous AI agents
+• Challenging Microsoft and Google dominance
 
 #OfficeSeGharTak #ProgrammerHumor #DeveloperMemes #CorporateLife #TechNews #AI #CodingLife
 ```
