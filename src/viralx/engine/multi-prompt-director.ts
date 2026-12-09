@@ -121,10 +121,10 @@ Psychology Profile:
 - Banned Clichés: ${psychology.bannedClichés.join(', ')}
 
 Script Structure Rules (Strict ${targetDurationSeconds} seconds / 50-65 words total):
-1. Second 0-4: The Conversational Hook & Cognitive Paradox (Open with an intriguing everyday question or mystery, e.g. "क्या आपने कभी गौर किया है?").
-2. Second 4-12: The Common-Sense Obstacle & Misconception (Explain why intuitive thinking fails).
-3. Second 12-20: The Relatable Physical Analogy (Use a simple household or tangible comparison that makes the complex idea instantly click, like an inverted soda can in a water bucket).
-4. Second 20-25: The Breakthrough Revelation & Awe-Inspiring Takeaway / Call-To-Action.
+1. Second 0-4: The Conversational Hook & Cognitive Paradox (Open with a high-stakes 'What-If' scenario: e.g., 'What if your current stack is already compromised?').
+2. Second 4-12: The Security-First Misconception (Highlight a critical security gap or industry-level warning that challenges the user's current tech habits).
+3. Second 12-20: The Relatable Physical Analogy (Use a tangible real-world security metaphor, e.g., a vault door being left ajar or a digital lock being bypassed).
+4. Second 20-25: The Breakthrough Revelation & Awe-Inspiring Takeaway / Call-To-Action regarding the hidden risk.
 
 Return strictly valid JSON:
 {
