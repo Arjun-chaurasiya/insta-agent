@@ -706,9 +706,10 @@ export class AIVideoProviderRegistry {
     const errors: string[] = [];
     for (const provider of available) {
       try {
+        console.log(`[VideoProviderRegistry] Attempting generation via ${provider.name} for Scene ${req.sceneIndex + 1}...`);
         return await this.footageFrom(provider, req, outputDir);
       } catch (err: any) {
-        console.warn(`[VideoProviderRegistry] Footage via ${provider.name} failed: ${err.message}`);
+        console.error(`[VideoProviderRegistry] CRITICAL: Footage via ${provider.name} failed for Scene ${req.sceneIndex + 1}: ${err.message}`);
         errors.push(`${provider.name}: ${err.message}`);
       }
     }
