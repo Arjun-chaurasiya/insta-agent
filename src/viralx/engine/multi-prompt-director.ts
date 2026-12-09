@@ -181,7 +181,7 @@ For each scene provide:
 - visualTheme ("CYBER_DARK", "GOLDEN_STORY", "CORPORATE_MEME")
 - cameraMotion ("DYNAMIC_PUSH_IN", "CROSS_SECTION_ORBIT", "SPLIT_LEVEL_DIP", "STRATA_TILT", "ZOOM_IN", "ZOOM_OUT")
 - visualAnalogy (A tangible physical analogy, real-world metaphor, or macro demonstration)
-- renderPrompt (Visual prompt for the AI video model showing the visualAnalogy in motion. ${VISUAL_PROMPT_RULES})
+- renderPrompt (A specific cinematic instruction to include 'abstract neural visualization' overlays or flowing digital architecture structures that represent transparent computation) renderPrompt (Visual prompt for the AI video model showing the visualAnalogy in motion. ${VISUAL_PROMPT_RULES})
 
 Return strictly valid JSON:
 {
