@@ -228,6 +228,13 @@ export class TelegramViralBot {
       return;
     }
 
+    if (text === '/report') {
+      const stats = await import('../growth/telegram-report.js');
+      const outcome = 'Daily production summary requested';
+      await this.sendMessage(chatId, stats.formatImproverReport(outcome, await stats.collectChannelStats()));
+      return;
+    }
+
     // Check AI Coding Engineer command (/code, /dev, /edit)
     if (text.startsWith('/code') || text.startsWith('/dev') || text.startsWith('/edit')) {
       // Optional target repo: "/code @my-repo <instruction>"; defaults to this bot's own repo
