@@ -508,6 +508,11 @@ async function runViralXTests() {
     assert(engineer.isAuthorized('813927849'), 'Owner chat ID 813927849 is authorized');
     assert(!engineer.isAuthorized('999999999'), 'Unknown chat ID is blocked by security shield');
     assert(typeof engineer.executeInstruction === 'function', 'CodeEngineer exposes executeInstruction method');
+    const owner = engineer.homeRepo.split('/')[0];
+    assert(engineer.resolveRepo(undefined) === engineer.homeRepo, '/code without @repo targets the home repo');
+    assert(engineer.resolveRepo('my-site') === `${owner}/my-site`, '/code @name resolves to the owner\'s repo');
+    assert(engineer.resolveRepo('someone-else/repo') === null, '/code refuses repos of other owners');
+    assert(engineer.resolveRepo('../etc') === null && engineer.resolveRepo('a b') === null, '/code rejects malformed repo names');
 
     // Test context extraction prioritizing target files and keyword excerpts
     const context = engineer.gatherContext('Error with gh release create in src/viralx/engine/trend-synthesizer.ts');

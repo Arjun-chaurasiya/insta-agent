@@ -54,6 +54,8 @@ jobs:
       # Quality gate: a broken build or failing test never reaches the live bot
       - name: Run Test Suite
         run: npm test
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }} # story-agent exits at import without it
 
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2

@@ -230,15 +230,24 @@ export class TelegramViralBot {
 
     // Check AI Coding Engineer command (/code, /dev, /edit)
     if (text.startsWith('/code') || text.startsWith('/dev') || text.startsWith('/edit')) {
-      const instruction = text.replace(/^\/(code|dev|edit)\s*/i, '').trim();
+      // Optional target repo: "/code @my-repo <instruction>"; defaults to this bot's own repo
+      const rest = text.replace(/^\/(code|dev|edit)(@\w+)?\s*/i, '').trim();
+      const repoArg = rest.match(/^@([\w.\/-]+)\s+/)?.[1];
+      const instruction = repoArg ? rest.slice(repoArg.length + 1).trim() : rest;
       if (!instruction) {
         await this.sendMessage(
           chatId,
-          `💡 <b>Usage:</b> <code>/code &lt;your instruction&gt;</code>\n\nExample:\n<code>/code change subtitle accent color to cyan in remotion</code>`
+          `💡 <b>Usage:</b> <code>/code [@repo] &lt;your instruction&gt;</code>\n\nExamples:\n<code>/code change subtitle accent color to cyan in remotion</code>\n<code>/code @my-portfolio fix the broken contact link</code>`
         );
         return;
       }
-      await this.handleCodeDirective(chatId, instruction);
+      const repo = this.codeEngineer.resolveRepo(repoArg);
+      if (!repo) {
+        await this.sendMessage(chatId, `⛔ <b>Repo not allowed:</b> <code>${escapeHtml(repoArg)}</code>\nOnly your own repos (${escapeHtml(this.codeEngineer.homeRepo.split('/')[0])}/…) can be changed.`);
+        return;
+      }
+      // Runs in the background (clone + install + tests take minutes) so the bot keeps answering
+      this.handleCodeDirective(chatId, instruction, repo).catch(err => console.error('[Telegram Bot] Code directive error:', err.message));
       return;
     }
 
@@ -280,7 +289,7 @@ export class TelegramViralBot {
 
 <b>Commands:</b>
 • Send any Reel link directly to queue for auto-production
-• <code>/code &lt;instruction&gt;</code> - Mobile AI Engineer (modifies code, runs tests, commits & pushes to master!)
+• <code>/code [@repo] &lt;instruction&gt;</code> - Mobile AI Engineer: edits any of your repos, runs its build &amp; tests; insta-agent pushes to master (auto-deploys), other repos get a pull request
 • <code>/status</code> - Studio health & queue status
 • <code>/help</code> - Display instructions`;
 
@@ -499,18 +508,19 @@ ${result.youtubeShortUrl ? `<a href="${result.youtubeShortUrl}">Watch on YouTube
     }
   }
 
-  private async handleCodeDirective(chatId: number | string, instruction: string): Promise<void> {
+  private async handleCodeDirective(chatId: number | string, instruction: string, repo: string): Promise<void> {
     await this.sendMessage(
       chatId,
-      `🧑‍💻 <b>AI Coding Engineer Activated!</b>\n<i>Analyzing instruction, formulating surgical edits, and checking tests...</i>\n\n🎯 <b>Task:</b> "${escapeHtml(instruction)}"`
+      `🧑‍💻 <b>AI Coding Engineer Activated!</b>\n📦 <b>Repo:</b> <code>${escapeHtml(repo)}</code>\n<i>Cloning, planning edits, running build &amp; tests (a few minutes)...</i>\n\n🎯 <b>Task:</b> "${escapeHtml(instruction)}"`
     );
 
     try {
-      const res = await this.codeEngineer.executeInstruction(instruction, chatId);
+      const res = await this.codeEngineer.executeInstruction(instruction, chatId, repo);
 
       if (res.success) {
-        const commitText = res.commitHash ? `<code>${res.commitHash}</code>` : 'verified locally';
-        const msg = `🎉 <b>CODE DEPLOYED TO MASTER!</b>
+        const commitText = res.commitHash ? `<code>${escapeHtml(res.commitHash)}</code>` : 'n/a';
+        const msg = `🎉 <b>${res.prUrl ? 'PULL REQUEST OPENED' : 'CODE PUSHED TO MASTER (auto-deploy started)'}</b>
+📦 <b>Repo:</b> <code>${escapeHtml(repo)}</code>
 
 📌 <b>Commit:</b> ${commitText}
 💬 <b>Summary:</b> ${escapeHtml(res.summary)}
@@ -519,7 +529,7 @@ ${result.youtubeShortUrl ? `<a href="${result.youtubeShortUrl}">Watch on YouTube
 ${res.modifiedFiles.map(f => `• <code>${escapeHtml(f)}</code>`).join('\n')}
 
 🧪 <b>Quality Gate:</b> ${escapeHtml(res.testOutput)}
-${res.gitCommitUrl ? `🔗 <a href="${res.gitCommitUrl}">View on GitHub</a>` : ''}`;
+${res.gitCommitUrl ? `🔗 <a href="${escapeHtml(res.gitCommitUrl)}">${res.prUrl ? 'Review the PR' : 'View on GitHub'}</a>` : ''}`;
 
         await this.sendMessage(chatId, msg);
       } else {
@@ -531,7 +541,7 @@ ${escapeHtml(errorDetails)}
 🧪 <b>Quality Gate Output:</b>
 <code>${escapeHtml(gateOutput)}</code>
 
-<i>🛡️ Safety Shield: Master branch protected. All files safely restored to original state.</i>`;
+<i>🛡️ Nothing was pushed: the change ran in a throwaway clone.</i>`;
 
         await this.sendMessage(chatId, msg);
       }
