@@ -4,6 +4,7 @@ import { execSync } from 'child_process';
 import axios from 'axios';
 import { CONFIG } from '../config.js';
 import { sanitizeAndParseJson } from '../../story-agent.js';
+import { sendImproverReport } from '../growth/telegram-report.js';
 
 export interface ResearchBrief {
   trendingInsight: string;
@@ -25,6 +26,30 @@ export interface ImprovementRecord {
 
 export class RepoImprover {
   private logFile: string;
+  /** One-line result of the last cycle, sent in the Telegram report. */
+  public lastOutcome = 'Did not run.';
+
+  /** Tries the configured model, then fallbacks; transient 404/429/5xx on one model no longer kills the run. */
+  private async callGemini(prompt: string): Promise<string> {
+    const models = Array.from(new Set([CONFIG.gemini.model, 'gemini-3.1-flash-lite', 'gemini-3-flash-preview', 'gemini-flash-latest']));
+    let lastErr = '';
+    for (const model of models) {
+      try {
+        const res = await axios.post(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${CONFIG.gemini.apiKey}`,
+          { contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json' } },
+          { timeout: 90000 }
+        );
+        const text = res.data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (text) return text;
+      } catch (err: any) {
+        lastErr = `${model}: ${err.response?.status || ''} ${err.response?.data?.error?.message || err.message}`;
+        console.warn(`[ViralX DevOps] Gemini note (${lastErr})`);
+        if (err.response?.status === 429 || err.response?.status >= 500) await new Promise(r => setTimeout(r, 3000));
+      }
+    }
+    throw new Error(`All Gemini models failed. Last: ${lastErr}`);
+  }
 
   constructor() {
     this.logFile = CONFIG.paths.improvementsFile;
@@ -170,15 +195,7 @@ Return strictly valid JSON:
 }`;
 
     try {
-      const res = await axios.post(
-        `https://generativelanguage.googleapis.com/v1beta/models/${CONFIG.gemini.model}:generateContent?key=${CONFIG.gemini.apiKey}`,
-        {
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: 'application/json' },
-        }
-      );
-
-      const rawText = res.data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+      const rawText = await this.callGemini(prompt);
       const parsed = sanitizeAndParseJson<any>(rawText);
       if (parsed.trendingInsight && parsed.recommendedFile && fs.existsSync(parsed.recommendedFile)) {
         return parsed as ResearchBrief;
@@ -201,6 +218,7 @@ Mode: Hourly Autonomous Deep Research -> Verified Code Update
 
     if (!CONFIG.gemini.apiKey) {
       console.log('Gemini API key missing. Running health check only.');
+      this.lastOutcome = '⏸ No change: GEMINI_API_KEY is missing.';
       this.runAudit();
       return;
     }
@@ -209,6 +227,7 @@ Mode: Hourly Autonomous Deep Research -> Verified Code Update
     const research = await this.conductHourlyResearch();
     if (!research) {
       console.log('[ViralX DevOps] Research concluded with baseline stability. Running health audit.');
+      this.lastOutcome = '⏸ No change: the research step returned nothing usable (Gemini error or no valid target file).';
       this.runAudit();
       return;
     }
@@ -252,15 +271,7 @@ Return strictly valid JSON:
 }`;
 
     try {
-      const res = await axios.post(
-        `https://generativelanguage.googleapis.com/v1beta/models/${CONFIG.gemini.model}:generateContent?key=${CONFIG.gemini.apiKey}`,
-        {
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: 'application/json' },
-        }
-      );
-
-      const rawText = res.data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+      const rawText = await this.callGemini(prompt);
       const parsed = sanitizeAndParseJson<any>(rawText);
 
       // Normalize line endings to avoid CRLF / LF mismatches
@@ -269,6 +280,7 @@ Return strictly valid JSON:
 
       if (!normSearch || !parsed.replacementString || !normFile.includes(normSearch)) {
         console.log('[ViralX DevOps] Proposed replacement was ambiguous. Preserving existing code.');
+        this.lastOutcome = `⏸ No change: the proposed edit for ${targetFile} did not match the file exactly. Idea was: ${research.trendingInsight}`;
         this.runAudit();
         return;
       }
@@ -279,11 +291,14 @@ Return strictly valid JSON:
 
       // Step 3: Mandatory Validation Gate
       let verified = false;
+      let failureTail = '';
       try {
-        execSync('npm run build && npm test', { stdio: 'pipe' });
+        execSync('npm run build && npm test', { stdio: 'pipe', maxBuffer: 64 * 1024 * 1024 });
         verified = true;
-      } catch (testErr) {
-        console.warn('[ViralX DevOps] Test verification failed. Reverting changes for safety.');
+      } catch (testErr: any) {
+        const out = `${testErr.stdout?.toString() || ''}${testErr.stderr?.toString() || ''}`;
+        failureTail = (out.match(/✗ FAIL:.*$/gm) || []).slice(0, 3).join('; ') || out.trim().split('\n').slice(-3).join(' ');
+        console.warn(`[ViralX DevOps] Test verification failed. Reverting changes for safety. Reason: ${failureTail}`);
         fs.writeFileSync(path.resolve(targetFile), fileContent); // Revert!
       }
 
@@ -331,23 +346,27 @@ Return strictly valid JSON:
           }
 
           console.log(`[ViralX DevOps] Successfully pushed researched improvement to master! Next run will use latest code.`);
+          this.lastOutcome = `✅ Improved ${targetFile}: ${parsed.title}. Why: ${parsed.rationale} (tests passed, pushed to master)`;
         } catch (gitErr: any) {
           console.log('Git push note:', gitErr.message);
+          this.lastOutcome = `⚠️ ${parsed.title}: tests passed but the push to master failed (${gitErr.message.slice(0, 150)}).`;
         }
       } else {
         this.logImprovement({
           id: `imp-${Date.now()}`,
           category: parsed.category || 'RELIABILITY',
           researchInsight: research.trendingInsight,
-          description: `Attempted: ${parsed.title} (reverted on test failure)`,
+          description: `Attempted: ${parsed.title} (reverted on test failure: ${failureTail})`,
           filesModified: [targetFile],
           testPassed: false,
           status: 'SKIPPED',
           timestamp: new Date().toISOString(),
         });
+        this.lastOutcome = `↩️ Tried "${parsed.title}" on ${targetFile} but reverted it because tests failed: ${failureTail}`;
       }
     } catch (err: any) {
       console.warn('[ViralX DevOps] Error during AI improvement cycle:', err.message);
+      this.lastOutcome = `⚠️ No change: the improvement step errored (${err.message.slice(0, 150)}).`;
     }
   }
 }
@@ -355,8 +374,12 @@ Return strictly valid JSON:
 // Standalone execution
 if (process.argv[1] && process.argv[1].includes('repo-improver')) {
   const improver = new RepoImprover();
-  improver.runAutonomousAICycle().catch(err => {
-    console.error('ViralX Repo Improver error:', err);
-    process.exit(1);
-  });
+  improver
+    .runAutonomousAICycle()
+    .catch(err => {
+      improver.lastOutcome = `⚠️ Improver crashed: ${err.message}`;
+      process.exitCode = 1;
+      console.error('ViralX Repo Improver error:', err);
+    })
+    .finally(() => sendImproverReport(improver.lastOutcome));
 }

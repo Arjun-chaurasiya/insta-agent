@@ -19,6 +19,7 @@ import { sanitizeAndParseJson, createFallbackStoryScript, findNextPendingRamayan
 import { ReelDeconstructor } from '../src/viralx/research/reel-deconstructor.js';
 import { TrendSynthesizer } from '../src/viralx/engine/trend-synthesizer.js';
 import { TelegramViralBot, escapeHtml } from '../src/viralx/bot/telegram-bot.js';
+import { formatImproverReport } from '../src/viralx/growth/telegram-report.js';
 import { WhisperAligner } from '../src/story/whisper-aligner.js';
 import { RemotionReelRenderer } from '../src/remotion/renderer.js';
 import { CodeEngineer } from '../src/viralx/bot/code-engineer.js';
@@ -480,6 +481,11 @@ async function runViralXTests() {
     assert(bot.autoDetectChannel(fakeDecon, 'हनुमान जी की कहानी') === 'STORY_CHANNEL', 'Hindi story keywords route to Story channel');
     assert(!bot.isAuthorizedChat('999999999'), 'Unknown chat is not authorized to trigger publishing');
     assert(escapeHtml('a <b> & c') === 'a &lt;b&gt; &amp; c', 'Dynamic Telegram text is HTML-escaped');
+    const report = formatImproverReport('✅ Improved <x>', [
+      { name: 'Office Se Ghar Tak', handle: '@officeseghartak97', instagram: { followers: 1234, videosThisWeek: 5, likes: 300, comments: 20, sampled: 25 }, facebook: null },
+    ]);
+    assert(report.includes('Improved &lt;x&gt;') && report.includes('1,234') && report.includes('5 videos this week'), 'Improver report shows outcome and Instagram stats');
+    assert(report.includes('Facebook: <i>unavailable'), 'Improver report marks missing Facebook stats instead of showing zeros');
   } catch (err: any) {
     assert(false, `Reel Deconstructor & Trend Synthesizer test failed: ${err.message}`);
   }

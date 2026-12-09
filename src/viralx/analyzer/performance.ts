@@ -183,7 +183,7 @@ export async function fetchAccountOverview(accountKey: 'tech' | 'story'): Promis
       {
         params: {
           fields: 'id,caption,media_type,media_product_type,permalink,timestamp,like_count,comments_count',
-          limit: 10,
+          limit: 25, // enough to count a week of reels for reports
           access_token: acc.accessToken,
         },
       }
