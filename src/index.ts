@@ -5,7 +5,8 @@ import * as path from 'path';
 import { execSync } from 'child_process';
 import { createCanvas, SKRSContext2D } from '@napi-rs/canvas';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
-import { AIVideoProviderRegistry, VideoGenerationRequest } from './story/ai-video-provider.js';
+import { AIVideoProviderRegistry, VideoGenerationRequest, VISUAL_STYLES, VISUAL_PROMPT_RULES } from './story/ai-video-provider.js';
+import { VOICE_MASTER_AF } from './story/footage.js';
 import { YouTubeShortsPublisher } from './viralx/syndication/youtube-publisher.js';
 import { FacebookPagePublisher } from './viralx/syndication/facebook-publisher.js';
 import { MonetizationTracker } from './viralx/growth/monetization-tracker.js';
@@ -199,7 +200,7 @@ Mandatory Rules:
    TWEAK it slightly to make it sharply relatable, hilarious, and tailored to daily tech/corporate life.
    Format it as a viral Reddit post card with emojis!
 3. If REEL_NEWS: Pick a major technological breakthrough from the Google Tech News / Hacker News signals above.
-   Provide 3 cinematic 3D prompts for AI video generation (Google Veo 3.1 Lite).
+   Provide 3 cinematic 3D visual prompts for the AI video generator. ${VISUAL_PROMPT_RULES}
 
 Return strictly valid JSON with these keys:
 {
@@ -213,9 +214,9 @@ Return strictly valid JSON with these keys:
     "Key takeaway 3 (max 8 words)"
   ],
   "scenePrompts": [
-    "Scene 1: 3D animated cinematic visual description for AI video generator (9:16 vertical, futuristic tech setting)",
-    "Scene 2: 3D animated visual description showing the core technology / developers working",
-    "Scene 3: 3D animated visual description showing smartphone or futuristic tech outcome with sleek neon lighting"
+    "Scene 1 visual prompt: hook shot of the technology in a futuristic setting",
+    "Scene 2 visual prompt: the core technology or the people using it, in action",
+    "Scene 3 visual prompt: the outcome or real-world impact, ending on an awe-inspiring reveal"
   ],
   "memeFlair": "If IMAGE_MEME: short Reddit flair tag (e.g. '🏷️ Standup Reality' or '🏷️ Corporate AI' or '🏷️ Friday Deploy')",
   "memeSetup": "If IMAGE_MEME: relatable expectation or setup with emojis (e.g. '🧑‍💻 Me (The Plan): Letting AI give my update so I can drink coffee ☕')",
@@ -272,243 +273,6 @@ function wrapText(ctx: SKRSContext2D, text: string, maxWidth: number): string[] 
   }
   if (currentLine) lines.push(currentLine);
   return lines;
-}
-
-// ---------------------------------------------------------
-// 2. Render 3 Distinct Animated Scenes for Tech Reel
-// ---------------------------------------------------------
-function renderTechReelScenes(plan: ContentPlan, outputDir: string): string[] {
-  console.log("Rendering 3 animated visual scenes for Tech Reel...");
-  const width = 1080;
-  const height = 1920;
-  const scenePaths: string[] = [];
-
-  for (let i = 0; i < 3; i++) {
-    const canvas = createCanvas(width, height);
-    const ctx = canvas.getContext('2d');
-
-    // Background gradient
-    const bgGrad = ctx.createLinearGradient(0, 0, width, height);
-    bgGrad.addColorStop(0, '#090d16');
-    bgGrad.addColorStop(0.4, '#0e1626');
-    bgGrad.addColorStop(1, '#05070d');
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, width, height);
-
-    // Dynamic glow per scene
-    const glowColor = i === 0 ? 'rgba(99, 102, 241, 0.28)' : i === 1 ? 'rgba(14, 165, 233, 0.25)' : 'rgba(168, 85, 247, 0.25)';
-    const glow = ctx.createRadialGradient(width / 2, 800, 50, width / 2, 800, 600);
-    glow.addColorStop(0, glowColor);
-    glow.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, width, height);
-
-    // Top Pill Badge
-    const badgeY = 160;
-    const badges = [
-      '🚨 BREAKING TECH NEWS [1/3]',
-      '🔍 WHAT YOU NEED TO KNOW [2/3]',
-      '⚡ 3 KEY TAKEAWAYS [3/3]'
-    ];
-    ctx.fillStyle = i === 0 ? '#ef4444' : i === 1 ? '#0ea5e9' : '#8b5cf6';
-    ctx.beginPath();
-    ctx.roundRect(140, badgeY, 800, 76, 38);
-    ctx.fill();
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 32px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(badges[i], width / 2, badgeY + 50);
-
-    // Main Card Box
-    const cardX = 80;
-    const cardY = 280;
-    const cardWidth = 920;
-    const cardHeight = 1360;
-
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
-    ctx.beginPath();
-    ctx.roundRect(cardX, cardY, cardWidth, cardHeight, 44);
-    ctx.fill();
-
-    ctx.strokeStyle = 'rgba(99, 102, 241, 0.35)';
-    ctx.lineWidth = 3;
-    ctx.stroke();
-
-    if (i === 0) {
-      // SCENE 1: THE HOOK
-      ctx.fillStyle = '#38bdf8';
-      ctx.font = 'bold 30px sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText('TODAY\'S BIGGEST BREAKTHROUGH', cardX + 60, cardY + 120);
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 64px sans-serif';
-      const lines = wrapText(ctx, plan.headline, cardWidth - 120);
-      let ty = cardY + 230;
-      for (const line of lines.slice(0, 4)) {
-        ctx.fillText(line, cardX + 60, ty);
-        ty += 80;
-      }
-
-      // Hook graphic box
-      const hookBoxY = cardY + 680;
-      ctx.fillStyle = 'rgba(99, 102, 241, 0.15)';
-      ctx.beginPath();
-      ctx.roundRect(cardX + 60, hookBoxY, cardWidth - 120, 360, 32);
-      ctx.fill();
-
-      ctx.strokeStyle = 'rgba(99, 102, 241, 0.5)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      ctx.fillStyle = '#a5b4fc';
-      ctx.font = 'bold 36px sans-serif';
-      ctx.fillText('⚡ WHY EVERYONE IS TALKING ABOUT THIS:', cardX + 90, hookBoxY + 80);
-
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = '34px sans-serif';
-      const hookLines = wrapText(ctx, plan.summary, cardWidth - 180);
-      let hy = hookBoxY + 160;
-      for (const hl of hookLines.slice(0, 3)) {
-        ctx.fillText(hl, cardX + 90, hy);
-        hy += 50;
-      }
-
-      ctx.fillStyle = '#38bdf8';
-      ctx.font = 'bold 28px sans-serif';
-      ctx.fillText('👇 Listen to the full breakdown below...', cardX + 90, hookBoxY + 310);
-    } else if (i === 1) {
-      // SCENE 2: THE DEEP DIVE
-      ctx.fillStyle = '#0ea5e9';
-      ctx.font = 'bold 30px sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText('THE DETAILS EXPLAINED', cardX + 60, cardY + 120);
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 50px sans-serif';
-      ctx.fillText(plan.headline, cardX + 60, cardY + 200);
-
-      // Deep dive container
-      const diveY = cardY + 280;
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
-      ctx.beginPath();
-      ctx.roundRect(cardX + 60, diveY, cardWidth - 120, 850, 36);
-      ctx.fill();
-
-      ctx.strokeStyle = 'rgba(14, 165, 233, 0.4)';
-      ctx.lineWidth = 3;
-      ctx.stroke();
-
-      ctx.fillStyle = '#e2e8f0';
-      ctx.font = '36px sans-serif';
-      const sumLines = wrapText(ctx, plan.summary, cardWidth - 200);
-      let sy = diveY + 100;
-      for (const sl of sumLines) {
-        ctx.fillText(sl, cardX + 100, sy);
-        sy += 55;
-      }
-
-      if (plan.script) {
-        sy += 40;
-        ctx.fillStyle = '#38bdf8';
-        ctx.font = 'bold 32px sans-serif';
-        ctx.fillText('VOICEOVER INSIGHT:', cardX + 100, sy);
-        sy += 60;
-
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = 'italic 30px sans-serif';
-        const scLines = wrapText(ctx, `"${plan.script}"`, cardWidth - 200);
-        for (const scl of scLines.slice(0, 5)) {
-          ctx.fillText(scl, cardX + 100, sy);
-          sy += 48;
-        }
-      }
-    } else {
-      // SCENE 3: KEY TAKEAWAYS & CTA
-      ctx.fillStyle = '#a855f7';
-      ctx.font = 'bold 30px sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText('CRITICAL TAKEAWAYS', cardX + 60, cardY + 120);
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 52px sans-serif';
-      ctx.fillText('What This Means For You', cardX + 60, cardY + 200);
-
-      let textY = cardY + 280;
-      const tags = ['01', '02', '03'];
-      (plan.bulletPoints || []).forEach((point, idx) => {
-        const boxY = textY;
-        ctx.fillStyle = 'rgba(168, 85, 247, 0.25)';
-        ctx.beginPath();
-        ctx.roundRect(cardX + 60, boxY, 74, 74, 20);
-        ctx.fill();
-
-        ctx.fillStyle = '#d8b4fe';
-        ctx.font = 'bold 32px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(tags[idx] || `${idx + 1}`, cardX + 60 + 37, boxY + 50);
-
-        ctx.fillStyle = '#f8fafc';
-        ctx.font = '34px sans-serif';
-        ctx.textAlign = 'left';
-        const pLines = wrapText(ctx, point, cardWidth - 240);
-        let py = boxY + 50;
-        for (const pl of pLines.slice(0, 2)) {
-          ctx.fillText(pl, cardX + 160, py);
-          py += 46;
-        }
-        textY += Math.max(100, pLines.length * 46 + 45);
-      });
-
-      // Follow Call To Action Box
-      const ctaY = cardY + cardHeight - 340;
-      ctx.fillStyle = 'rgba(99, 102, 241, 0.25)';
-      ctx.beginPath();
-      ctx.roundRect(cardX + 60, ctaY, cardWidth - 120, 260, 32);
-      ctx.fill();
-
-      ctx.strokeStyle = '#6366f1';
-      ctx.lineWidth = 3;
-      ctx.stroke();
-
-      ctx.fillStyle = '#38bdf8';
-      ctx.font = 'bold 36px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('🚀 STAY AHEAD IN TECH', width / 2, ctaY + 70);
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '30px sans-serif';
-      ctx.fillText('Follow @officeseghartak97 for daily AI updates', width / 2, ctaY + 130);
-      ctx.fillText('on your commute home!', width / 2, ctaY + 180);
-    }
-
-    // Bottom Branding & Unmute Indicator
-    const footerY = 1680;
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 36px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('@officeseghartak97', width / 2, footerY);
-
-    ctx.fillStyle = 'rgba(99, 102, 241, 0.3)';
-    ctx.beginPath();
-    ctx.roundRect(width / 2 - 190, footerY + 25, 380, 48, 24);
-    ctx.fill();
-    ctx.fillStyle = '#38bdf8';
-    ctx.font = 'bold 22px sans-serif';
-    ctx.fillText('🔊 TAP SCREEN FOR SOUND', width / 2, footerY + 57);
-
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '24px sans-serif';
-    ctx.fillText('Follow for Daily AI & Tech Briefings on Your Commute', width / 2, footerY + 110);
-
-    const sceneFile = path.join(outputDir, `tech-scene-${i + 1}-${Date.now()}.png`);
-    fs.writeFileSync(sceneFile, canvas.toBuffer('image/png'));
-    scenePaths.push(sceneFile);
-  }
-
-  console.log("3 Tech scenes rendered successfully.");
-  return scenePaths;
 }
 
 // ---------------------------------------------------------
@@ -745,51 +509,7 @@ function getAudioDuration(audioPath: string, fallbackSec: number = 20.0): number
 }
 
 // ---------------------------------------------------------
-// 5. Render Multi-Scene Animated Video with FFmpeg
-// ---------------------------------------------------------
-async function renderAnimatedTechVideo(sceneImages: string[], audioPath: string, outputVideoPath: string): Promise<void> {
-  console.log("Composing multi-scene animated Tech Reel with Ken Burns motion & progress bar...");
-  const tmpDir = '/tmp';
-
-  const totalDuration = getAudioDuration(audioPath, 20.0);
-  const sceneDur = totalDuration / sceneImages.length;
-  const fps = 30;
-  const framesPerScene = Math.ceil(sceneDur * fps);
-
-  console.log(`Total duration: ${totalDuration.toFixed(1)}s (${sceneDur.toFixed(1)}s per scene)`);
-
-  const clipPaths: string[] = [];
-  const motions = [
-    `zoompan=z='min(zoom+0.0012,1.2)':d=${framesPerScene}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=${fps}`,
-    `zoompan=z='max(1.15-0.0012*on,1.0)':d=${framesPerScene}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=${fps}`,
-    `zoompan=z='min(zoom+0.001,1.15)':d=${framesPerScene}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=${fps}`
-  ];
-
-  for (let i = 0; i < sceneImages.length; i++) {
-    const clipFile = path.join(tmpDir, `tech-clip-${i}-${Date.now()}.mp4`);
-    const cmd = `ffmpeg -y -loop 1 -i "${sceneImages[i]}" -vf "${motions[i]}" -t ${sceneDur} -c:v libx264 -pix_fmt yuv420p "${clipFile}"`;
-    execSync(cmd, { stdio: 'inherit' });
-    clipPaths.push(clipFile);
-  }
-
-  const concatFile = path.join(tmpDir, `tech-concat-${Date.now()}.txt`);
-  fs.writeFileSync(concatFile, clipPaths.map(p => `file '${p}'`).join('\n'));
-
-  // Stitch clips + merge audio + add animated cyan progress bar
-  const concatCmd = `ffmpeg -y -f concat -safe 0 -i "${concatFile}" -i "${audioPath}" -vf "drawbox=x=0:y=1908:w=iw*t/${totalDuration}:h=12:color=0x38bdf8@0.9:t=fill" -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -r 30 -g 60 -b:v 5000k -c:a aac -b:a 192k -ar 44100 -ac 2 -af "volume=2.2" -movflags +faststart -shortest "${outputVideoPath}"`;
-  execSync(concatCmd, { stdio: 'inherit' });
-
-  try {
-    clipPaths.forEach(p => fs.existsSync(p) && fs.unlinkSync(p));
-    if (fs.existsSync(concatFile)) fs.unlinkSync(concatFile);
-  } catch (_) {}
-
-  const stats = fs.statSync(outputVideoPath);
-  console.log(`Animated Tech Reel produced (${(stats.size / 1024 / 1024).toFixed(2)} MB): ${outputVideoPath}`);
-}
-
-// ---------------------------------------------------------
-// 5b. Render 100% Prompt-based AI Video (Google Veo 3.1 Lite)
+// 5b. Render 100% Prompt-based AI Video (first configured provider)
 // ---------------------------------------------------------
 async function renderPromptBasedAITechVideo(
   plan: ContentPlan,
@@ -808,22 +528,21 @@ async function renderPromptBasedAITechVideo(
   const primary = available[0];
   console.log(`\n============================================================`);
   console.log(`   🎬 100% PROMPT-BASED AI TECH REEL: ${primary.name}`);
-  console.log(`   Model: Google Veo 3.1 Lite (veo-3.1-lite-generate-001)`);
   console.log(`============================================================\n`);
 
   const totalDuration = getAudioDuration(audioPath, 24.0);
-  const sceneDur = Math.ceil(totalDuration / 3);
+  const sceneDur = totalDuration / 3;
 
   const defaultPrompts = [
-    `Cinematic 3D animation of a futuristic holographic AI neural network glowing in cyan and neon blue, modern glass tech headquarters at night, 9:16 vertical smartphone format, 4K ray-traced lighting, smooth forward camera pan, ${plan.headline}`,
-    `Cinematic 3D animation of modern software developers collaborating in an illuminated Silicon Valley office with floating code algorithms and holographic data streams, depth of field, neon accents, ${plan.summary.slice(0, 80)}`,
-    `Cinematic 3D animation of an illuminated futuristic smartphone floating in a glowing modern city skyline, displaying AI notifications, cinematic depth of field, sleek lighting, 9:16 vertical format`,
+    'A futuristic holographic AI neural network pulsing with cyan and neon-blue light inside a glass tech headquarters at night, smooth forward camera glide through the glowing nodes',
+    'Software developers collaborating in an illuminated modern office as holographic data streams flow between their screens, slow orbital camera move, shallow depth of field, neon accents',
+    'A sleek smartphone floating above a glowing city skyline at dusk as light pulses ripple outward from it, slow crane-up camera reveal',
   ];
 
   const prompts = plan.scenePrompts && plan.scenePrompts.length >= 3 ? plan.scenePrompts : defaultPrompts;
   const clipPaths: string[] = [];
   const dummyBible: any = {
-    consistentPromptPrefix: 'Cinematic 3D modern tech visualization, futuristic neon lighting, ray-traced reflections, 9:16 vertical smartphone format',
+    consistentPromptPrefix: `${VISUAL_STYLES.TECH}, futuristic neon accents`,
     storyTheme: 'Modern Technology & AI News',
     artStyle: '3D Pixar and Unreal Engine 5 tech style',
     characters: [],
@@ -837,13 +556,13 @@ async function renderPromptBasedAITechVideo(
       const req: VideoGenerationRequest = {
         sceneIndex: i,
         prompt: prompts[i],
-        negativePrompt: 'photorealistic human face, distorted, blurry, low quality, shaky camera, 2D flat, watermark',
+        negativePrompt: 'cartoon, low quality',
         characterBible: dummyBible,
         durationSec: sceneDur,
         aspectRatio: '9:16',
       };
 
-      const result = await primary.generateSceneVideo(req, tmpDir);
+      const result = await registry.generateSceneFootage(req, tmpDir);
       clipPaths.push(result.localPath);
     }
 
@@ -873,7 +592,7 @@ async function renderPromptBasedAITechVideo(
       const concatFile = path.join(tmpDir, `tech-ai-concat-${Date.now()}.txt`);
       fs.writeFileSync(concatFile, clipPaths.map(p => `file '${p}'`).join('\n'));
 
-      const concatCmd = `ffmpeg -y -f concat -safe 0 -i "${concatFile}" -i "${audioPath}" -map 0:v:0 -map 1:a:0 -vf "drawbox=x=0:y=1908:w='max(1,min(iw,iw*t/${totalDuration.toFixed(2)}))':h=12:color=0x38bdf8@0.9:t=fill" -c:v libx264 -preset fast -crf 20 -pix_fmt yuv420p -r 30 -g 60 -b:v 5000k -c:a aac -b:a 192k -ar 44100 -ac 2 -af "volume=2.2" -movflags +faststart -shortest "${outputVideoPath}"`;
+      const concatCmd = `ffmpeg -y -f concat -safe 0 -i "${concatFile}" -i "${audioPath}" -map 0:v:0 -map 1:a:0 -vf "drawbox=x=0:y=1908:w='max(1,min(iw,iw*t/${totalDuration.toFixed(2)}))':h=12:color=0x38bdf8@0.9:t=fill" -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p -r 30 -g 60 -c:a aac -b:a 192k -ar 48000 -ac 2 -af "${VOICE_MASTER_AF}" -movflags +faststart -shortest "${outputVideoPath}"`;
       execSync(concatCmd, { stdio: 'inherit' });
       if (fs.existsSync(concatFile)) fs.unlinkSync(concatFile);
     }
@@ -884,7 +603,7 @@ async function renderPromptBasedAITechVideo(
 
     return true;
   } catch (err: any) {
-    console.warn(`[Tech Reel] Prompt-based AI video generation failed: ${err.message}. Falling back to animated canvas.`);
+    console.warn(`[Tech Reel] Prompt-based AI video generation failed: ${err.message}.`);
     clipPaths.forEach(p => fs.existsSync(p) && fs.unlinkSync(p));
     return false;
   }
@@ -1108,18 +827,17 @@ async function processMemePost(forcedPlan?: ContentPlan, tmpDir = '/tmp'): Promi
 
 async function processVideoPost(forcedPlan?: ContentPlan, tmpDir = '/tmp'): Promise<void> {
   const videoPath = path.join(tmpDir, `tech-animated-reel-${Date.now()}.mp4`);
-  let sceneImages: string[] = [];
   try {
     const plan = forcedPlan || (await planDailyContent('REEL_NEWS'));
     console.log(`\n[Video Engine] Headline: ${plan.headline}`);
     const audioPath = await generateVoiceover(plan.script || plan.summary, tmpDir);
     const aiVideoSuccess = await renderPromptBasedAITechVideo(plan, audioPath, videoPath, tmpDir);
-    let engineMode = '100% Prompt-based Google Veo 3.1 Lite AI Video';
+    const engineMode = `100% Prompt-based AI Video (${new AIVideoProviderRegistry().getPrimaryProvider()?.name})`;
 
     if (!aiVideoSuccess) {
-      engineMode = 'Animated Dynamic 2D Canvas with Ken Burns motion';
-      sceneImages = renderTechReelScenes(plan, tmpDir);
-      await renderAnimatedTechVideo(sceneImages, audioPath, videoPath);
+      // Never publish a slideshow: skip this slot rather than post static images with zoom
+      console.error('[Video Engine] ✗ AI video generation failed; skipping this reel instead of publishing a slideshow.');
+      return;
     }
 
     const publicUrl = await hostAssetOnGitHub(videoPath, plan.headline);
@@ -1143,7 +861,6 @@ async function processVideoPost(forcedPlan?: ContentPlan, tmpDir = '/tmp'): Prom
     console.log('[Video Engine] ✓ AI Tech Video Reel published successfully!\n');
   } finally {
     try {
-      sceneImages.forEach(p => fs.existsSync(p) && fs.unlinkSync(p));
       if (fs.existsSync(videoPath)) fs.unlinkSync(videoPath);
     } catch (_) {}
   }

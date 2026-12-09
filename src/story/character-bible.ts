@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { CONFIG } from '../viralx/config.js';
+import { VISUAL_STYLES, BASE_NEGATIVE_PROMPT } from './ai-video-provider.js';
 
 export interface CharacterProfile {
   id: string;
@@ -50,7 +51,8 @@ Title: "${story.title}"
 Synopsis: "${story.description}"
 
 Create a comprehensive Character Bible with 1 to 2 main characters.
-Define exact visual features (hair, skin tone, clothing colors, outfit, accessories) and cinematic rendering aesthetic so that any AI video generation model (Wan2.1, Kling, Minimax, Luma, Veo) generates consistent, breathtaking characters and cinematic environments across all scenes.
+Define exact visual features (hair, skin tone, clothing colors, outfit, accessories) so that any AI video generation model (Wan2.1, Kling, Minimax, Luma, Veo) generates consistent characters across all scenes.
+Rules: name colours in plain words (e.g. "saffron orange"), never hex codes. consistentPromptPrefix is a short art-style line only: no camera moves, no aspect ratio, no resolution. Keep it stylised animation, never photorealistic.
 
 Return strictly valid JSON:
 {
@@ -82,8 +84,8 @@ Return strictly valid JSON:
       "animationArchetype": "Expressive hand gestures, active talking lip-sync, lively head tilts, natural blinking, weight-shifting body motion"
     }
   ],
-  "consistentPromptPrefix": "Masterpiece 3D cinematic CGI animation, Unreal Engine 5 render, volumetric lighting, raytraced depth, continuous dynamic camera motion, 9:16 vertical full-screen video, 4K hyper-detailed",
-  "negativePrompt": "flat 2D cartoon, flash drawing, slideshow, static image, blurry, low resolution, ugly, disfigured, distorted face, bad anatomy, jittery shaky camera, text, watermark"
+  "consistentPromptPrefix": "${VISUAL_STYLES.STORY}",
+  "negativePrompt": "photorealistic, live action, scary, ${BASE_NEGATIVE_PROMPT}"
 }`;
 
   if (!CONFIG.gemini.apiKey) {
@@ -138,7 +140,7 @@ function createFallbackCharacterBible(story: { title: string; description: strin
         animationArchetype: 'Active walking, speaking lip movements, eye blinks, emotional facial expressions, dynamic posture shifts',
       },
     ],
-    consistentPromptPrefix: `Masterpiece 3D cinematic CGI animation, Unreal Engine 5 render, ${story.title}, volumetric lighting, continuous dynamic camera motion, 9:16 vertical video`,
-    negativePrompt: 'flat 2D cartoon, flash drawing, static slide, blurry, low resolution, distorted face, bad anatomy, jittery camera, watermark',
+    consistentPromptPrefix: VISUAL_STYLES.STORY,
+    negativePrompt: `photorealistic, live action, scary, ${BASE_NEGATIVE_PROMPT}`,
   };
 }

@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { CONFIG } from '../config.js';
+import { VISUAL_PROMPT_RULES } from '../../story/ai-video-provider.js';
 
 export interface AudiencePsychologyProfile {
   coreEmotion: string;
@@ -30,6 +31,16 @@ export interface DirectorScene {
   visualAnalogy?: string;
   renderPrompt?: string;
 }
+
+/** Camera enum -> wording the video model understands. */
+export const CAMERA_MOTION_TEXT: Record<DirectorScene['cameraMotion'], string> = {
+  DYNAMIC_PUSH_IN: 'slow continuous push-in toward the subject',
+  CROSS_SECTION_ORBIT: 'slow orbit around a cutaway cross-section of the subject',
+  SPLIT_LEVEL_DIP: 'camera dips from above the surface to below it, revealing both levels',
+  STRATA_TILT: 'slow vertical tilt revealing layered strata',
+  ZOOM_IN: 'smooth zoom in to a close-up',
+  ZOOM_OUT: 'smooth pull-back revealing the full scale',
+};
 
 export interface ProductionPackage {
   topic: string;
@@ -170,7 +181,7 @@ For each scene provide:
 - visualTheme ("CYBER_DARK", "GOLDEN_STORY", "CORPORATE_MEME")
 - cameraMotion ("DYNAMIC_PUSH_IN", "CROSS_SECTION_ORBIT", "SPLIT_LEVEL_DIP", "STRATA_TILT", "ZOOM_IN", "ZOOM_OUT")
 - visualAnalogy (A tangible physical analogy, real-world metaphor, or macro demonstration)
-- renderPrompt (Detailed 3D cinematic CGI rendering prompt in Unreal Engine 5 aesthetic with volumetric lighting and dynamic camera choreography)
+- renderPrompt (Visual prompt for the AI video model showing the visualAnalogy in motion. ${VISUAL_PROMPT_RULES})
 
 Return strictly valid JSON:
 {

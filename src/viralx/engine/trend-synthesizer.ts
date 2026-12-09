@@ -10,7 +10,8 @@ import { ChannelType } from '../types.js';
 import { FacebookPagePublisher } from '../syndication/facebook-publisher.js';
 import { YouTubeShortsPublisher } from '../syndication/youtube-publisher.js';
 import { MonetizationTracker } from '../growth/monetization-tracker.js';
-import { AIVideoProviderRegistry, VideoGenerationRequest } from '../../story/ai-video-provider.js';
+import { AIVideoProviderRegistry, VideoGenerationRequest, VISUAL_STYLES, VISUAL_PROMPT_RULES } from '../../story/ai-video-provider.js';
+import { VOICE_MASTER_AF } from '../../story/footage.js';
 import { WhisperAligner, WhisperWordTiming } from '../../story/whisper-aligner.js';
 import { RemotionReelRenderer } from '../../remotion/renderer.js';
 import { GitHubAssetHost } from '../syndication/github-asset-host.js';
@@ -86,12 +87,13 @@ VIRAL BLUEPRINT TO MIRROR:
 - Hook Formula: ${adaptation.hookFormulaToReplicate}
 ${topicNoteText}
 
-CRITICAL VISUAL PROMPTING MANDATES FOR 3D AI VIDEO GENERATOR (GOOGLE VEO 3.1 LITE):
-1. "SHOW, DON'T TELL": Absolutely NO slides, NO bullet points, NO PowerPoint cards, NO 2D cartoon drawings. Every scene must be a photorealistic 3D cinematic CGI motion clip.
+CRITICAL VISUAL PROMPTING MANDATES FOR THE 3D AI VIDEO GENERATOR:
+1. "SHOW, DON'T TELL": Absolutely NO slides, NO bullet points, NO PowerPoint cards, NO 2D cartoon drawings. Every scene must be a ${channel === 'TECH_MEME_CHANNEL' ? 'photoreal 3D cinematic CGI' : 'stylised Pixar-like 3D animated'} motion clip.
 2. VISUAL ANOMALY / IMPOSSIBLE HOOK (Scene 1): Create an arresting, mind-bending visual spectacle in the first 3 seconds (e.g. an impossible density of commercial airliners flying through sunset clouds with expanding holographic radar rings, or an underwater camera descending into deep bioluminescent ocean depths showing glowing optic cables).
 3. POV & SCALE: Use cockpit perspectives, macro close-ups of mechanical parts (glowing titanium turbines, robotic submersibles, optical fiber glass strands), and extreme drone aerials.
 4. LIGHTING & ATMOSPHERE: Specify Unreal Engine 5 aesthetic, volumetric fog, Octane ray-traced reflections, golden hour sunset, anamorphic lens flares.
-5. CAMERA CHOREOGRAPHY: Continuous slow dynamic push-in, subtle orbital tracking, high-speed fly-through. 9:16 vertical smartphone format.
+5. CAMERA CHOREOGRAPHY: Give every scene ONE specific camera move (slow push-in, orbital tracking, high-speed fly-through, crane reveal) and vary it between scenes.
+6. FORMAT: ${VISUAL_PROMPT_RULES}
 
 TASK:
 Craft a 100% ORIGINAL, BRAND NEW viral short-form reel script for our channel that replicates this exact pacing and retention rhythm.
@@ -201,7 +203,7 @@ Return STRICT JSON:
     const registry = new AIVideoProviderRegistry();
     const available = registry.getAvailableProviders();
     if (available.length === 0) {
-      console.log('[Trend Synthesizer] No AI video provider configured. Using fallback dynamic renderer.');
+      console.log('[Trend Synthesizer] No AI video provider configured.');
       return null;
     }
 
@@ -210,13 +212,13 @@ Return STRICT JSON:
     console.log(`   🎬 100% PROMPT-BASED 3D AI REEL GENERATION: ${provider.name}`);
     console.log(`============================================================\n`);
 
-    const sceneDur = Math.max(5, Math.ceil(totalDuration / plan.scenes.length));
+    const sceneDur = totalDuration / plan.scenes.length;
     const clipPaths: string[] = [];
 
     const dummyBible: any = {
       consistentPromptPrefix: plan.targetChannel === 'TECH_MEME_CHANNEL'
-        ? 'Hyper-realistic 3D cinematic CGI animation, Unreal Engine 5 aesthetic, volumetric lighting, raytraced reflections, 9:16 vertical smartphone format'
-        : 'Masterpiece 3D cinematic Pixar-style Indian animation, Unreal Engine 5 render, volumetric golden rays, 9:16 vertical format',
+        ? VISUAL_STYLES.TECH
+        : `${VISUAL_STYLES.STORY}, Indian mythological setting`,
       storyTheme: plan.headline,
       artStyle: '3D Cinematic CGI Animation',
       characters: [],
@@ -229,15 +231,15 @@ Return STRICT JSON:
 
       const req: VideoGenerationRequest = {
         sceneIndex: i,
-        prompt: `${sc.visualPrompt}. Continuous dynamic camera push-in, volumetric atmospheric lighting, raytraced reflections, highly detailed 3D environment, 9:16 vertical composition.`,
-        negativePrompt: 'slideshow, powerpoint, static text, flat 2D cartoon, distorted face, low resolution, blurry, watermark',
+        prompt: sc.visualPrompt,
+        negativePrompt: 'slideshow, powerpoint, infographic',
         characterBible: dummyBible,
         durationSec: sceneDur,
         aspectRatio: '9:16',
       };
 
       try {
-        const res = await provider.generateSceneVideo(req, outputDir);
+        const res = await registry.generateSceneFootage(req, outputDir);
         clipPaths.push(res.localPath);
       } catch (err: any) {
         console.warn(`[Trend Synthesizer - AI Video] Scene ${i + 1} generation failed:`, err.message);
@@ -317,7 +319,7 @@ Return STRICT JSON:
       this.createSubtitleOverlay(sc.badge, sc.description, isTech, subPng);
 
       const processedClip = path.join(tmpDir, `proc_ai_clip_${i}_${Date.now()}.mp4`);
-      const cmd = `ffmpeg -y -i "${clipPaths[i]}" -i "${subPng}" -filter_complex "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920[v0];[v0][1:v]overlay=0:0" -t ${sceneDur} -c:v libx264 -preset fast -crf 20 -pix_fmt yuv420p -r 30 "${processedClip}"`;
+      const cmd = `ffmpeg -y -i "${clipPaths[i]}" -i "${subPng}" -filter_complex "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920[v0];[v0][1:v]overlay=0:0" -t ${sceneDur} -c:v libx264 -preset medium -crf 17 -pix_fmt yuv420p -r 30 "${processedClip}"`;
       execSync(cmd, { stdio: 'pipe' });
 
       processedClipPaths.push(processedClip);
@@ -328,7 +330,7 @@ Return STRICT JSON:
     fs.writeFileSync(concatTxt, processedClipPaths.map(p => `file '${p}'`).join('\n'));
 
     // Final merge with voiceover audio and gold/cyan progress bar
-    const finalCmd = `ffmpeg -y -f concat -safe 0 -i "${concatTxt}" -i "${audioPath}" -map 0:v:0 -map 1:a:0 -vf "drawbox=x=0:y=1908:w='max(1,min(iw,iw*t/${totalDur.toFixed(2)}))':h=12:color=${barColor}@0.9:t=fill" -c:v libx264 -preset fast -crf 20 -c:a aac -b:a 192k -ar 44100 -shortest -movflags +faststart "${outputPath}"`;
+    const finalCmd = `ffmpeg -y -f concat -safe 0 -i "${concatTxt}" -i "${audioPath}" -map 0:v:0 -map 1:a:0 -vf "drawbox=x=0:y=1908:w='max(1,min(iw,iw*t/${totalDur.toFixed(2)}))':h=12:color=${barColor}@0.9:t=fill" -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k -ar 48000 -ac 2 -af "${VOICE_MASTER_AF}" -shortest -movflags +faststart "${outputPath}"`;
     execSync(finalCmd, { stdio: 'pipe' });
 
     processedClipPaths.forEach(p => fs.existsSync(p) && fs.unlinkSync(p));
@@ -336,96 +338,6 @@ Return STRICT JSON:
 
     console.log(`[Video Composer] ✓ 100% 3D AI Video assembly complete: ${outputPath}`);
     return outputPath;
-  }
-
-  /**
-   * Fallback visual cards when AI video models are not available.
-   */
-  public renderSceneCards(plan: SynthesizedReelPlan, outputDir: string): string[] {
-    fs.mkdirSync(outputDir, { recursive: true });
-    const paths: string[] = [];
-
-    const isTech = plan.targetChannel === 'TECH_MEME_CHANNEL';
-    const bgGradientColors = isTech
-      ? [
-          ['#0F172A', '#1E293B'],
-          ['#0B132B', '#1C2541'],
-          ['#111827', '#1F2937'],
-          ['#030712', '#111827'],
-        ]
-      : [
-          ['#2E1065', '#4C1D95'],
-          ['#451A03', '#78350F'],
-          ['#1E1B4B', '#312E81'],
-          ['#064E3B', '#065F46'],
-        ];
-
-    const accentColor = isTech ? '#38BDF8' : '#F59E0B';
-
-    plan.scenes.forEach((sc, idx) => {
-      const cardPath = path.join(outputDir, `scene-card-${idx + 1}.png`);
-      const canvas = createCanvas(1080, 1920);
-      const ctx = canvas.getContext('2d');
-
-      // 1. Background Gradient
-      const grad = ctx.createLinearGradient(0, 0, 1080, 1920);
-      const colors = bgGradientColors[idx % bgGradientColors.length];
-      grad.addColorStop(0, colors[0]);
-      grad.addColorStop(1, colors[1]);
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 1080, 1920);
-
-      // 2. Subtle Glow Circle
-      const glow = ctx.createRadialGradient(540, 700, 50, 540, 700, 600);
-      glow.addColorStop(0, `${accentColor}33`);
-      glow.addColorStop(1, 'transparent');
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, 1080, 1920);
-
-      // 3. Category / Scene Badge
-      ctx.fillStyle = `${accentColor}22`;
-      ctx.strokeStyle = accentColor;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.roundRect(140, 260, 800, 80, 40);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = accentColor;
-      ctx.font = 'bold 36px NotoSansDevanagari, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(sc.badge.toUpperCase(), 540, 314);
-
-      // 4. Main Headline
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = 'bold 64px NotoSansDevanagari, sans-serif';
-      ctx.textAlign = 'center';
-      this.drawWrappedText(ctx, sc.title, 540, 540, 860, 80);
-
-      // 5. Floating Subtitle Pill
-      ctx.fillStyle = '#00000088';
-      ctx.beginPath();
-      ctx.roundRect(120, 1380, 840, 180, 32);
-      ctx.fill();
-      ctx.strokeStyle = accentColor;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = 'bold 42px NotoSansDevanagari, sans-serif';
-      this.drawWrappedText(ctx, sc.description, 540, 1470, 760, 54);
-
-      // 6. Channel Watermark & Footer
-      ctx.fillStyle = '#94A3B8';
-      ctx.font = 'bold 34px sans-serif';
-      const handle = isTech ? '@officeseghartak97' : '@kahanikiduniya58';
-      ctx.fillText(`Follow ${handle} for Daily Viral Stories`, 540, 1720);
-
-      fs.writeFileSync(cardPath, canvas.toBuffer('image/png'));
-      paths.push(cardPath);
-    });
-
-    return paths;
   }
 
   private drawWrappedText(ctx: SKRSContext2D, text: string, x: number, y: number, maxWidth: number, lineHeight: number) {
@@ -445,53 +357,6 @@ Return STRICT JSON:
       }
     }
     ctx.fillText(line, x, currentY);
-  }
-
-  /**
-   * Assembles animated 9:16 vertical video using Ken Burns pan & zoom with FFmpeg.
-   */
-  public async assembleVideo(sceneCardPaths: string[], audioPath: string, outputPath: string): Promise<string> {
-    console.log(`[Video Composer] Composing animated 1080x1920 video with FFmpeg...`);
-    const tmpDir = path.dirname(outputPath);
-
-    let totalDur = 30.0;
-    try {
-      const probeOut = execSync(`ffprobe -i "${audioPath}" -show_entries format=duration -v quiet -of csv="p=0"`, { encoding: 'utf-8' });
-      const val = parseFloat(probeOut.trim());
-      if (!isNaN(val) && val > 0) totalDur = val;
-    } catch {}
-
-    const sceneDur = totalDur / sceneCardPaths.length;
-    const fps = 30;
-    const framesPerScene = Math.ceil(sceneDur * fps);
-
-    const clipPaths: string[] = [];
-    const motions = [
-      `zoompan=z='min(zoom+0.0012,1.2)':d=${framesPerScene}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=${fps}`,
-      `zoompan=z='max(1.18-0.0012*on,1.0)':d=${framesPerScene}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=${fps}`,
-      `zoompan=z='min(zoom+0.001,1.15)':d=${framesPerScene}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=${fps}`,
-      `zoompan=z='max(1.15-0.001*on,1.0)':d=${framesPerScene}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=${fps}`,
-    ];
-
-    sceneCardPaths.forEach((imgPath, idx) => {
-      const clipPath = path.join(tmpDir, `clone-clip-${idx}-${Date.now()}.mp4`);
-      const motion = motions[idx % motions.length];
-      const cmd = `ffmpeg -y -loop 1 -i "${imgPath}" -vf "${motion}" -c:v libx264 -t ${sceneDur} -pix_fmt yuv420p "${clipPath}"`;
-      execSync(cmd, { stdio: 'pipe' });
-      clipPaths.push(clipPath);
-    });
-
-    const concatTxt = path.join(tmpDir, `clone-concat-${Date.now()}.txt`);
-    fs.writeFileSync(concatTxt, clipPaths.map(p => `file '${p}'`).join('\n'));
-
-    const mergeCmd = `ffmpeg -y -f concat -safe 0 -i "${concatTxt}" -i "${audioPath}" -c:v libx264 -preset slow -crf 20 -c:a aac -b:a 192k -shortest "${outputPath}"`;
-    execSync(mergeCmd, { stdio: 'pipe' });
-
-    clipPaths.forEach(p => fs.existsSync(p) && fs.unlinkSync(p));
-    if (fs.existsSync(concatTxt)) fs.unlinkSync(concatTxt);
-
-    console.log(`[Video Composer] ✓ Video assembly complete: ${outputPath}`);
-    return outputPath;
   }
 
   /**
@@ -545,11 +410,12 @@ Return STRICT JSON:
     }
 
     // 3. Attempt 100% True 3D AI Video Generation (Google Veo 3.1 Lite)
-    let engineUsed = '100% True 3D AI Video Generation (Google Veo 3.1 Lite) + Whisper Kinetic Subtitles';
+    const aiProviderName = new AIVideoProviderRegistry().getPrimaryProvider()?.name || 'no AI provider';
+    let engineUsed = `100% True 3D AI Video Generation (${aiProviderName}) + Whisper Kinetic Subtitles`;
     const aiClips = await this.renderAIVideoScenes(plan, totalDur, workDir);
 
     if (aiClips && aiClips.length > 0) {
-      console.log(`[Trend Synthesizer] ✓ Successfully generated ${aiClips.length} 3D AI video clips via Google Veo 3.1!`);
+      console.log(`[Trend Synthesizer] ✓ Successfully generated ${aiClips.length} 3D AI video clips via ${aiProviderName}!`);
       // Try Remotion Declarative Render with Kinetic Hormozi Subtitles
       try {
         const remotion = new RemotionReelRenderer();
@@ -567,11 +433,8 @@ Return STRICT JSON:
       }
       aiClips.forEach(p => fs.existsSync(p) && fs.unlinkSync(p));
     } else {
-      engineUsed = 'Animated Dynamic 2D Canvas with Ken Burns motion';
-      console.log(`[Trend Synthesizer] Falling back to dynamic scene composition...`);
-      const sceneCardPaths = this.renderSceneCards(plan, workDir);
-      await this.assembleVideo(sceneCardPaths, audioPath, videoPath);
-      sceneCardPaths.forEach(p => fs.existsSync(p) && fs.unlinkSync(p));
+      // Never publish a slideshow of static cards
+      throw new Error('AI video generation failed for this reel, so nothing was published (slideshow fallback is disabled). Check the AI video provider logs and retry.');
     }
 
     // 4. Host on CDN

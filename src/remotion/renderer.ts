@@ -4,12 +4,13 @@ import { execSync } from 'child_process';
 import { bundle } from '@remotion/bundler';
 import { renderMedia, selectComposition } from '@remotion/renderer';
 import { ViralReelCompositionProps } from './components/ViralReelComposition.js';
+import { VOICE_MASTER_AF } from '../story/footage.js';
 
 export class RemotionReelRenderer {
   private entryPoint: string;
 
   constructor() {
-    this.entryPoint = path.resolve('src/remotion/Root.tsx');
+    this.entryPoint = path.resolve('src/remotion/index.ts'); // calls registerRoot
   }
 
   /**
@@ -23,10 +24,27 @@ export class RemotionReelRenderer {
     console.log(`[Remotion Renderer] Bundling React composition for headless render...`);
     const durationInFrames = Math.max(30, Math.ceil(totalDurationSec * 30));
 
+    // The headless browser can only load media served from the bundle's public dir, not local paths
+    const publicDir = path.join(path.dirname(outputPath), `remotion_public_${Date.now()}`);
+    fs.mkdirSync(publicDir, { recursive: true });
+    const clipNames = props.videoClips.map((clip, i) => {
+      const name = `clip_${i}${path.extname(clip) || '.mp4'}`;
+      fs.copyFileSync(clip, path.join(publicDir, name));
+      return name;
+    });
+    const voiceName = 'voice.m4a';
+    execSync(`ffmpeg -y -i "${props.audioPath}" -af "${VOICE_MASTER_AF}" -ar 48000 -ac 2 -c:a aac -b:a 192k "${path.join(publicDir, voiceName)}"`, { stdio: 'pipe' });
+    props = { ...props, videoClips: clipNames, audioPath: voiceName };
+
     try {
       const bundleLocation = await bundle({
         entryPoint: this.entryPoint,
-        webpackOverride: (config) => config,
+        publicDir,
+        // Sources use NodeNext-style '.js' imports for .ts/.tsx files; teach webpack the same mapping
+        webpackOverride: (config) => ({
+          ...config,
+          resolve: { ...config.resolve, extensionAlias: { '.js': ['.ts', '.tsx', '.js'] } },
+        }),
       });
 
       console.log(`[Remotion Renderer] Bundle created at: ${bundleLocation}`);
@@ -53,6 +71,7 @@ export class RemotionReelRenderer {
           ...props,
         },
         crf: 18,
+        audioBitrate: '192k',
         concurrency: null, // Auto-detect CPUs
       });
 
@@ -61,12 +80,15 @@ export class RemotionReelRenderer {
     } catch (err: any) {
       console.warn(`[Remotion Renderer] Remotion headless render note:`, err.message);
       console.log(`[Remotion Renderer] Executing high-fidelity FFmpeg stream compositing fallback...`);
-      return this.renderFfmpegFallback(props, outputPath, totalDurationSec);
+      return this.renderFfmpegFallback(props, publicDir, outputPath, totalDurationSec);
+    } finally {
+      try { fs.rmSync(publicDir, { recursive: true, force: true }); } catch {}
     }
   }
 
   private renderFfmpegFallback(
     props: ViralReelCompositionProps,
+    mediaDir: string,
     outputPath: string,
     totalDurationSec: number
   ): string {
@@ -76,9 +98,10 @@ export class RemotionReelRenderer {
 
     if (props.videoClips.length > 0) {
       const concatTxt = path.join(tmpDir, `remotion_fallback_concat_${Date.now()}.txt`);
-      fs.writeFileSync(concatTxt, props.videoClips.map((p) => `file '${p}'`).join('\n'));
+      fs.writeFileSync(concatTxt, props.videoClips.map((p) => `file '${path.join(mediaDir, p)}'`).join('\n'));
 
-      const cmd = `ffmpeg -y -f concat -safe 0 -i "${concatTxt}" -i "${props.audioPath}" -map 0:v:0 -map 1:a:0 -vf "drawbox=x=0:y=1908:w='max(1,min(iw,iw*t/${totalDurationSec.toFixed(2)}))':h=12:color=${barColor}@0.9:t=fill" -c:v libx264 -preset fast -crf 20 -c:a aac -b:a 192k -ar 44100 -shortest -movflags +faststart "${outputPath}"`;
+      // Voice in mediaDir is already mastered by renderReel
+      const cmd = `ffmpeg -y -f concat -safe 0 -i "${concatTxt}" -i "${path.join(mediaDir, props.audioPath)}" -map 0:v:0 -map 1:a:0 -vf "drawbox=x=0:y=1908:w='max(1,min(iw,iw*t/${totalDurationSec.toFixed(2)}))':h=12:color=${barColor}@0.9:t=fill" -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p -c:a copy -shortest -movflags +faststart "${outputPath}"`;
       execSync(cmd, { stdio: 'pipe' });
 
       if (fs.existsSync(concatTxt)) fs.unlinkSync(concatTxt);

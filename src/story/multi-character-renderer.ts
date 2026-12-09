@@ -1485,7 +1485,7 @@ export class MultiCharacterRenderer {
         `-i "${spokenAudioPath}"`,
       ].join(' ');
 
-      const cmd = `ffmpeg ${inputArgs} -filter_complex "${filterComplex}" -map "[v]" -map "[a]" -t ${durationSec} -c:v libx264 -preset fast -pix_fmt yuv420p -c:a aac -b:a 192k -ar 44100 "${outputClipPath}"`;
+      const cmd = `ffmpeg ${inputArgs} -filter_complex "${filterComplex}" -map "[v]" -map "[a]" -t ${durationSec} -c:v libx264 -preset medium -crf 17 -pix_fmt yuv420p -r 30 -c:a aac -b:a 192k -ar 48000 "${outputClipPath}"`;
       execSync(cmd, { stdio: 'pipe' });
     } finally {
       overlayPngs.forEach(p => {

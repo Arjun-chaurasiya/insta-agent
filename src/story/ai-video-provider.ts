@@ -5,6 +5,7 @@ import axios from 'axios';
 import { GoogleAuth } from 'google-auth-library';
 import { CharacterBible } from './character-bible.js';
 import { KeyframeDesigner } from './keyframe-designer.js';
+import { fitFootageToDuration, extractLastFrame } from './footage.js';
 
 export interface VideoGenerationRequest {
   sceneIndex: number;
@@ -27,37 +28,128 @@ export interface VideoGenerationResult {
 
 export interface AIVideoProvider {
   name: string;
+  /** Longest clip this provider returns in one generation; longer scenes are split into several shots. */
+  maxClipSec: number;
   isConfigured(): boolean;
   generateSceneVideo(req: VideoGenerationRequest, outputDir: string): Promise<VideoGenerationResult>;
 }
 
+// ---------------------------------------------------------
+// Shared prompt vocabulary: the single source of style, negatives and rules
+// ---------------------------------------------------------
+export const VISUAL_STYLES = {
+  TECH: 'Cinematic photoreal 3D CGI, Unreal Engine 5 look, volumetric lighting, ray-traced reflections, rich physical textures',
+  STORY: 'Stylised 3D animated feature film in Pixar and Studio Ghibli style, vibrant rich colours, soft ray-traced lighting, cinematic depth of field, expressive characters',
+};
+
+export const BASE_NEGATIVE_PROMPT =
+  'on-screen text, captions, subtitles, letters, words, logos, watermark, slideshow, static image, flat 2D drawing, blurry, low resolution, distorted face, bad anatomy, extra limbs, jittery camera';
+
+/** Instructions given to any LLM that writes a visual prompt for the video model. */
+export const VISUAL_PROMPT_RULES =
+  'Write each visual prompt as one English paragraph of at most 80 words, in this order: subject, action, setting, camera move, lighting. Describe only what the camera sees. Never include on-screen text, captions, quoted dialogue, logos or brand names. Do not mention aspect ratio, resolution or render engines (the pipeline adds style).';
+
+const VIDEO_PROMPT_MAX_CHARS = 1500;
+const KEYFRAME_PROMPT_MAX_CHARS = 700; // Pollinations takes the prompt in the URL path
+
+const NAMED_COLOURS: Array<[string, number, number, number]> = [
+  ['black', 15, 23, 42], ['white', 248, 250, 252], ['grey', 120, 120, 120], ['dark brown', 69, 26, 3],
+  ['warm brown', 146, 64, 14], ['peach', 254, 215, 170], ['wheatish tan', 222, 184, 135], ['saffron orange', 234, 88, 12],
+  ['golden yellow', 250, 204, 21], ['pale yellow', 254, 240, 138], ['ochre gold', 202, 138, 4], ['crimson red', 220, 38, 38],
+  ['pink', 244, 114, 182], ['deep magenta', 190, 24, 93], ['sky blue', 186, 230, 253], ['royal blue', 2, 132, 199],
+  ['navy blue', 30, 41, 59], ['emerald green', 22, 163, 74], ['purple', 126, 34, 206],
+];
+
+/** Video models do not understand hex codes; map them to the nearest plain colour name. */
+export function colourName(value: string | undefined, fallback: string): string {
+  const v = (value || '').trim();
+  const m = /^#?([0-9a-f]{6})$/i.exec(v);
+  if (!m) return v || fallback;
+  const [r, g, b] = [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16));
+  let best = NAMED_COLOURS[0];
+  let bestDist = Infinity;
+  for (const c of NAMED_COLOURS) {
+    const d = (c[1] - r) ** 2 + (c[2] - g) ** 2 + (c[3] - b) ** 2;
+    if (d < bestDist) { bestDist = d; best = c; }
+  }
+  return best[0];
+}
+
+/** Removes aspect-ratio fragments ("9:16 vertical smartphone format") so the wrapper states it exactly once. */
+function stripAspect(text: string): string {
+  return text.replace(/,?\s*(?:\d+:\d+)[^,.\n]*/g, '').replace(/\s{2,}/g, ' ').trim();
+}
+
+function capPrompt(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  return cut.slice(0, cut.lastIndexOf(' ')).replace(/[,;:\s]+$/, '') + '.';
+}
+
+export function describeCharacter(c: CharacterBible['characters'][number]): string {
+  const who = [c.gender, c.ageGroup, c.species || 'human'].filter(Boolean).join(' ').toLowerCase().replace(/_/g, ' ');
+  return `${c.name} (${who}, ${colourName(c.appearance?.skinTone, 'warm')} skin, ${c.appearance?.hairStyle || 'neat hair'}, wearing ${c.clothing?.outfit || 'traditional attire'} in ${colourName(c.clothing?.primaryColor, 'saffron')} and ${colourName(c.clothing?.secondaryColor, 'gold')})`;
+}
+
+export function buildNegativePrompt(req: VideoGenerationRequest): string {
+  const specific = req.negativePrompt || req.characterBible?.negativePrompt;
+  return specific ? `${specific}, ${BASE_NEGATIVE_PROMPT}` : BASE_NEGATIVE_PROMPT;
+}
+
+/** Style + scene + cast, shared by the video prompt and its anchor keyframe so both describe the same characters. */
+function sceneCore(req: VideoGenerationRequest): string[] {
+  const chars = req.characterBible?.characters || [];
+  const prefix = stripAspect(req.characterBible?.consistentPromptPrefix || VISUAL_STYLES.TECH);
+  const lines = [`${prefix}.`, `${stripAspect(req.prompt).replace(/[.\s]+$/, '')}.`];
+  if (chars.length > 0) lines.push(`Cast (keep identical across scenes): ${chars.map(describeCharacter).join('; ')}.`);
+  return lines;
+}
+
+function orientation(req: VideoGenerationRequest): string {
+  return req.aspectRatio === '16:9' ? 'Horizontal 16:9' : 'Vertical 9:16';
+}
+
 /**
- * Synthesizes a master 3D cinematic CGI prompt with Unreal Engine 5 visual fidelity,
- * volumetric lighting, physics-based atmosphere, and continuous dynamic camera motion.
+ * Final prompt sent to every video provider. Callers pass only scene content in `req.prompt`;
+ * style, cast, camera fallback, aspect ratio and the no-text rule are added here exactly once.
  */
 export function buildCinematicScenePrompt(req: VideoGenerationRequest): string {
-  const charsDesc = (req.characterBible?.characters || [])
-    .map(
-      (c, idx) =>
-        `Character ${idx + 1}: ${c.name} (${(c.gender || 'neutral').toLowerCase()} ${(c.species || 'human').toLowerCase()}, ${c.appearance?.skinTone || 'warm'} skin, ${c.appearance?.hairStyle || 'neat hair'}, wearing ${c.clothing?.outfit || 'traditional attire'} in ${c.clothing?.primaryColor || 'saffron'} and ${c.clothing?.secondaryColor || 'gold'})`
-    )
-    .join('; and ');
-
-  const prefix = req.characterBible?.consistentPromptPrefix || 'Masterpiece 3D cinematic CGI animation, Unreal Engine 5 aesthetic, 9:16 vertical video';
-
-  return `${prefix}.
-Scene ${req.sceneIndex + 1}: ${req.prompt}.
-Cast & Staging: ${charsDesc || 'Main characters'}.
-Visual Fidelity: Hyper-realistic 3D cinematic CGI rendering, Unreal Engine 5 and Octane aesthetic, raytraced subsurface scattering, volumetric atmospheric god rays, physical fluid and particle dynamics, rich tactile surface textures.
-Camera Choreography: Continuous dynamic camera motion, slow cinematic push-in, subtle orbital parallax, dramatic depth of field, 9:16 vertical smartphone composition.
-Motion & Animation: Breathtaking organic motion, natural expressive facial micro-expressions, fluid lip-sync and eye blinks, physics-based clothing and hair movement.`;
+  const hasCast = (req.characterBible?.characters || []).length > 0;
+  const lines = sceneCore(req);
+  if (!/camera|shot|pan|push-in|orbit|tracking|aerial|close-up/i.test(req.prompt)) {
+    lines.push('Camera: slow cinematic push-in with gentle parallax and shallow depth of field.');
+  }
+  lines.push(hasCast
+    ? 'Motion: natural expressive acting, eye blinks, physics-based cloth and hair movement.'
+    : 'Motion: smooth organic physical motion; no people unless described above.');
+  lines.push(`${orientation(req)} full-frame composition. No on-screen text.`);
+  return capPrompt(lines.join('\n'), VIDEO_PROMPT_MAX_CHARS);
 }
+
+/** Still-image prompt for the anchor keyframe: same style and cast as the video, no motion lines. */
+export function buildKeyframePrompt(req: VideoGenerationRequest): string {
+  return capPrompt([...sceneCore(req), `${orientation(req)} single cinematic still frame. No on-screen text.`].join(' '), KEYFRAME_PROMPT_MAX_CHARS);
+}
+
+function detectImageMime(buf: Buffer): string {
+  if (buf[0] === 0x89 && buf[1] === 0x50) return 'image/png';
+  if (buf.subarray(0, 4).toString() === 'RIFF' && buf.subarray(8, 12).toString() === 'WEBP') return 'image/webp';
+  return 'image/jpeg';
+}
+
+/** Veo accepts only 4, 6 or 8 second clips; round up so the shot covers its narration. */
+export function veoDurationSeconds(requested: number): number {
+  return [4, 6, 8].find(d => d >= requested - 0.25) ?? 8;
+}
+
+const MAX_SHOTS_PER_SCENE = 3;
 
 // ---------------------------------------------------------
 // 1. Replicate Provider (Wan 2.1 / Kling / Minimax)
 // ---------------------------------------------------------
 export class ReplicateVideoProvider implements AIVideoProvider {
   public name = 'Replicate (Wan2.1 / Minimax / Kling)';
+  public maxClipSec = 5; // 81 frames @16fps
   private token: string;
 
   constructor() {
@@ -75,14 +167,12 @@ export class ReplicateVideoProvider implements AIVideoProvider {
 
     // Compose rich 3D cinematic CGI prompt with continuous camera choreography
     const fullPrompt = buildCinematicScenePrompt(req);
-    const negativePrompt = req.negativePrompt || req.characterBible?.negativePrompt || 'flat 2D cartoon, flash drawing, slideshow, static image, blurry, low resolution, ugly, distorted face, bad anatomy, jittery camera, watermark';
+    const negativePrompt = buildNegativePrompt(req);
 
-    console.log(`[Replicate] Initiating AI video generation with Wan2.1/Minimax for Scene ${req.sceneIndex + 1}...`);
+    const modelVersion = process.env.REPLICATE_VIDEO_MODEL || 'wan-video/wan-2.1-t2v-14b';
+    console.log(`[Replicate] Initiating AI video generation with ${modelVersion} for Scene ${req.sceneIndex + 1}...`);
     console.log(`[Replicate] Prompt: "${fullPrompt.slice(0, 100)}..."`);
 
-    // Model: Wan2.1 Text-to-Video 14B (Official Replicate deployment)
-    // Fallback: Minimax video-01
-    const modelVersion = 'wan-video/wan-2.1-t2v-14b';
     const createUrl = `https://api.replicate.com/v1/models/${modelVersion}/predictions`;
 
     let predId = '';
@@ -161,6 +251,7 @@ export class ReplicateVideoProvider implements AIVideoProvider {
 // ---------------------------------------------------------
 export class LumaVideoProvider implements AIVideoProvider {
   public name = 'Luma Dream Machine (Ray)';
+  public maxClipSec = 5;
   private apiKey: string;
 
   constructor() {
@@ -247,6 +338,7 @@ export class LumaVideoProvider implements AIVideoProvider {
 // ---------------------------------------------------------
 export class KlingVideoProvider implements AIVideoProvider {
   public name = 'Kling AI';
+  public maxClipSec = 5;
   private accessKey: string;
   private secretKey: string;
 
@@ -274,6 +366,7 @@ export class KlingVideoProvider implements AIVideoProvider {
 // ---------------------------------------------------------
 export class FalVideoProvider implements AIVideoProvider {
   public name = 'Fal.ai (Wan2.1 / Minimax / Kling)';
+  public maxClipSec = 5;
   private apiKey: string;
 
   constructor() {
@@ -290,13 +383,16 @@ export class FalVideoProvider implements AIVideoProvider {
     }
 
     const fullPrompt = buildCinematicScenePrompt(req);
-    console.log(`[Fal.ai] Submitting prompt to Fal video model for Scene ${req.sceneIndex + 1}...`);
+    const model = process.env.FAL_VIDEO_MODEL || 'fal-ai/wan/t2v-14b';
+    const appId = model.split('/').slice(0, 2).join('/'); // queue status URLs use the owner/app prefix only
+    console.log(`[Fal.ai] Submitting prompt to ${model} for Scene ${req.sceneIndex + 1}...`);
 
     const submitRes = await axios.post(
-      'https://queue.fal.run/fal-ai/wan/t2v-14b',
+      `https://queue.fal.run/${model}`,
       {
         prompt: fullPrompt,
-        aspect_ratio: '9:16',
+        negative_prompt: buildNegativePrompt(req),
+        aspect_ratio: req.aspectRatio === '16:9' ? '16:9' : '9:16',
       },
       {
         headers: {
@@ -310,8 +406,8 @@ export class FalVideoProvider implements AIVideoProvider {
     const requestId = submitRes.data?.request_id;
     if (!requestId) throw new Error('[Fal.ai] Failed to retrieve request_id from Fal queue.');
 
-    const statusUrl = `https://queue.fal.run/fal-ai/wan/requests/${requestId}/status`;
-    const responseUrl = `https://queue.fal.run/fal-ai/wan/requests/${requestId}`;
+    const statusUrl = `https://queue.fal.run/${appId}/requests/${requestId}/status`;
+    const responseUrl = `https://queue.fal.run/${appId}/requests/${requestId}`;
     const startTime = Date.now();
     let videoUrl = '';
 
@@ -360,6 +456,7 @@ export class FalVideoProvider implements AIVideoProvider {
 // ---------------------------------------------------------
 export class GoogleVeoVideoProvider implements AIVideoProvider {
   public name = 'Google Veo 3.1 Lite (Vertex AI)';
+  public maxClipSec = 8;
   private projectId: string;
   private location: string;
 
@@ -426,10 +523,20 @@ export class GoogleVeoVideoProvider implements AIVideoProvider {
 
   public async generateSceneVideo(req: VideoGenerationRequest, outputDir: string): Promise<VideoGenerationResult> {
     const token = await this.getAccessToken();
-    const endpoint = `https://${this.location}-aiplatform.googleapis.com/v1/projects/${this.projectId}/locations/${this.location}/publishers/google/models/veo-3.1-lite-generate-001:predictLongRunning`;
-    const fetchEndpoint = `https://${this.location}-aiplatform.googleapis.com/v1/projects/${this.projectId}/locations/${this.location}/publishers/google/models/veo-3.1-lite-generate-001:fetchPredictOperation`;
+    const model = process.env.VEO_MODEL || 'veo-3.1-lite-generate-001';
+    const modelBase = `https://${this.location}-aiplatform.googleapis.com/v1/projects/${this.projectId}/locations/${this.location}/publishers/google/models/${model}`;
+    const endpoint = `${modelBase}:predictLongRunning`;
+    const fetchEndpoint = `${modelBase}:fetchPredictOperation`;
 
     const fullPrompt = buildCinematicScenePrompt(req);
+    const aspectRatio = req.aspectRatio || '9:16';
+    const parameters = {
+      sampleCount: 1,
+      aspectRatio,
+      durationSeconds: veoDurationSeconds(req.durationSec),
+      negativePrompt: buildNegativePrompt(req),
+      generateAudio: false,
+    };
 
     // Stage 1: Design Anchor Keyframe if not already provided
     let keyframePath = req.anchorKeyframePath;
@@ -438,9 +545,9 @@ export class GoogleVeoVideoProvider implements AIVideoProvider {
         const designer = new KeyframeDesigner();
         keyframePath = await designer.generateAnchorKeyframe({
           sceneIndex: req.sceneIndex,
-          prompt: req.prompt,
+          prompt: buildKeyframePrompt(req),
           theme: req.characterBible?.storyTheme,
-          aspectRatio: req.aspectRatio || '9:16',
+          aspectRatio,
           outputDir,
         });
       } catch (keyframeErr: any) {
@@ -450,14 +557,13 @@ export class GoogleVeoVideoProvider implements AIVideoProvider {
 
     // Stage 2: Camera & Fluid Motion Animation (Image-to-Video)
     const instancePayload: any = { prompt: fullPrompt };
-    let durationSeconds = 6; // Standard optimal duration for Veo I2V [4, 6, 8]
 
     if (keyframePath && fs.existsSync(keyframePath)) {
       try {
-        const keyframeBytes = fs.readFileSync(keyframePath).toString('base64');
+        const keyframeBuf = fs.readFileSync(keyframePath);
         instancePayload.image = {
-          bytesBase64Encoded: keyframeBytes,
-          mimeType: 'image/jpeg',
+          bytesBase64Encoded: keyframeBuf.toString('base64'),
+          mimeType: detectImageMime(keyframeBuf),
         };
         console.log(`[GoogleVeo] ✓ Two-Stage Keyframe-First I2V: Animating anchor frame for Scene ${req.sceneIndex + 1}...`);
       } catch (b64Err: any) {
@@ -465,7 +571,7 @@ export class GoogleVeoVideoProvider implements AIVideoProvider {
       }
     }
 
-    console.log(`[GoogleVeo] Initiating Veo 3.1 Lite AI video generation for Scene ${req.sceneIndex + 1}...`);
+    console.log(`[GoogleVeo] Initiating ${model} (${parameters.durationSeconds}s) for Scene ${req.sceneIndex + 1}...`);
     console.log(`[GoogleVeo] Prompt: "${fullPrompt.slice(0, 120)}..."`);
 
     let opName = '';
@@ -474,12 +580,7 @@ export class GoogleVeoVideoProvider implements AIVideoProvider {
         endpoint,
         {
           instances: [instancePayload],
-          parameters: {
-            sampleCount: 1,
-            aspectRatio: '9:16',
-            durationSeconds: durationSeconds,
-            generateAudio: false,
-          },
+          parameters,
         },
         {
           headers: {
@@ -499,10 +600,7 @@ export class GoogleVeoVideoProvider implements AIVideoProvider {
         endpoint,
         {
           instances: [{ prompt: fullPrompt }],
-          parameters: {
-            sampleCount: 1,
-            aspectRatio: '9:16',
-          },
+          parameters,
         },
         {
           headers: {
@@ -591,6 +689,65 @@ export class AIVideoProviderRegistry {
   public getPrimaryProvider(): AIVideoProvider | null {
     const available = this.getAvailableProviders();
     return available.length > 0 ? available[0] : null;
+  }
+
+  /**
+   * Produces finished footage for one narrated scene: real AI motion covering exactly `req.durationSec`.
+   * Scenes longer than one clip become up to 3 shots; each later shot starts from the previous shot's
+   * last frame (image-to-video providers) so the cut is seamless. Tries providers in order.
+   */
+  public async generateSceneFootage(req: VideoGenerationRequest, outputDir: string): Promise<VideoGenerationResult> {
+    const available = this.getAvailableProviders();
+    if (available.length === 0) return this.generateWithFallback(req, outputDir); // throws the setup guide
+
+    const errors: string[] = [];
+    for (const provider of available) {
+      try {
+        return await this.footageFrom(provider, req, outputDir);
+      } catch (err: any) {
+        console.warn(`[VideoProviderRegistry] Footage via ${provider.name} failed: ${err.message}`);
+        errors.push(`${provider.name}: ${err.message}`);
+      }
+    }
+    throw new Error(`All configured AI video providers failed for Scene ${req.sceneIndex + 1}:\n${errors.join('\n')}`);
+  }
+
+  private async footageFrom(provider: AIVideoProvider, req: VideoGenerationRequest, outputDir: string): Promise<VideoGenerationResult> {
+    const shots = Math.min(MAX_SHOTS_PER_SCENE, Math.max(1, Math.ceil(req.durationSec / provider.maxClipSec - 0.1)));
+    const shotDur = req.durationSec / shots;
+    const shotPaths: string[] = [];
+    const tempFiles: string[] = [];
+    let cost = 0;
+
+    try {
+      for (let k = 0; k < shots; k++) {
+        let anchor = req.anchorKeyframePath;
+        if (k > 0) {
+          anchor = extractLastFrame(shotPaths[k - 1], `${shotPaths[k - 1]}.last.jpg`);
+          tempFiles.push(anchor);
+        }
+        console.log(`[VideoProviderRegistry] Scene ${req.sceneIndex + 1} shot ${k + 1}/${shots} (${shotDur.toFixed(1)}s) via ${provider.name}...`);
+        const res = await provider.generateSceneVideo(
+          {
+            ...req,
+            durationSec: shotDur,
+            anchorKeyframePath: anchor,
+            prompt: k === 0 ? req.prompt : `${req.prompt}. Continuation: the same shot continues seamlessly from the previous moment, same characters, lighting and camera direction`,
+          },
+          outputDir
+        );
+        shotPaths.push(res.localPath);
+        cost += res.estimatedCostUsd;
+      }
+
+      const out = path.join(outputDir, `footage_sc_${req.sceneIndex}_${Date.now()}.mp4`);
+      fitFootageToDuration(shotPaths, req.durationSec, out, req.aspectRatio);
+      return { providerName: provider.name, videoUrl: out, localPath: out, durationSec: req.durationSec, estimatedCostUsd: cost };
+    } finally {
+      [...shotPaths, ...tempFiles].forEach(f => {
+        try { if (fs.existsSync(f)) fs.unlinkSync(f); } catch {}
+      });
+    }
   }
 
   /**

@@ -2,11 +2,20 @@ import axios from 'axios';
 import express from 'express';
 import * as fs from 'fs';
 import * as path from 'path';
+import * as crypto from 'crypto';
 import dotenv from 'dotenv';
 import { ReelDeconstructor, ReelDeconstruction } from '../research/reel-deconstructor.js';
 import { TrendSynthesizer } from '../engine/trend-synthesizer.js';
 import { ChannelType } from '../types.js';
 import { CodeEngineer } from './code-engineer.js';
+import { AIVideoProviderRegistry } from '../../story/ai-video-provider.js';
+
+const TELEGRAM_MAX_MESSAGE = 4000; // API hard limit is 4096
+const PUBLIC_MEDIA_EXT = /\.(mp4|mov|jpe?g|png|webp)$/i;
+
+export function escapeHtml(text: unknown): string {
+  return String(text ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
 
 dotenv.config();
 
@@ -16,6 +25,9 @@ export interface QueuedReelTask {
   reelUrl: string;
   userText: string;
   timestamp: number;
+  /** Set for channel-switch re-runs: skip deconstruction and produce for this channel. */
+  channel?: ChannelType;
+  deconstruction?: ReelDeconstruction;
 }
 
 export class TelegramViralBot {
@@ -26,7 +38,8 @@ export class TelegramViralBot {
   private codeEngineer: CodeEngineer;
   private isRunning = false;
   private lastUpdateId = 0;
-  private pendingDeconstructions = new Map<number | string, ReelDeconstruction>();
+  private deconstructions = new Map<string, { task: QueuedReelTask; deconstruction: ReelDeconstruction }>();
+  private lastTaskByChat = new Map<string, string>();
   private reelQueue: QueuedReelTask[] = [];
   private isProcessingQueue = false;
 
@@ -46,6 +59,16 @@ export class TelegramViralBot {
     return Boolean(this.botToken);
   }
 
+  /** Same allowlist as the /code engineer: only the owner's chats may trigger publishing. */
+  public isAuthorizedChat(chatId: number | string | undefined): boolean {
+    return chatId !== undefined && this.codeEngineer.isAuthorized(chatId);
+  }
+
+  /** Derived from the bot token so Cloud Run needs no extra secret; Telegram echoes it in a header. */
+  private get webhookSecret(): string {
+    return crypto.createHash('sha256').update(`viralx-webhook:${this.botToken}`).digest('hex');
+  }
+
   /**
    * Sends a formatted markdown/HTML message to a Telegram chat.
    */
@@ -54,6 +77,8 @@ export class TelegramViralBot {
       console.warn(`[Telegram Bot] Message not sent: TELEGRAM_BOT_TOKEN not configured.`);
       return;
     }
+
+    if (text.length > TELEGRAM_MAX_MESSAGE) text = `${text.slice(0, TELEGRAM_MAX_MESSAGE)}…`;
 
     try {
       await axios.post(`${this.apiUrl}/sendMessage`, {
@@ -92,20 +117,13 @@ export class TelegramViralBot {
    * Automatically detects the most fitting channel for a viral video.
    */
   public autoDetectChannel(deconstruction: ReelDeconstruction, userText = ''): ChannelType {
-    const text = `${userText} ${deconstruction.originalTitle || ''} ${deconstruction.originalAuthor || ''} ${deconstruction.hook.firstSentenceSpoken || ''} ${deconstruction.viralPsychologyTrigger || ''}`.toLowerCase();
+    // URLs are stripped first: "instagram.com" would otherwise match "ram"
+    const text = `${userText} ${deconstruction.originalTitle || ''} ${deconstruction.originalAuthor || ''} ${deconstruction.hook.firstSentenceSpoken || ''} ${deconstruction.viralPsychologyTrigger || ''}`
+      .replace(/https?:\/\/\S+/gi, ' ')
+      .toLowerCase();
 
-    const storyKeywords = [
-      'ram', 'shri ram', 'krishna', 'hanuman', 'shiva', 'mahadev', 'mandir', 'kahani',
-      'story', 'katha', 'moral', 'mythology', 'dharma', 'bhagwan', 'sanatan', 'valmiki',
-      'purana', 'god', 'spiritual', 'temple', 'avatar'
-    ];
-
-    for (const kw of storyKeywords) {
-      if (text.includes(kw)) {
-        return 'STORY_CHANNEL';
-      }
-    }
-    return 'TECH_MEME_CHANNEL';
+    const storyKeywords = /\b(shri ram|ram|rama|ramayan|ramayana|krishna|hanuman|shiva|mahadev|mandir|kahani|story|katha|moral|mythology|dharma|bhagwan|sanatan|valmiki|purana|god|gods|spiritual|temple|avatar)\b|राम|कृष्ण|हनुमान|शिव|कहानी|कथा|भगवान/;
+    return storyKeywords.test(text) ? 'STORY_CHANNEL' : 'TECH_MEME_CHANNEL';
   }
 
   /**
@@ -170,13 +188,17 @@ export class TelegramViralBot {
     if (update.callback_query) {
       const cb = update.callback_query;
       const chatId = cb.message?.chat?.id;
-      const data = cb.data;
+      if (!this.isAuthorizedChat(chatId)) {
+        await this.answerCallbackQuery(cb.id, 'Not authorized.');
+        return;
+      }
 
       await this.answerCallbackQuery(cb.id, 'Processing choice...');
-      if (chatId && data === 'clone_tech') {
-        await this.executeCloneForPending(chatId, 'TECH_MEME_CHANNEL');
-      } else if (chatId && data === 'clone_story') {
-        await this.executeCloneForPending(chatId, 'STORY_CHANNEL');
+      const [action, taskId] = String(cb.data || '').split(':');
+      if (action === 'clone_tech') {
+        await this.requestChannelRun(chatId, 'TECH_MEME_CHANNEL', taskId);
+      } else if (action === 'clone_story') {
+        await this.requestChannelRun(chatId, 'STORY_CHANNEL', taskId);
       }
       return;
     }
@@ -185,6 +207,10 @@ export class TelegramViralBot {
     if (!msg) return;
 
     const chatId = msg.chat?.id;
+    if (!this.isAuthorizedChat(chatId)) {
+      console.warn(`[Telegram Bot] Ignoring update from unauthorized chat ${chatId}.`);
+      return;
+    }
     const text: string = (msg.text || msg.caption || '').trim();
 
     if (!text && !msg.video) return;
@@ -219,12 +245,12 @@ export class TelegramViralBot {
     // Check manual override commands
     const lower = text.toLowerCase();
     if (lower === 'tech' || lower === '1' || lower === '/clone_tech') {
-      await this.executeCloneForPending(chatId, 'TECH_MEME_CHANNEL');
+      await this.requestChannelRun(chatId, 'TECH_MEME_CHANNEL');
       return;
     }
 
     if (lower === 'story' || lower === '2' || lower === '/clone_story') {
-      await this.executeCloneForPending(chatId, 'STORY_CHANNEL');
+      await this.requestChannelRun(chatId, 'STORY_CHANNEL');
       return;
     }
 
@@ -272,7 +298,8 @@ export class TelegramViralBot {
 • <b>Story Channel:</b> @kahanikiduniya58 (Active)
 • <b>Facebook Pages:</b> Connected (Permanent Access Token)
 • <b>Autonomous Mode:</b> Enabled (Zero typing needed)
-• <b>AI Engines:</b> Gemini 3.1 Flash / Google Veo 3.1 / Whisper / Remotion
+• <b>AI Video Provider:</b> ${escapeHtml(new AIVideoProviderRegistry().getPrimaryProvider()?.name || 'None configured')}
+• <b>AI Engines:</b> Gemini / Whisper / Remotion
 • <b>Cloud Host:</b> Google Cloud Run 24/7 (us-central1)`;
 
     await this.sendMessage(chatId, status);
@@ -298,12 +325,12 @@ export class TelegramViralBot {
     if (isBusy && position > 1) {
       await this.sendMessage(
         chatId,
-        `📥 <b>Added to Production Queue! (Position: #${position})</b>\n<code>${reelUrl}</code>\n\n⏳ <i>Currently producing another video. This Reel will automatically begin processing as soon as the active one is live on Instagram & Facebook!</i>`
+        `📥 <b>Added to Production Queue! (Position: #${position})</b>\n<code>${escapeHtml(reelUrl)}</code>\n\n⏳ <i>Currently producing another video. This Reel will automatically begin processing as soon as the active one is live on Instagram & Facebook!</i>`
       );
     } else {
       await this.sendMessage(
         chatId,
-        `📥 <b>Viral Reel Received! (Starting Now)</b>\n<code>${reelUrl}</code>\n\n⏳ <i>Downloading & reverse-engineering hook, pacing, and retention DNA via Gemini Multimodal AI...</i>`
+        `📥 <b>Viral Reel Received! (Starting Now)</b>\n<code>${escapeHtml(reelUrl)}</code>\n\n⏳ <i>Downloading & reverse-engineering hook, pacing, and retention DNA via Gemini Multimodal AI...</i>`
       );
     }
 
@@ -331,7 +358,7 @@ export class TelegramViralBot {
           console.error(`[Queue Worker] Task ${currentTask.id} failed:`, taskErr.message);
           await this.sendMessage(
             currentTask.chatId,
-            `❌ <b>Production Error on Queued Reel:</b> ${taskErr.message}`
+            `❌ <b>Production Error on Queued Reel:</b> ${escapeHtml(taskErr.message)}`
           );
         }
 
@@ -342,7 +369,7 @@ export class TelegramViralBot {
           const nextTask = this.reelQueue[0];
           await this.sendMessage(
             nextTask.chatId,
-            `🚀 <b>Now Starting Next Reel in Queue (${this.reelQueue.length} remaining)...</b>\n<code>${nextTask.reelUrl}</code>`
+            `🚀 <b>Now Starting Next Reel in Queue (${this.reelQueue.length} remaining)...</b>\n<code>${escapeHtml(nextTask.reelUrl)}</code>`
           );
         }
       }
@@ -353,8 +380,15 @@ export class TelegramViralBot {
 
   private async processSingleReel(task: QueuedReelTask): Promise<void> {
     const { chatId, reelUrl, userText } = task;
+    if (task.deconstruction && task.channel) {
+      await this.executeClone(chatId, task.deconstruction, task.channel);
+      return;
+    }
+
     const deconstruction = await this.deconstructor.deconstructVideo(reelUrl);
-    this.pendingDeconstructions.set(chatId, deconstruction);
+    this.deconstructions.set(task.id, { task, deconstruction });
+    this.lastTaskByChat.set(String(chatId), task.id);
+    if (this.deconstructions.size > 50) this.deconstructions.delete(this.deconstructions.keys().next().value!);
 
     const hook = deconstruction.hook;
     const pacing = deconstruction.pacing;
@@ -366,8 +400,8 @@ export class TelegramViralBot {
     const inlineKeyboard = {
       inline_keyboard: [
         [
-          { text: isTech ? '✓ Tech (@officeseghartak97)' : 'Switch to Tech', callback_data: 'clone_tech' },
-          { text: !isTech ? '✓ Story (@kahanikiduniya58)' : 'Switch to Story', callback_data: 'clone_story' },
+          { text: isTech ? '✓ Tech (@officeseghartak97)' : 'Also make for Tech', callback_data: `clone_tech:${task.id}` },
+          { text: !isTech ? '✓ Story (@kahanikiduniya58)' : 'Also make for Story', callback_data: `clone_story:${task.id}` },
         ],
       ],
     };
@@ -375,9 +409,9 @@ export class TelegramViralBot {
     const report = `🧬 <b>VIRAL BLUEPRINT EXTRACTED!</b>
 
 🎯 <b>Hook DNA (0–3s):</b>
-• <b>Category:</b> <code>${hook.hookCategory}</code>
-• <b>Retention Score:</b> <b>${hook.predictedRetentionScore}/100</b>
-• <b>Why it stops scroll:</b> ${hook.whyItStopsTheScroll}
+• <b>Category:</b> <code>${escapeHtml(hook.hookCategory)}</code>
+• <b>Retention Score:</b> <b>${escapeHtml(hook.predictedRetentionScore)}/100</b>
+• <b>Why it stops scroll:</b> ${escapeHtml(hook.whyItStopsTheScroll)}
 
 ⏱️ <b>Pacing:</b>
 • Cuts every <b>${pacing.sceneCutFrequencySec}s</b> (${pacing.speakingRateWPM} WPM)
@@ -388,34 +422,51 @@ export class TelegramViralBot {
 <b>${channelLabel}</b>
 
 📌 <b>Original Adapted Headline:</b>
-<b>${chosenAdaptation.conceptHeadline}</b>
-<i>${chosenAdaptation.adaptedScriptPremise.slice(0, 150)}...</i>
+<b>${escapeHtml(chosenAdaptation.conceptHeadline)}</b>
+<i>${escapeHtml(chosenAdaptation.adaptedScriptPremise.slice(0, 150))}...</i>
 
 ---
 🚀 <b>100% AUTOMATED: Generating & Publishing Video Now...</b>
-<i>(No typing needed! You can tap buttons below only if you want to switch channels).</i>`;
+<i>(No typing needed! Tap the other channel below only if you also want a version for it.)</i>`;
 
     await this.sendMessage(chatId, report, inlineKeyboard);
 
     // Execute Autonomous End-to-End Production Immediately
-    await this.executeCloneForPending(chatId, detectedChannel);
+    await this.executeClone(chatId, deconstruction, detectedChannel);
   }
 
-  public async executeCloneForPending(chatId: number | string, channel: ChannelType): Promise<void> {
-    const deconstruction = this.pendingDeconstructions.get(chatId);
-    if (!deconstruction) {
-      await this.sendMessage(
-        chatId,
-        `⚠️ No pending reel found. Please share an Instagram Reel link first!`
-      );
+  /**
+   * Queues a production of an already-deconstructed reel for a specific channel.
+   * Goes through the FIFO queue so two renders never run at once.
+   */
+  public async requestChannelRun(chatId: number | string, channel: ChannelType, taskId?: string): Promise<void> {
+    const entry = this.deconstructions.get(taskId || this.lastTaskByChat.get(String(chatId)) || '');
+    if (!entry) {
+      await this.sendMessage(chatId, `⚠️ No analysed reel found. Please share an Instagram Reel link first!`);
       return;
     }
 
+    this.reelQueue.push({
+      id: `reel_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      chatId,
+      reelUrl: entry.task.reelUrl,
+      userText: entry.task.userText,
+      timestamp: Date.now(),
+      channel,
+      deconstruction: entry.deconstruction,
+    });
+    await this.sendMessage(chatId, `📥 <b>Queued a ${channel === 'TECH_MEME_CHANNEL' ? 'Tech' : 'Story'} version</b> (position #${this.reelQueue.length}).`);
+    this.processQueue().catch((err) => {
+      console.error('[Telegram Bot] Queue worker error:', err.message);
+    });
+  }
+
+  private async executeClone(chatId: number | string, deconstruction: ReelDeconstruction, channel: ChannelType): Promise<void> {
     const channelName = channel === 'TECH_MEME_CHANNEL' ? 'Office Se Ghar Tak (@officeseghartak97)' : 'Kahani Ki Duniya (@kahanikiduniya58)';
 
     await this.sendMessage(
       chatId,
-      `⚙️ <b>Autonomously Producing Reel for ${channelName}...</b>\n• Synthesizing high-retention script\n• Generating Edge TTS audio\n• Rendering 1080x1920 video with dynamic motion\n• Publishing to Instagram & Facebook Pages...\n\n<i>ETA: ~45 seconds.</i>`
+      `⚙️ <b>Autonomously Producing Reel for ${channelName}...</b>\n• Synthesizing high-retention script\n• Generating Edge TTS audio\n• Generating AI video scenes (1080x1920)\n• Publishing to Instagram & Facebook Pages...\n\n<i>ETA: a few minutes per reel (AI video generation).</i>`
     );
 
     try {
@@ -423,7 +474,7 @@ export class TelegramViralBot {
 
       const completionMsg = `🎉 <b>REEL PRODUCED & SYNDICATED!</b>
 
-📌 <b>Headline:</b> ${result.headline}
+📌 <b>Headline:</b> ${escapeHtml(result.headline)}
 📱 <b>Target:</b> ${channelName}
 
 🔗 <b>Live Instagram Reel:</b>
@@ -439,12 +490,11 @@ ${result.youtubeShortUrl ? `<a href="${result.youtubeShortUrl}">Watch on YouTube
 <a href="${result.publicAssetUrl}">Direct Video CDN Link</a>`;
 
       await this.sendMessage(chatId, completionMsg);
-      this.pendingDeconstructions.delete(chatId);
     } catch (err: any) {
       console.error(`[Telegram Bot] Production error:`, err.message);
       await this.sendMessage(
         chatId,
-        `❌ <b>Production Error:</b> ${err.message}`
+        `❌ <b>Production Error:</b> ${escapeHtml(err.message)}`
       );
     }
   }
@@ -452,7 +502,7 @@ ${result.youtubeShortUrl ? `<a href="${result.youtubeShortUrl}">Watch on YouTube
   private async handleCodeDirective(chatId: number | string, instruction: string): Promise<void> {
     await this.sendMessage(
       chatId,
-      `🧑‍💻 <b>AI Coding Engineer Activated!</b>\n<i>Analyzing instruction, formulating surgical edits, and checking tests...</i>\n\n🎯 <b>Task:</b> "${instruction}"`
+      `🧑‍💻 <b>AI Coding Engineer Activated!</b>\n<i>Analyzing instruction, formulating surgical edits, and checking tests...</i>\n\n🎯 <b>Task:</b> "${escapeHtml(instruction)}"`
     );
 
     try {
@@ -463,12 +513,12 @@ ${result.youtubeShortUrl ? `<a href="${result.youtubeShortUrl}">Watch on YouTube
         const msg = `🎉 <b>CODE DEPLOYED TO MASTER!</b>
 
 📌 <b>Commit:</b> ${commitText}
-💬 <b>Summary:</b> ${res.summary}
+💬 <b>Summary:</b> ${escapeHtml(res.summary)}
 
 📁 <b>Files Modified:</b>
-${res.modifiedFiles.map(f => `• <code>${f}</code>`).join('\n')}
+${res.modifiedFiles.map(f => `• <code>${escapeHtml(f)}</code>`).join('\n')}
 
-🧪 <b>Quality Gate:</b> ${res.testOutput}
+🧪 <b>Quality Gate:</b> ${escapeHtml(res.testOutput)}
 ${res.gitCommitUrl ? `🔗 <a href="${res.gitCommitUrl}">View on GitHub</a>` : ''}`;
 
         await this.sendMessage(chatId, msg);
@@ -476,10 +526,10 @@ ${res.gitCommitUrl ? `🔗 <a href="${res.gitCommitUrl}">View on GitHub</a>` : '
         const errorDetails = res.errorMessage || 'Unknown error occurred.';
         const gateOutput = res.testOutput ? res.testOutput.slice(0, 300) : (res.errorMessage ? 'N/A (Blocked before test execution)' : 'Test check failed');
         const msg = `❌ <b>Code Deployment Blocked:</b>
-${errorDetails}
+${escapeHtml(errorDetails)}
 
 🧪 <b>Quality Gate Output:</b>
-<code>${gateOutput}</code>
+<code>${escapeHtml(gateOutput)}</code>
 
 <i>🛡️ Safety Shield: Master branch protected. All files safely restored to original state.</i>`;
 
@@ -489,7 +539,7 @@ ${errorDetails}
       console.error(`[Telegram Bot] Code Directive fatal error:`, fatalErr.message);
       await this.sendMessage(
         chatId,
-        `❌ <b>Fatal AI Error:</b> ${fatalErr.message}`
+        `❌ <b>Fatal AI Error:</b> ${escapeHtml(fatalErr.message)}`
       );
     }
   }
@@ -501,7 +551,8 @@ ${errorDetails}
     const app = express();
     app.use(express.json());
 
-    // Serve static media files for crawler ingestion and direct CDN fallback
+    // Serve static media files for crawler ingestion and direct CDN fallback (media files only, never JSON/state)
+    app.use('/media', (req, res, next) => (PUBLIC_MEDIA_EXT.test(req.path) ? next() : res.sendStatus(404)));
     app.use('/media', express.static(path.resolve('data/clones/workspace')));
     app.use('/media', express.static(path.resolve('data')));
     app.use('/media', express.static('/tmp'));
@@ -515,6 +566,10 @@ ${errorDetails}
     });
 
     app.post('/webhook', async (req, res) => {
+      if (req.get('X-Telegram-Bot-Api-Secret-Token') !== this.webhookSecret) {
+        res.sendStatus(401);
+        return;
+      }
       res.sendStatus(200);
       try {
         if (req.body) {
@@ -533,7 +588,7 @@ ${errorDetails}
     if (webhookUrl && this.botToken) {
       try {
         const fullHook = `${webhookUrl.replace(/\/+$/, '')}/webhook`;
-        const setRes = await axios.post(`${this.apiUrl}/setWebhook`, { url: fullHook });
+        const setRes = await axios.post(`${this.apiUrl}/setWebhook`, { url: fullHook, secret_token: this.webhookSecret });
         console.log(`[Telegram Bot] ✓ Registered Cloud Webhook: ${fullHook} (${setRes.data?.description || 'OK'})`);
       } catch (wErr: any) {
         console.warn('[Telegram Bot] setWebhook warning:', wErr.message);

@@ -8,7 +8,7 @@ import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 import { saveStoryMarkdownReport } from './viralx/growth/markdown-reporter.js';
 import { generateCharacterBible, CharacterBible } from './story/character-bible.js';
 import { SpeechAligner, AlignedSpeechResult } from './story/speech-aligner.js';
-import { AIVideoProvider, AIVideoProviderRegistry, VideoGenerationRequest, VideoGenerationResult } from './story/ai-video-provider.js';
+import { AIVideoProvider, AIVideoProviderRegistry, VideoGenerationRequest, VideoGenerationResult, VISUAL_STYLES } from './story/ai-video-provider.js';
 import { AnimationQualityGate, QualityValidationResult } from './story/animation-quality-gate.js';
 import { VideoComposer, SceneCompositionInput } from './story/video-composer.js';
 import { StoryAnalyzer, AnalyzedStoryPackage } from './story/story-analyzer.js';
@@ -16,8 +16,7 @@ import { MultiCharacterRenderer } from './story/multi-character-renderer.js';
 import { YouTubeShortsPublisher } from './viralx/syndication/youtube-publisher.js';
 import { FacebookPagePublisher } from './viralx/syndication/facebook-publisher.js';
 import { MonetizationTracker } from './viralx/growth/monetization-tracker.js';
-import { WhisperAligner, WhisperWordTiming } from './story/whisper-aligner.js';
-import { RemotionReelRenderer } from './remotion/renderer.js';
+import { VOICE_MASTER_AF } from './story/footage.js';
 import { GitHubAssetHost } from './viralx/syndication/github-asset-host.js';
 
 dotenv.config();
@@ -812,42 +811,36 @@ Once configured, the agent sends every single character, environmental, and dial
 
     const clipPath = path.join(outputDir, `scene-clip-${i}-${Date.now()}.mp4`);
 
-    // Compile comprehensive multi-character prompt with every single detail
-    const charsInScene = scene.charactersPresent.map(cp => {
+    // Scene content only: buildCinematicScenePrompt adds style, cast appearance, aspect ratio and the no-text rule once
+    const presentIds = new Set(scene.charactersPresent.map(cp => cp.characterId));
+    const sceneBible: CharacterBible = {
+      ...characterBible,
+      characters: characterBible.characters.filter(c => presentIds.has(c.id)),
+    };
+    const staging = scene.charactersPresent.map(cp => {
       const charDef = characterBible.characters.find(c => c.id === cp.characterId);
-      if (!charDef) return 'Indian character';
-      const speciesStr = (charDef.species || 'human').toLowerCase();
-      const skinStr = charDef.appearance?.skinTone || 'warm';
-      const hairStr = charDef.appearance?.hairStyle || 'neat hair';
-      const outfitStr = charDef.clothing?.outfit || 'traditional Indian dress';
-      const primaryColorStr = charDef.clothing?.primaryColor || 'saffron';
-      const secondaryColorStr = charDef.clothing?.secondaryColor || 'gold';
-      const genderStr = (charDef.gender || 'neutral').toLowerCase();
-      const ageStr = (charDef.ageGroup || 'child').toLowerCase();
+      return `${charDef?.name || 'Indian character'} ${cp.position}, ${cp.action}, ${cp.expression.toLowerCase()} expression, looking ${cp.gazeTarget.toLowerCase().replace(/_/g, ' ')}`;
+    }).join('; ');
 
-      return `${charDef.name} (${genderStr} ${ageStr} ${speciesStr}, ${skinStr} skin, ${hairStr}, wearing ${outfitStr} with colors ${primaryColorStr} and ${secondaryColorStr}, position: ${cp.position}, action: ${cp.action}, expression: ${cp.expression}, gaze: ${cp.gazeTarget})`;
-    }).join('; and ');
-
-    const cameraMotion = scene.cameraChoreography || 'Smooth continuous dynamic camera slowly pushing in with subtle orbital parallax and dramatic depth of field';
-    const visualAnalogyText = scene.visualAnalogy ? `Visual Analogy & Tangible Metaphor: ${scene.visualAnalogy}.\n` : '';
-
-    const fullAIPrompt = `${characterBible.consistentPromptPrefix}.
-Setting: ${scene.locationType} during ${scene.timeOfDay}, authentic 3D cinematic scenery, volumetric atmospheric god rays, physical fluid and particle dynamics.
-Characters Present: ${charsInScene}.
-Scene Action: ${scene.sceneAtmosphere}.
-${visualAnalogyText}Dialogue Context: "${scene.captionText}".
-Camera Direction: ${cameraMotion}, ${scene.cameraShot} framing, expressive natural facial acting, continuous fluid organic motion and lip sync.
-Aesthetic: Hyper-realistic 3D cinematic CGI rendering, Unreal Engine 5 and Octane aesthetic, raytraced subsurface scattering, 9:16 vertical full-screen smartphone ratio, 4K high detail.`;
+    const cameraMotion = scene.cameraChoreography || 'Slow continuous camera push-in with subtle orbital parallax';
+    const fullAIPrompt = [
+      `Setting: ${scene.locationType} during ${scene.timeOfDay}, volumetric atmospheric light`,
+      `Action: ${scene.sceneAtmosphere}`,
+      staging ? `Staging: ${staging}` : '',
+      scene.visualAnalogy ? `Visual metaphor: ${scene.visualAnalogy}` : '',
+      `Camera: ${cameraMotion}, ${scene.cameraShot} framing`,
+    ].filter(Boolean).join('.\n');
 
     console.log(`[AI Video Studio] Generating 100% AI Scene ${i + 1} with ${primaryProvider.name}...`);
     console.log(`[AI Video Studio] Full Prompt: "${fullAIPrompt.slice(0, 140)}..."`);
 
-    const aiResult = await primaryProvider.generateSceneVideo(
+    // Footage covers the full spoken duration with real motion (multi-shot if needed), never a looped/frozen clip
+    const aiResult = await new AIVideoProviderRegistry().generateSceneFootage(
       {
         sceneIndex: i,
         prompt: fullAIPrompt,
-        characterBible,
-        durationSec: Math.ceil(duration),
+        characterBible: sceneBible,
+        durationSec: duration,
         aspectRatio: '9:16',
       },
       outputDir
@@ -881,7 +874,7 @@ Aesthetic: Hyper-realistic 3D cinematic CGI rendering, Unreal Engine 5 and Octan
 // 5. Concatenate All Animated Character Scenes into Final Reel
 // ---------------------------------------------------------
 async function renderAnimatedStoryVideo(assets: SceneAsset[], outputVideoPath: string, storyTitle = 'रामायण अमर कथा'): Promise<void> {
-  console.log("Stitching all 4 animated character scenes into final high-def Reel with Remotion & Whisper...");
+  console.log("Stitching all animated character scenes into the final high-def Reel...");
   const tmpDir = '/tmp';
 
   const totalDuration = assets.reduce((sum, a) => sum + a.duration, 0);
@@ -890,51 +883,13 @@ async function renderAnimatedStoryVideo(assets: SceneAsset[], outputVideoPath: s
   const finalConcatFile = path.join(tmpDir, `final-concat-${Date.now()}.txt`);
   fs.writeFileSync(finalConcatFile, assets.map(a => `file '${a.clipPath}'`).join('\n'));
 
-  // Extract combined audio from the scenes for Whisper acoustic transcription
-  const combinedAudioPath = path.join(tmpDir, `story_audio_${Date.now()}.mp3`);
-  try {
-    execSync(`ffmpeg -y -f concat -safe 0 -i "${finalConcatFile}" -vn -c:a aac -b:a 192k "${combinedAudioPath}"`, { stdio: 'pipe' });
-  } catch {}
-
-  // Transcribe with Whisper for exact millisecond word timestamps
-  const whisper = new WhisperAligner();
-  let words: WhisperWordTiming[] = [];
-  if (fs.existsSync(combinedAudioPath)) {
-    try {
-      const wRes = await whisper.transcribeAudio(combinedAudioPath, 'hi');
-      words = wRes.words;
-    } catch (e: any) {
-      console.warn('[Story - Whisper] Note:', e.message);
-    }
-  }
-
-  // Attempt Remotion Declarative Render with Kinetic Glowing Subtitles
-  let remotionSucceeded = false;
-  try {
-    const remotion = new RemotionReelRenderer();
-    await remotion.renderReel({
-      videoClips: assets.map(a => a.clipPath),
-      audioPath: combinedAudioPath,
-      words,
-      headline: storyTitle,
-      channelName: '@kahanikiduniya58',
-      accentColor: '#F59E0B',
-    }, outputVideoPath, totalDuration);
-    remotionSucceeded = true;
-  } catch (remotionErr: any) {
-    console.warn('[Story - Remotion] Fallback to FFmpeg:', remotionErr.message);
-  }
-
-  if (!remotionSucceeded) {
-    // Concatenate with cinematic dual-layer gold progress bar and crystal clear audio
-    const finalCmd = `ffmpeg -y -f concat -safe 0 -i "${finalConcatFile}" -vf "drawbox=x=0:y=1912:w=iw:h=8:color=0x0f172a@0.55:t=fill,drawbox=x=0:y=1912:w='max(1,min(iw,iw*t/${totalDuration.toFixed(2)}))':h=8:color=0xf59e0b@0.95:t=fill" -c:v libx264 -preset medium -crf 19 -pix_fmt yuv420p -r 30 -c:a aac -b:a 192k -ar 44100 -ac 2 -af "volume=2.2" -movflags +faststart "${outputVideoPath}"`;
-    execSync(finalCmd, { stdio: 'inherit' });
-  }
+  // Scene clips already carry the burned-in Hindi subtitle HUD, so no Remotion kinetic-subtitle pass here (it would double the subtitles)
+  const finalCmd = `ffmpeg -y -f concat -safe 0 -i "${finalConcatFile}" -vf "drawbox=x=0:y=1912:w=iw:h=8:color=0x0f172a@0.55:t=fill,drawbox=x=0:y=1912:w='max(1,min(iw,iw*t/${totalDuration.toFixed(2)}))':h=8:color=0xf59e0b@0.95:t=fill" -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p -r 30 -c:a aac -b:a 192k -ar 48000 -ac 2 -af "${VOICE_MASTER_AF}" -movflags +faststart "${outputVideoPath}"`;
+  execSync(finalCmd, { stdio: 'inherit' });
 
   try {
     assets.forEach(a => fs.existsSync(a.clipPath) && fs.unlinkSync(a.clipPath));
     if (fs.existsSync(finalConcatFile)) fs.unlinkSync(finalConcatFile);
-    if (fs.existsSync(combinedAudioPath)) fs.unlinkSync(combinedAudioPath);
   } catch (_) {}
 
   const stats = fs.statSync(outputVideoPath);
@@ -1215,7 +1170,7 @@ async function runStoryAgent() {
       };
 
       characterBible = {
-        consistentPromptPrefix: 'High-end 3D animated feature film in Pixar and Studio Ghibli style, vibrant rich colors, cinematic depth of field, Ray-traced soft lighting, 9:16 vertical smartphone aspect ratio',
+        consistentPromptPrefix: VISUAL_STYLES.STORY,
         storyTheme: `${pendingRamayana.kandaName} - Sacred Valmiki Ramayana Epic`,
         artStyle: '3D Pixar Disney animated feature film style',
         negativePrompt: 'photorealistic, live action, real human face, scary, distorted, low quality, blurry, text artifacts, watermark, 2D flat drawing',

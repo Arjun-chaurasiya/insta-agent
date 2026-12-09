@@ -10,14 +10,15 @@ import { MultiPromptDirector } from '../src/viralx/engine/multi-prompt-director.
 import { WorkflowHealer } from '../src/viralx/devops/workflow-healer.js';
 import { generateCharacterBible } from '../src/story/character-bible.js';
 import { SpeechAligner } from '../src/story/speech-aligner.js';
-import { AIVideoProviderRegistry } from '../src/story/ai-video-provider.js';
+import { fitFootageToDuration, probeVideo } from '../src/story/footage.js';
+import { AIVideoProviderRegistry, buildCinematicScenePrompt, buildKeyframePrompt, buildNegativePrompt, colourName, veoDurationSeconds, VISUAL_STYLES } from '../src/story/ai-video-provider.js';
 import { AnimationQualityGate } from '../src/story/animation-quality-gate.js';
 import { StoryAnalyzer } from '../src/story/story-analyzer.js';
 import { MultiCharacterRenderer } from '../src/story/multi-character-renderer.js';
 import { sanitizeAndParseJson, createFallbackStoryScript, findNextPendingRamayanaStory, distributeNarrationIntoScenes } from '../src/story-agent.js';
 import { ReelDeconstructor } from '../src/viralx/research/reel-deconstructor.js';
 import { TrendSynthesizer } from '../src/viralx/engine/trend-synthesizer.js';
-import { TelegramViralBot } from '../src/viralx/bot/telegram-bot.js';
+import { TelegramViralBot, escapeHtml } from '../src/viralx/bot/telegram-bot.js';
 import { WhisperAligner } from '../src/story/whisper-aligner.js';
 import { RemotionReelRenderer } from '../src/remotion/renderer.js';
 import { CodeEngineer } from '../src/viralx/bot/code-engineer.js';
@@ -169,6 +170,45 @@ async function runViralXTests() {
     assert(typeof aligner.generateSentenceAudio === 'function', 'Speech aligner generateSentenceAudio exists');
   } catch (err: any) {
     assert(false, `Speech Aligner threw error: ${err.message}`);
+  }
+
+  // --- Test 10b: Video prompt composition ---
+  try {
+    const bible: any = {
+      storyTheme: 'village', artStyle: '3D', negativePrompt: 'scary',
+      consistentPromptPrefix: `${VISUAL_STYLES.STORY}, 9:16 vertical smartphone aspect ratio`,
+      characters: [{ id: 'c1', name: 'Raju', gender: 'MALE', ageGroup: 'CHILD', species: 'HUMAN',
+        appearance: { skinTone: '#fed7aa', hairStyle: 'short hair' }, clothing: { outfit: 'kurta', primaryColor: '#ea580c', secondaryColor: 'gold' } }],
+    };
+    const req: any = { sceneIndex: 0, prompt: 'Raju runs through a field, 9:16 vertical format', characterBible: bible, durationSec: 7, aspectRatio: '9:16' };
+    const p = buildCinematicScenePrompt(req);
+    assert((p.match(/9:16/g) || []).length === 1, 'Video prompt states aspect ratio exactly once');
+    assert(p.includes('No on-screen text'), 'Video prompt carries no-text rule');
+    assert(p.includes('saffron orange') && !p.includes('#ea580c'), 'Hex colours become colour names');
+    assert(p.includes('Camera:') && p.includes('lip') === false, 'Default camera added, no lip-sync filler');
+    assert(buildKeyframePrompt(req).includes('Raju (male child human'), 'Keyframe prompt keeps the character anchor');
+    assert(buildKeyframePrompt({ ...req, prompt: 'x'.repeat(5000) + ' end' }).length <= 700, 'Keyframe prompt is capped for URL use');
+    assert(!buildCinematicScenePrompt({ ...req, characterBible: { ...bible, characters: [] } }).includes('Cast'), 'No cast line when scene has no characters');
+    assert(buildNegativePrompt(req).startsWith('scary') && buildNegativePrompt(req).includes('subtitles'), 'Negative prompt merges specific + base text guard');
+    assert(colourName('deep saffron', 'x') === 'deep saffron', 'Named colours pass through');
+    assert(veoDurationSeconds(5) === 6 && veoDurationSeconds(7) === 8 && veoDurationSeconds(12) === 8 && veoDurationSeconds(3) === 4, 'Veo duration rounds up to 4/6/8');
+
+    // Footage fitting: low-fps, low-res AI shots become exact-length 1080x1920@30 continuous video
+    const fDir = '/tmp/viralx-footage-test';
+    fs.mkdirSync(fDir, { recursive: true });
+    const shotA = `${fDir}/a.mp4`, shotB = `${fDir}/b.mp4`;
+    execSync(`ffmpeg -y -f lavfi -i testsrc=size=480x848:rate=16:duration=2 -pix_fmt yuv420p "${shotA}"`, { stdio: 'pipe' });
+    execSync(`ffmpeg -y -f lavfi -i testsrc2=size=720x1280:rate=24:duration=2 -pix_fmt yuv420p "${shotB}"`, { stdio: 'pipe' });
+    const fitted = fitFootageToDuration([shotA, shotB], 4.5, `${fDir}/fit.mp4`);
+    const fp = probeVideo(fitted);
+    const dims = execSync(`ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "${fitted}"`, { encoding: 'utf-8' }).trim();
+    assert(dims === '1080,1920' && Math.round(fp.fps) === 30, 'Fitted footage is 1080x1920 @30fps');
+    assert(Math.abs(fp.durationSec - 4.5) < 0.1, 'Slightly short shots are slowed (<=1.3x) to exact duration');
+    const looped = probeVideo(fitFootageToDuration([shotA], 5, `${fDir}/loop.mp4`));
+    assert(Math.abs(looped.durationSec - 5) < 0.1, 'Very short footage still fills the exact scene duration');
+    fs.rmSync(fDir, { recursive: true, force: true });
+  } catch (err: any) {
+    assert(false, `Video prompt composition threw error: ${err.message}`);
   }
 
   // --- Test 11: AI Video Provider Registry & Refusal to Slide ---
@@ -428,20 +468,18 @@ async function runViralXTests() {
     assert(storyPlan.scenes.length === 4, 'Story cloned plan contains exactly 4 visual scenes');
     assert(Boolean(storyPlan.engagementQuestion), 'Story cloned plan contains audience engagement prompt');
 
-    // Test Scene Card Rendering
-    const tmpCardsDir = '/tmp/viralx-test-cards';
-    const cardPaths = synthesizer.renderSceneCards(techPlan, tmpCardsDir);
-    assert(cardPaths.length === 4, 'Rendered exactly 4 scene cards for 1080x1920 video composition');
-    assert(cardPaths.every(p => fs.existsSync(p)), 'All rendered scene card PNGs exist on disk');
-
-    // Clean up test card images
-    cardPaths.forEach(p => fs.existsSync(p) && fs.unlinkSync(p));
-
     // Test Telegram Bot Instantiation & Multi-Reel Queue
     const bot = new TelegramViralBot();
     assert(typeof bot.isConfigured === 'function', 'TelegramViralBot exposes isConfigured check');
     assert(typeof (bot as any).queueIncomingReel === 'function', 'TelegramViralBot exposes queueIncomingReel for multi-reel processing');
     assert(Array.isArray((bot as any).reelQueue), 'TelegramViralBot maintains FIFO reel queue');
+    const fakeDecon: any = { originalTitle: '', originalAuthor: '', hook: { firstSentenceSpoken: '' }, viralPsychologyTrigger: '' };
+    assert(bot.autoDetectChannel(fakeDecon, 'https://www.instagram.com/reel/abc') === 'TECH_MEME_CHANNEL', 'Instagram URL alone does not force Story channel');
+    assert(bot.autoDetectChannel(fakeDecon, 'how to program a good API') === 'TECH_MEME_CHANNEL', 'Substrings like progRAM/GOOd do not trigger Story');
+    assert(bot.autoDetectChannel(fakeDecon, 'Shri Ram and Hanuman katha') === 'STORY_CHANNEL', 'Story keywords route to Story channel');
+    assert(bot.autoDetectChannel(fakeDecon, 'हनुमान जी की कहानी') === 'STORY_CHANNEL', 'Hindi story keywords route to Story channel');
+    assert(!bot.isAuthorizedChat('999999999'), 'Unknown chat is not authorized to trigger publishing');
+    assert(escapeHtml('a <b> & c') === 'a &lt;b&gt; &amp; c', 'Dynamic Telegram text is HTML-escaped');
   } catch (err: any) {
     assert(false, `Reel Deconstructor & Trend Synthesizer test failed: ${err.message}`);
   }

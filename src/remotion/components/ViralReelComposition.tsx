@@ -1,10 +1,11 @@
 import React from 'react';
-import { Sequence, Audio, Video, staticFile } from 'remotion';
+import { Sequence, Audio, OffthreadVideo, staticFile, useVideoConfig } from 'remotion';
 import { KineticSubtitles } from './KineticSubtitles.js';
 import { ProgressBar } from './ProgressBar.js';
 import { WhisperWordTiming } from '../../story/whisper-aligner.js';
 
 export interface ViralReelCompositionProps {
+  /** File names inside the bundle's public dir (the renderer copies media there). */
   videoClips: string[];
   audioPath: string;
   words: WhisperWordTiming[];
@@ -21,8 +22,10 @@ export const ViralReelComposition: React.FC<ViralReelCompositionProps> = ({
   channelName = '@officeseghartak97',
   accentColor = '#38BDF8',
 }) => {
-  // Compute scene durations in frames
+  // Each clip is pre-fitted to an equal share of the narration, so split the real duration evenly
+  const { durationInFrames } = useVideoConfig();
   const numScenes = Math.max(1, videoClips.length);
+  const sceneDurationFrames = Math.ceil(durationInFrames / numScenes);
 
   return (
     <div
@@ -37,7 +40,6 @@ export const ViralReelComposition: React.FC<ViralReelCompositionProps> = ({
     >
       {/* 1. Background 3D AI Video Clips */}
       {videoClips.map((clipUrl, idx) => {
-        const sceneDurationFrames = Math.ceil(900 / numScenes); // default 30s total = 900 frames
         const fromFrame = idx * sceneDurationFrames;
 
         return (
@@ -46,8 +48,9 @@ export const ViralReelComposition: React.FC<ViralReelCompositionProps> = ({
             from={fromFrame}
             durationInFrames={sceneDurationFrames}
           >
-            <Video
-              src={clipUrl}
+            <OffthreadVideo
+              muted
+              src={staticFile(clipUrl)}
               style={{
                 width: '100%',
                 height: '100%',
@@ -91,7 +94,7 @@ export const ViralReelComposition: React.FC<ViralReelCompositionProps> = ({
       </div>
 
       {/* 3. Audio Voiceover */}
-      {audioPath && <Audio src={audioPath} />}
+      {audioPath && <Audio src={staticFile(audioPath)} />}
 
       {/* 4. Kinetic Glowing Subtitles (Word-by-word with Whisper timestamps) */}
       <KineticSubtitles words={words} accentColor={accentColor} />

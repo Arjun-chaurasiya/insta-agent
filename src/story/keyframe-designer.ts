@@ -24,16 +24,17 @@ export class KeyframeDesigner {
     const width = isPortrait ? 1080 : 1920;
     const height = isPortrait ? 1920 : 1080;
 
-    // Enhance prompt with 3D cinematic CGI lighting, textures, and depth
-    const enhancedPrompt = `${req.prompt}. Hyper-realistic 3D CGI render, Unreal Engine 5 aesthetic, Octane volumetric lighting, raytraced reflections, highly detailed textures, masterwork cinematic composition, ${req.aspectRatio || '9:16'} vertical format.`;
+    // Prompt arrives fully styled from buildKeyframePrompt (style, cast, orientation, length cap)
+    const enhancedPrompt = req.prompt;
+    const imageModel = process.env.KEYFRAME_IMAGE_MODEL || 'flux';
 
     console.log(`[KeyframeDesigner] Designing Stage 1 Anchor Keyframe for Scene ${req.sceneIndex + 1}...`);
     console.log(`[KeyframeDesigner] Prompt: "${enhancedPrompt.slice(0, 100)}..."`);
 
-    // 1. Try FLUX.1 via Pollinations (Fast, photorealistic, zero-latency)
+    // 1. Try Pollinations image model (FLUX by default)
     try {
       const encodedPrompt = encodeURIComponent(enhancedPrompt);
-      const url = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=${width}&height=${height}&model=flux&nologo=true`;
+      const url = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=${width}&height=${height}&model=${imageModel}&nologo=true`;
       
       const res = await axios.get(url, {
         responseType: 'arraybuffer',
@@ -52,27 +53,7 @@ export class KeyframeDesigner {
       console.warn(`[KeyframeDesigner] Primary FLUX.1 generation note:`, err.message);
     }
 
-    // 2. Fallback: Procedural high-contrast cinematic canvas keyframe
-    console.log(`[KeyframeDesigner] Using procedural fallback anchor keyframe...`);
-    const { createCanvas } = await import('@napi-rs/canvas');
-    const canvas = createCanvas(width, height);
-    const ctx = canvas.getContext('2d');
-
-    const grad = ctx.createLinearGradient(0, 0, width, height);
-    grad.addColorStop(0, '#090D16');
-    grad.addColorStop(0.5, '#0F172A');
-    grad.addColorStop(1, '#1E293B');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, width, height);
-
-    // Glowing atmospheric radial core
-    const glow = ctx.createRadialGradient(width / 2, height / 2, 80, width / 2, height / 2, 700);
-    glow.addColorStop(0, 'rgba(56, 189, 248, 0.25)');
-    glow.addColorStop(1, 'transparent');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, width, height);
-
-    fs.writeFileSync(keyframePath, canvas.toBuffer('image/jpeg'));
-    return keyframePath;
+    // No procedural fallback: animating a flat gradient looks like a slideshow; the caller falls back to text-to-video
+    throw new Error('Keyframe image generation failed; use text-to-video instead.');
   }
 }

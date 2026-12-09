@@ -3,6 +3,7 @@ import * as path from 'path';
 import { execSync } from 'child_process';
 import { StoryScript } from '../story-agent.js';
 import { AlignedWord } from './speech-aligner.js';
+import { VOICE_MASTER_AF } from './footage.js';
 
 export interface SceneCompositionInput {
   sceneClipPath: string;
@@ -48,7 +49,7 @@ export class VideoComposer {
     fs.writeFileSync(concatTxt, processedClipPaths.map(p => `file '${p}'`).join('\n'));
 
     // Progress bar and audio normalization filter
-    const finalCmd = `ffmpeg -y -f concat -safe 0 -i "${concatTxt}" -vf "drawbox=x=0:y=1910:w=iw*t/${totalDuration}:h=10:color=0xf59e0b@0.9:t=fill" -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -r 30 -g 60 -b:v 5000k -c:a aac -b:a 192k -ar 44100 -ac 2 -af "volume=2.2" -movflags +faststart "${outputVideoPath}"`;
+    const finalCmd = `ffmpeg -y -f concat -safe 0 -i "${concatTxt}" -vf "drawbox=x=0:y=1910:w=iw*t/${totalDuration}:h=10:color=0xf59e0b@0.9:t=fill" -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -r 30 -g 60 -c:a aac -b:a 192k -ar 48000 -ac 2 -af "${VOICE_MASTER_AF}" -movflags +faststart "${outputVideoPath}"`;
     execSync(finalCmd, { stdio: 'inherit' });
 
     try {

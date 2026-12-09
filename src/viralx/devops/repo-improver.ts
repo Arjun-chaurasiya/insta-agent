@@ -240,6 +240,7 @@ Rules for Implementation:
 3. Must NOT touch secrets, .env, or credentials.
 4. Provide an EXACT "searchString" (unique literal block of 3-10 lines copied VERBATIM from the file) and an improved "replacementString".
 5. The replacement must NOT introduce new undeclared types or new external packages. Use only existing imports and variables in the file.
+6. Video prompt style, negative prompt and prompt-writing rules live ONLY in VISUAL_STYLES, BASE_NEGATIVE_PROMPT and VISUAL_PROMPT_RULES in src/story/ai-video-provider.ts; buildCinematicScenePrompt adds style, cast, aspect ratio and the no-text rule once. Improve those in place; never add style words, aspect ratio, camera boilerplate, quoted dialogue or caption text to prompts in other files.
 
 Return strictly valid JSON:
 {
