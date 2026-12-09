@@ -436,9 +436,11 @@ async function runViralXTests() {
     // Clean up test card images
     cardPaths.forEach(p => fs.existsSync(p) && fs.unlinkSync(p));
 
-    // Test Telegram Bot Instantiation
+    // Test Telegram Bot Instantiation & Multi-Reel Queue
     const bot = new TelegramViralBot();
     assert(typeof bot.isConfigured === 'function', 'TelegramViralBot exposes isConfigured check');
+    assert(typeof (bot as any).queueIncomingReel === 'function', 'TelegramViralBot exposes queueIncomingReel for multi-reel processing');
+    assert(Array.isArray((bot as any).reelQueue), 'TelegramViralBot maintains FIFO reel queue');
   } catch (err: any) {
     assert(false, `Reel Deconstructor & Trend Synthesizer test failed: ${err.message}`);
   }

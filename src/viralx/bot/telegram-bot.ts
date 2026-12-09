@@ -10,6 +10,14 @@ import { CodeEngineer } from './code-engineer.js';
 
 dotenv.config();
 
+export interface QueuedReelTask {
+  id: string;
+  chatId: number | string;
+  reelUrl: string;
+  userText: string;
+  timestamp: number;
+}
+
 export class TelegramViralBot {
   private botToken: string;
   private allowedChatId: string;
@@ -19,6 +27,8 @@ export class TelegramViralBot {
   private isRunning = false;
   private lastUpdateId = 0;
   private pendingDeconstructions = new Map<number | string, ReelDeconstruction>();
+  private reelQueue: QueuedReelTask[] = [];
+  private isProcessingQueue = false;
 
   constructor() {
     this.botToken = process.env.TELEGRAM_BOT_TOKEN || '';
@@ -214,7 +224,7 @@ export class TelegramViralBot {
     const urlMatch = text.match(/https?:\/\/(www\.)?(instagram\.com|youtube\.com|tiktok\.com)\S+/i);
     if (urlMatch) {
       const reelUrl = urlMatch[0];
-      await this.processIncomingReel(chatId, reelUrl, text);
+      await this.queueIncomingReel(chatId, reelUrl, text);
       return;
     }
 
@@ -231,56 +241,130 @@ export class TelegramViralBot {
 📱 <b>100% Autonomous Mode Active:</b>
 1. Scroll Instagram on your Android phone.
 2. Tap <b>Share ➔ Telegram ➔ ViralX Studio Bot</b>.
-3. <b>Zero Typing Required:</b> The bot automatically analyzes the video, selects the best channel (@officeseghartak97 or @kahanikiduniya58), generates the script & video, and publishes it live to Instagram & Facebook!
+3. <b>Multi-Reel Queue Active:</b> Share as many Reels as you like back-to-back! The AI queues them and automatically produces and publishes them one by one.
+4. <b>Zero Typing Required:</b> The bot automatically analyzes each video, selects the best channel (@officeseghartak97 or @kahanikiduniya58), generates the 3D video, and publishes it live to Instagram & Facebook!
 
 <b>Commands:</b>
-• Send any Reel link directly to trigger auto-production
+• Send any Reel link directly to queue for auto-production
 • <code>/code &lt;instruction&gt;</code> - Mobile AI Engineer (modifies code, runs tests, commits & pushes to master!)
-• <code>/status</code> - Studio health & revenue metrics
+• <code>/status</code> - Studio health & queue status
 • <code>/help</code> - Display instructions`;
 
     await this.sendMessage(chatId, msg);
   }
 
   private async sendStatusMessage(chatId: number | string): Promise<void> {
+    const queueStatus = this.reelQueue.length > 0
+      ? `${this.reelQueue.length} Reel(s) queued (Currently Processing: ${this.isProcessingQueue ? 'Yes' : 'No'})`
+      : 'Idle (0 queued)';
+
     const status = `📊 <b>ViralX Studio Status</b>
+• <b>Production Queue:</b> ${queueStatus}
 • <b>Tech Channel:</b> @officeseghartak97 (Active)
 • <b>Story Channel:</b> @kahanikiduniya58 (Active)
 • <b>Facebook Pages:</b> Connected (Permanent Access Token)
 • <b>Autonomous Mode:</b> Enabled (Zero typing needed)
-• <b>AI Engines:</b> Gemini 3 Flash / Google Veo 3.1 / Edge TTS
-• <b>Auto-Healer:</b> Operational`;
+• <b>AI Engines:</b> Gemini 3.1 Flash / Google Veo 3.1 / Whisper / Remotion
+• <b>Cloud Host:</b> Google Cloud Run 24/7 (us-central1)`;
 
     await this.sendMessage(chatId, status);
   }
 
-  private async processIncomingReel(chatId: number | string, reelUrl: string, fullText: string): Promise<void> {
-    await this.sendMessage(
+  /**
+   * Pushes incoming Reel to FIFO queue and immediately notifies user of queue position.
+   */
+  public async queueIncomingReel(chatId: number | string, reelUrl: string, fullText: string): Promise<void> {
+    const taskId = `reel_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const task: QueuedReelTask = {
+      id: taskId,
       chatId,
-      `📥 <b>Viral Reel Received!</b>\n<code>${reelUrl}</code>\n\n⏳ <i>Downloading & reverse-engineering hook, pacing, and retention DNA via Gemini Multimodal AI...</i>`
-    );
+      reelUrl,
+      userText: fullText,
+      timestamp: Date.now(),
+    };
+
+    const isBusy = this.isProcessingQueue;
+    this.reelQueue.push(task);
+    const position = this.reelQueue.length;
+
+    if (isBusy && position > 1) {
+      await this.sendMessage(
+        chatId,
+        `📥 <b>Added to Production Queue! (Position: #${position})</b>\n<code>${reelUrl}</code>\n\n⏳ <i>Currently producing another video. This Reel will automatically begin processing as soon as the active one is live on Instagram & Facebook!</i>`
+      );
+    } else {
+      await this.sendMessage(
+        chatId,
+        `📥 <b>Viral Reel Received! (Starting Now)</b>\n<code>${reelUrl}</code>\n\n⏳ <i>Downloading & reverse-engineering hook, pacing, and retention DNA via Gemini Multimodal AI...</i>`
+      );
+    }
+
+    // Trigger queue processing worker asynchronously
+    this.processQueue().catch((err) => {
+      console.error('[Telegram Bot] Queue worker error:', err.message);
+    });
+  }
+
+  /**
+   * Sequential FIFO queue worker processing one Reel at a time.
+   */
+  private async processQueue(): Promise<void> {
+    if (this.isProcessingQueue) return;
+    this.isProcessingQueue = true;
 
     try {
-      const deconstruction = await this.deconstructor.deconstructVideo(reelUrl);
-      this.pendingDeconstructions.set(chatId, deconstruction);
+      while (this.reelQueue.length > 0) {
+        const currentTask = this.reelQueue[0];
+        console.log(`[Queue Worker] Processing task ${currentTask.id} (${this.reelQueue.length} items in queue)...`);
 
-      const hook = deconstruction.hook;
-      const pacing = deconstruction.pacing;
-      const detectedChannel = this.autoDetectChannel(deconstruction, fullText);
-      const isTech = detectedChannel === 'TECH_MEME_CHANNEL';
-      const channelLabel = isTech ? 'Office Se Ghar Tak (@officeseghartak97)' : 'Kahani Ki Duniya (@kahanikiduniya58)';
-      const chosenAdaptation = isTech ? deconstruction.adaptations.tech : deconstruction.adaptations.story;
+        try {
+          await this.processSingleReel(currentTask);
+        } catch (taskErr: any) {
+          console.error(`[Queue Worker] Task ${currentTask.id} failed:`, taskErr.message);
+          await this.sendMessage(
+            currentTask.chatId,
+            `❌ <b>Production Error on Queued Reel:</b> ${taskErr.message}`
+          );
+        }
 
-      const inlineKeyboard = {
-        inline_keyboard: [
-          [
-            { text: isTech ? '✓ Tech (@officeseghartak97)' : 'Switch to Tech', callback_data: 'clone_tech' },
-            { text: !isTech ? '✓ Story (@kahanikiduniya58)' : 'Switch to Story', callback_data: 'clone_story' },
-          ],
+        // Remove completed task
+        this.reelQueue.shift();
+
+        if (this.reelQueue.length > 0) {
+          const nextTask = this.reelQueue[0];
+          await this.sendMessage(
+            nextTask.chatId,
+            `🚀 <b>Now Starting Next Reel in Queue (${this.reelQueue.length} remaining)...</b>\n<code>${nextTask.reelUrl}</code>`
+          );
+        }
+      }
+    } finally {
+      this.isProcessingQueue = false;
+    }
+  }
+
+  private async processSingleReel(task: QueuedReelTask): Promise<void> {
+    const { chatId, reelUrl, userText } = task;
+    const deconstruction = await this.deconstructor.deconstructVideo(reelUrl);
+    this.pendingDeconstructions.set(chatId, deconstruction);
+
+    const hook = deconstruction.hook;
+    const pacing = deconstruction.pacing;
+    const detectedChannel = this.autoDetectChannel(deconstruction, userText);
+    const isTech = detectedChannel === 'TECH_MEME_CHANNEL';
+    const channelLabel = isTech ? 'Office Se Ghar Tak (@officeseghartak97)' : 'Kahani Ki Duniya (@kahanikiduniya58)';
+    const chosenAdaptation = isTech ? deconstruction.adaptations.tech : deconstruction.adaptations.story;
+
+    const inlineKeyboard = {
+      inline_keyboard: [
+        [
+          { text: isTech ? '✓ Tech (@officeseghartak97)' : 'Switch to Tech', callback_data: 'clone_tech' },
+          { text: !isTech ? '✓ Story (@kahanikiduniya58)' : 'Switch to Story', callback_data: 'clone_story' },
         ],
-      };
+      ],
+    };
 
-      const report = `🧬 <b>VIRAL BLUEPRINT EXTRACTED!</b>
+    const report = `🧬 <b>VIRAL BLUEPRINT EXTRACTED!</b>
 
 🎯 <b>Hook DNA (0–3s):</b>
 • <b>Category:</b> <code>${hook.hookCategory}</code>
@@ -303,17 +387,10 @@ export class TelegramViralBot {
 🚀 <b>100% AUTOMATED: Generating & Publishing Video Now...</b>
 <i>(No typing needed! You can tap buttons below only if you want to switch channels).</i>`;
 
-      await this.sendMessage(chatId, report, inlineKeyboard);
+    await this.sendMessage(chatId, report, inlineKeyboard);
 
-      // Execute Autonomous End-to-End Production Immediately
-      await this.executeCloneForPending(chatId, detectedChannel);
-    } catch (err: any) {
-      console.error(`[Telegram Bot] Error processing reel:`, err.message);
-      await this.sendMessage(
-        chatId,
-        `❌ <b>Deconstruction Error:</b> ${err.message}\nMake sure the Reel is public and accessible.`
-      );
-    }
+    // Execute Autonomous End-to-End Production Immediately
+    await this.executeCloneForPending(chatId, detectedChannel);
   }
 
   public async executeCloneForPending(chatId: number | string, channel: ChannelType): Promise<void> {
