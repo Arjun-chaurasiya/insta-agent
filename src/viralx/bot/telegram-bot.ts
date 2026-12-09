@@ -1,4 +1,5 @@
 import axios from 'axios';
+import express from 'express';
 import * as fs from 'fs';
 import * as path from 'path';
 import dotenv from 'dotenv';
@@ -406,13 +407,65 @@ ${errorDetails}
       );
     }
   }
+
+  /**
+   * Starts an HTTP Express server to listen for Telegram webhooks (Cloud Run / Serverless).
+   */
+  public async startWebhookServer(port: number): Promise<void> {
+    const app = express();
+    app.use(express.json());
+
+    app.get('/', (req, res) => {
+      res.send('ViralX Studio Autonomous Cloud Bot is Live!');
+    });
+
+    app.get('/health', (req, res) => {
+      res.json({ status: 'healthy', uptime: process.uptime() });
+    });
+
+    app.post('/webhook', async (req, res) => {
+      res.sendStatus(200);
+      try {
+        if (req.body) {
+          await this.handleUpdate(req.body);
+        }
+      } catch (err: any) {
+        console.error('[Telegram Bot Webhook] Update error:', err.message);
+      }
+    });
+
+    const server = app.listen(port, '0.0.0.0', () => {
+      console.log(`[Telegram Bot] 🚀 Cloud Server listening on http://0.0.0.0:${port}...`);
+    });
+
+    const webhookUrl = process.env.WEBHOOK_URL;
+    if (webhookUrl && this.botToken) {
+      try {
+        const fullHook = `${webhookUrl.replace(/\/+$/, '')}/webhook`;
+        const setRes = await axios.post(`${this.apiUrl}/setWebhook`, { url: fullHook });
+        console.log(`[Telegram Bot] ✓ Registered Cloud Webhook: ${fullHook} (${setRes.data?.description || 'OK'})`);
+      } catch (wErr: any) {
+        console.warn('[Telegram Bot] setWebhook warning:', wErr.message);
+      }
+    } else {
+      console.log('[Telegram Bot] Starting autonomous background polling under Cloud Run...');
+      this.startPolling().catch((err) => {
+        console.warn('[Telegram Bot] Background polling note:', err.message);
+      });
+    }
+  }
 }
 
 // Standalone execution when run directly: node dist/src/viralx/bot/telegram-bot.js
 if (process.argv[1]?.includes('telegram-bot')) {
   const bot = new TelegramViralBot();
-  bot.startPolling().catch((err) => {
-    console.error('Fatal Telegram Bot error:', err);
-    process.exit(1);
-  });
+  const port = process.env.PORT;
+  if (port) {
+    bot.startWebhookServer(Number(port));
+  } else {
+    bot.startPolling().catch((err) => {
+      console.error('Fatal Telegram Bot error:', err);
+      process.exit(1);
+    });
+  }
 }
