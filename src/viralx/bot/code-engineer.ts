@@ -71,28 +71,7 @@ export class CodeEngineer {
     console.log(`\n[CodeEngineer] 🧑‍💻 Received Code Directive: "${instruction}" from Chat ID ${chatId}`);
 
     // 1. Gather Codebase Context
-    const keyFiles = [
-      'src/remotion/components/KineticSubtitles.tsx',
-      'src/remotion/components/ProgressBar.tsx',
-      'src/remotion/components/ViralReelComposition.tsx',
-      'src/remotion/renderer.ts',
-      'src/story/whisper-aligner.ts',
-      'src/story/keyframe-designer.ts',
-      'src/story/ai-video-provider.ts',
-      'src/viralx/engine/trend-synthesizer.ts',
-      'src/viralx/engine/video-studio.ts',
-      'src/viralx/bot/telegram-bot.ts',
-      'src/index.ts',
-      'src/story-agent.ts',
-    ];
-
-    const fileSummaries = keyFiles
-      .filter(f => fs.existsSync(f))
-      .map(f => {
-        const content = fs.readFileSync(f, 'utf-8');
-        return `--- File: ${f} (${content.split('\n').length} lines) ---\n${content.slice(0, 800)}\n... [truncated]`;
-      })
-      .join('\n\n');
+    const fileSummaries = this.gatherContext(instruction);
 
     const prompt = `You are a Principal Software Engineer and Staff DevOps Lead for the "insta-agent" codebase.
 User Request via Telegram: "${instruction}"
@@ -166,7 +145,7 @@ RULES:
         success: false,
         summary: 'No edits proposed',
         modifiedFiles: [],
-        testOutput: '',
+        testOutput: 'N/A (No edits planned)',
         errorMessage: `AI Planning error: ${lastError || 'Could not determine exact file modifications for this instruction.'}`,
       };
     }
@@ -189,10 +168,7 @@ RULES:
         backupContents.set(fullPath, original);
 
         if (edit.action === 'REPLACE' && edit.findText && edit.replaceText) {
-          if (!original.includes(edit.findText)) {
-            throw new Error(`Could not find search block in ${edit.filePath}`);
-          }
-          const updated = original.replace(edit.findText, edit.replaceText);
+          const updated = this.applyReplacement(original, edit.findText, edit.replaceText);
           fs.writeFileSync(fullPath, updated, 'utf-8');
           modifiedFiles.push(edit.filePath);
           console.log(`[CodeEngineer] ✓ Applied surgical edit to ${edit.filePath}`);
@@ -212,20 +188,18 @@ RULES:
         success: false,
         summary: plan.summary,
         modifiedFiles: [],
-        testOutput: '',
+        testOutput: 'N/A (Apply failed before test execution)',
         errorMessage: `Apply failed: ${applyErr.message}. Changes rolled back.`,
       };
     }
 
     // 3. Test & Build Gate
     console.log(`[CodeEngineer] 🧪 Running Quality Gate: npm run build && npm test...`);
-    let testPassed = false;
     let testOutput = '';
 
     try {
       execSync('npm run build', { stdio: 'pipe', timeout: 60000 });
       testOutput = execSync('npm test', { encoding: 'utf-8', timeout: 90000 });
-      testPassed = true;
       console.log(`[CodeEngineer] ✓ Quality Gate Passed! All tests verified.`);
     } catch (testErr: any) {
       console.error(`[CodeEngineer] 🚨 Quality Gate FAILED!`);
@@ -248,6 +222,10 @@ RULES:
         errorMessage: `Quality Gate Failed (TypeScript or Tests). Changes automatically rolled back to protect master stability.`,
       };
     }
+
+    // Extract passed test count if available
+    const passMatch = testOutput.match(/TEST SUMMARY:\s*(\d+)\s*PASSED/i);
+    const passCount = passMatch ? `${passMatch[1]}/${passMatch[1]}` : 'All';
 
     // 4. Git Commit & Push
     let commitHash = '';
@@ -285,7 +263,7 @@ RULES:
         commitHash,
         commitMessage: plan.commitMessage,
         modifiedFiles,
-        testOutput: 'Tests Passed (607/607)',
+        testOutput: `Tests Passed (${passCount})`,
         errorMessage: `Code compiled and committed locally, but push had error: ${gitErr.message}`,
         gitCommitUrl: `https://github.com/${repo}/commits/master`,
       };
@@ -297,8 +275,160 @@ RULES:
       commitHash,
       commitMessage: plan.commitMessage,
       modifiedFiles,
-      testOutput: 'All tests passed (607/607)',
+      testOutput: `All tests passed (${passCount})`,
       gitCommitUrl: `https://github.com/${repo}/commit/${commitHash}`,
     };
+  }
+
+  /**
+   * Intelligently gathers relevant code context based on user instruction.
+   */
+  public gatherContext(instruction: string): string {
+    const keyFiles = [
+      'src/viralx/syndication/github-asset-host.ts',
+      'src/viralx/engine/trend-synthesizer.ts',
+      'src/viralx/bot/telegram-bot.ts',
+      'src/viralx/bot/code-engineer.ts',
+      'src/viralx/syndication/custom-video-publisher.ts',
+      'src/remotion/components/KineticSubtitles.tsx',
+      'src/remotion/components/ProgressBar.tsx',
+      'src/remotion/components/ViralReelComposition.tsx',
+      'src/remotion/renderer.ts',
+      'src/story/whisper-aligner.ts',
+      'src/story/keyframe-designer.ts',
+      'src/story/ai-video-provider.ts',
+      'src/index.ts',
+      'src/story-agent.ts',
+    ];
+
+    // Detect mentioned files
+    const fileMatches = instruction.match(/(?:src\/[a-zA-Z0-9_\-\.\/]+|[a-zA-Z0-9_\-]+\.ts)/g) || [];
+    const targetFileSet = new Set<string>();
+
+    for (const m of fileMatches) {
+      if (fs.existsSync(m)) {
+        targetFileSet.add(m);
+      } else {
+        const found = keyFiles.find(kf => kf.endsWith(m) || kf.includes(m));
+        if (found && fs.existsSync(found)) {
+          targetFileSet.add(found);
+        }
+      }
+    }
+
+    for (const kf of keyFiles) {
+      if (fs.existsSync(kf)) targetFileSet.add(kf);
+    }
+
+    // Extract search keywords from instruction
+    const rawTokens = instruction
+      .replace(/[^\w\s\-\.]/g, ' ')
+      .split(/\s+/)
+      .filter(t => t.length >= 4 && !['from', 'this', 'with', 'that', 'have', 'error', 'command'].includes(t.toLowerCase()));
+
+    const summaries: string[] = [];
+
+    for (const filePath of targetFileSet) {
+      if (!fs.existsSync(filePath)) continue;
+      const content = fs.readFileSync(filePath, 'utf-8');
+      const lines = content.split('\n');
+
+      const isDirectlyMentioned = fileMatches.some(m => filePath.includes(m));
+
+      const matchedLineIndices: number[] = [];
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        for (const token of rawTokens) {
+          if (line.toLowerCase().includes(token.toLowerCase())) {
+            matchedLineIndices.push(i);
+            break;
+          }
+        }
+      }
+
+      if (isDirectlyMentioned || matchedLineIndices.length > 0) {
+        const selectedLines = new Set<number>();
+        for (let i = 0; i < Math.min(25, lines.length); i++) selectedLines.add(i);
+
+        for (const idx of matchedLineIndices) {
+          const start = Math.max(0, idx - 30);
+          const end = Math.min(lines.length - 1, idx + 30);
+          for (let i = start; i <= end; i++) selectedLines.add(i);
+        }
+
+        if (lines.length <= 350) {
+          summaries.push(`--- File: ${filePath} (${lines.length} lines, FULL) ---\n${content}`);
+        } else {
+          const sorted = Array.from(selectedLines).sort((a, b) => a - b);
+          let excerpt = '';
+          let prev = -1;
+          for (const idx of sorted) {
+            if (prev !== -1 && idx > prev + 1) {
+              excerpt += `\n... [lines ${prev + 2}-${idx} omitted] ...\n`;
+            }
+            excerpt += `L${idx + 1}: ${lines[idx]}\n`;
+            prev = idx;
+          }
+          summaries.push(`--- File: ${filePath} (${lines.length} lines, EXCERPT WITH MATCHES) ---\n${excerpt}`);
+        }
+      } else {
+        summaries.push(`--- File: ${filePath} (${lines.length} lines) ---\n${content.slice(0, 1500)}\n... [truncated]`);
+      }
+    }
+
+    return summaries.join('\n\n');
+  }
+
+  /**
+   * Robust surgical replacement supporting exact, normalized line-ending,
+   * and whitespace-tolerant matching.
+   */
+  public applyReplacement(content: string, findText: string, replaceText: string): string {
+    // 1. Direct exact match
+    if (content.includes(findText)) {
+      return content.replace(findText, replaceText);
+    }
+
+    // 2. Line ending normalization (\r\n vs \n)
+    const normContent = content.replace(/\r\n/g, '\n');
+    const normFind = findText.replace(/\r\n/g, '\n');
+    const normReplace = replaceText.replace(/\r\n/g, '\n');
+
+    if (normContent.includes(normFind)) {
+      return normContent.replace(normFind, normReplace);
+    }
+
+    // 3. Line-by-line whitespace-trimmed match
+    const contentLines = normContent.split('\n');
+    const findLines = normFind.split('\n');
+
+    while (findLines.length > 0 && findLines[findLines.length - 1].trim() === '') {
+      findLines.pop();
+    }
+    while (findLines.length > 0 && findLines[0].trim() === '') {
+      findLines.shift();
+    }
+
+    if (findLines.length > 0) {
+      const trimmedFindLines = findLines.map(l => l.trimEnd());
+      for (let i = 0; i <= contentLines.length - trimmedFindLines.length; i++) {
+        let match = true;
+        for (let j = 0; j < trimmedFindLines.length; j++) {
+          if (contentLines[i + j].trimEnd() !== trimmedFindLines[j]) {
+            match = false;
+            break;
+          }
+        }
+        if (match) {
+          const before = contentLines.slice(0, i).join('\n');
+          const after = contentLines.slice(i + trimmedFindLines.length).join('\n');
+          const glueBefore = before.length > 0 ? '\n' : '';
+          const glueAfter = after.length > 0 ? '\n' : '';
+          return `${before}${glueBefore}${normReplace}${glueAfter}${after}`;
+        }
+      }
+    }
+
+    throw new Error(`Could not find search block in file. Target snippet: "${findText.slice(0, 60).trim()}..."`);
   }
 }

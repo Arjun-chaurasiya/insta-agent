@@ -21,6 +21,7 @@ import { TelegramViralBot } from '../src/viralx/bot/telegram-bot.js';
 import { WhisperAligner } from '../src/story/whisper-aligner.js';
 import { RemotionReelRenderer } from '../src/remotion/renderer.js';
 import { CodeEngineer } from '../src/viralx/bot/code-engineer.js';
+import { GitHubAssetHost } from '../src/viralx/syndication/github-asset-host.js';
 
 async function runViralXTests() {
   console.log(`\n============================================================`);
@@ -469,8 +470,75 @@ async function runViralXTests() {
     assert(engineer.isAuthorized('813927849'), 'Owner chat ID 813927849 is authorized');
     assert(!engineer.isAuthorized('999999999'), 'Unknown chat ID is blocked by security shield');
     assert(typeof engineer.executeInstruction === 'function', 'CodeEngineer exposes executeInstruction method');
+
+    // Test context extraction prioritizing target files and keyword excerpts
+    const context = engineer.gatherContext('Error with gh release create in src/viralx/engine/trend-synthesizer.ts');
+    assert(context.includes('trend-synthesizer.ts'), 'gatherContext prioritizes explicitly mentioned files');
+    assert(context.includes('hostAssetOnGitHub') || context.includes('release'), 'gatherContext extracts relevant keyword lines');
+
+    // Test surgical replacement logic
+    const sampleCode = `function test() {\n  const x = 1;\n  const y = 2;\n  return x + y;\n}`;
+    const replacedExact = engineer.applyReplacement(sampleCode, 'const x = 1;', 'const x = 10;');
+    assert(replacedExact.includes('const x = 10;'), 'applyReplacement replaces exact match');
+
+    const sampleCrlf = `function test() {\r\n  const a = "alpha";\r\n}`;
+    const replacedCrlf = engineer.applyReplacement(sampleCrlf, 'const a = "alpha";', 'const a = "omega";');
+    assert(replacedCrlf.includes('const a = "omega";'), 'applyReplacement handles CRLF normalization');
+
+    const sampleSpaces = `function test() {\n  const msg = "hello";   \n  return msg;\n}`;
+    const replacedSpaces = engineer.applyReplacement(sampleSpaces, '  const msg = "hello";\n', '  const msg = "world";\n');
+    assert(replacedSpaces.includes('"world"'), 'applyReplacement handles whitespace-tolerant lines');
+
+    let threwExpected = false;
+    try {
+      engineer.applyReplacement(sampleCode, 'const nonExistent = true;', 'const val = false;');
+    } catch {
+      threwExpected = true;
+    }
+    assert(threwExpected, 'applyReplacement throws descriptive error on non-existent block');
   } catch (err: any) {
     assert(false, `CodeEngineer test failed: ${err.message}`);
+  }
+
+  // --- Test 19: Unified GitHub Asset Hosting & Resilient Cloud CDN ---
+  console.log('\n[Phase 13] Testing Unified GitHub Asset Hosting & Resilient Cloud CDN...');
+  try {
+    assert(GitHubAssetHost.getMimeType('video.mp4') === 'video/mp4', 'MIME type correctly identifies video/mp4');
+    assert(GitHubAssetHost.getMimeType('image.png') === 'image/png', 'MIME type correctly identifies image/png');
+    assert(GitHubAssetHost.getMimeType('audio.mp3') === 'audio/mpeg', 'MIME type correctly identifies audio/mpeg');
+    assert(typeof GitHubAssetHost.hostAssetOnGitHub === 'function', 'hostAssetOnGitHub is exposed as a function');
+
+    // Test rejection of non-existent file
+    let rejectedMissing = false;
+    try {
+      await GitHubAssetHost.hostAssetOnGitHub('/tmp/non_existent_file_12345.mp4', 'Test Missing');
+    } catch (err: any) {
+      rejectedMissing = err.message.includes('does not exist');
+    }
+    assert(rejectedMissing, 'hostAssetOnGitHub rejects missing file with clear error');
+
+    // Test Webhook URL fallback when no token and no gh CLI
+    const prevWebhook = process.env.WEBHOOK_URL;
+    process.env.WEBHOOK_URL = 'https://insta-agent-app.run.app';
+    const tmpTestFile = '/tmp/test_asset_host.mp4';
+    fs.writeFileSync(tmpTestFile, 'dummy-video-data');
+    try {
+      const fallbackUrl = await GitHubAssetHost.hostAssetOnGitHub(tmpTestFile, 'Test Fallback', {
+        token: '',
+        repo: 'test/test',
+      });
+      assert(fallbackUrl.startsWith('https://insta-agent-app.run.app/media/test_asset_host.mp4'), 'hostAssetOnGitHub gracefully falls back to WEBHOOK_URL');
+    } finally {
+      if (fs.existsSync(tmpTestFile)) fs.unlinkSync(tmpTestFile);
+      if (prevWebhook !== undefined) process.env.WEBHOOK_URL = prevWebhook;
+      else delete process.env.WEBHOOK_URL;
+    }
+
+    // Verify TrendSynthesizer exposes hostAssetOnGitHub
+    const synth = new TrendSynthesizer();
+    assert(typeof synth.hostAssetOnGitHub === 'function', 'TrendSynthesizer delegates to hostAssetOnGitHub');
+  } catch (err: any) {
+    assert(false, `GitHubAssetHost test failed: ${err.message}`);
   }
 
   console.log(`\n============================================================`);

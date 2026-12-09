@@ -4,6 +4,7 @@ import { execSync } from 'child_process';
 import axios from 'axios';
 import dotenv from 'dotenv';
 import { FacebookPagePublisher } from './facebook-publisher.js';
+import { GitHubAssetHost } from './github-asset-host.js';
 
 dotenv.config();
 
@@ -38,17 +39,10 @@ export class CustomVideoPublisher {
       fs.copyFileSync(filePath, tmpCopyPath);
     }
 
-    const tag = `reel-${Date.now()}`;
-    const repo = process.env.GITHUB_REPOSITORY || 'Arjun-chaurasiya/insta-agent';
-    const safeTitle = title.replace(/"/g, '').slice(0, 60);
-
-    const cmd = `gh release create "${tag}" "${tmpCopyPath}" --title "${safeTitle}" --notes "Automated reel content asset" -R "${repo}"`;
-    console.log(`[Asset Host] Executing: ${cmd}`);
-    execSync(cmd, { stdio: 'inherit' });
-
-    const publicUrl = `https://github.com/${repo}/releases/download/${tag}/${cleanFileName}`;
-    console.log(`[Asset Host] ✓ Public URL ready: ${publicUrl}`);
-    return publicUrl;
+    return GitHubAssetHost.hostAssetOnGitHub(tmpCopyPath, title, {
+      tagPrefix: 'reel',
+      notes: 'Automated reel content asset',
+    });
   }
 
   /**

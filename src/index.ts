@@ -11,6 +11,7 @@ import { FacebookPagePublisher } from './viralx/syndication/facebook-publisher.j
 import { MonetizationTracker } from './viralx/growth/monetization-tracker.js';
 import { WhisperAligner, WhisperWordTiming } from './story/whisper-aligner.js';
 import { RemotionReelRenderer } from './remotion/renderer.js';
+import { GitHubAssetHost } from './viralx/syndication/github-asset-host.js';
 
 dotenv.config();
 
@@ -894,14 +895,10 @@ async function renderPromptBasedAITechVideo(
 // ---------------------------------------------------------
 async function hostAssetOnGitHub(filePath: string, title: string): Promise<string> {
   console.log("Hosting asset on GitHub Releases...");
-  const tag = `post-${Date.now()}`;
-  const repo = process.env.GITHUB_REPOSITORY || 'Arjun-chaurasiya/insta-agent';
-  const fileName = path.basename(filePath);
-
-  const cmd = `gh release create "${tag}" "${filePath}" --title "${title}" --notes "Automated daily content asset" -R "${repo}"`;
-  execSync(cmd, { stdio: 'inherit' });
-
-  return `https://github.com/${repo}/releases/download/${tag}/${fileName}`;
+  return GitHubAssetHost.hostAssetOnGitHub(filePath, title, {
+    tagPrefix: 'post',
+    notes: 'Automated daily content asset',
+  });
 }
 
 // ---------------------------------------------------------

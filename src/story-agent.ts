@@ -18,6 +18,7 @@ import { FacebookPagePublisher } from './viralx/syndication/facebook-publisher.j
 import { MonetizationTracker } from './viralx/growth/monetization-tracker.js';
 import { WhisperAligner, WhisperWordTiming } from './story/whisper-aligner.js';
 import { RemotionReelRenderer } from './remotion/renderer.js';
+import { GitHubAssetHost } from './viralx/syndication/github-asset-host.js';
 
 dotenv.config();
 
@@ -945,16 +946,10 @@ async function renderAnimatedStoryVideo(assets: SceneAsset[], outputVideoPath: s
 // ---------------------------------------------------------
 async function hostVideoOnGitHub(videoPath: string, storyTitle: string): Promise<string> {
   console.log("Hosting video on GitHub Releases for Meta API...");
-  const tag = `kahani-${Date.now()}`;
-  const repo = process.env.GITHUB_REPOSITORY || 'Arjun-chaurasiya/insta-agent';
-  const fileName = path.basename(videoPath);
-
-  const releaseCmd = `gh release create "${tag}" "${videoPath}" --title "कहानी: ${storyTitle}" --notes "StoryWeaver Hindi story video" -R "${repo}"`;
-  execSync(releaseCmd, { stdio: 'inherit' });
-
-  const publicUrl = `https://github.com/${repo}/releases/download/${tag}/${fileName}`;
-  console.log(`Public video URL ready: ${publicUrl}`);
-  return publicUrl;
+  return GitHubAssetHost.hostAssetOnGitHub(videoPath, `कहानी: ${storyTitle}`, {
+    tagPrefix: 'kahani',
+    notes: 'StoryWeaver Hindi story video',
+  });
 }
 
 // ---------------------------------------------------------

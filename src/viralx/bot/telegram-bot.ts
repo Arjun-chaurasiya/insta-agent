@@ -466,11 +466,12 @@ ${res.gitCommitUrl ? `🔗 <a href="${res.gitCommitUrl}">View on GitHub</a>` : '
         await this.sendMessage(chatId, msg);
       } else {
         const errorDetails = res.errorMessage || 'Unknown error occurred.';
+        const gateOutput = res.testOutput ? res.testOutput.slice(0, 300) : (res.errorMessage ? 'N/A (Blocked before test execution)' : 'Test check failed');
         const msg = `❌ <b>Code Deployment Blocked:</b>
 ${errorDetails}
 
 🧪 <b>Quality Gate Output:</b>
-<code>${res.testOutput ? res.testOutput.slice(0, 300) : 'Test check failed'}</code>
+<code>${gateOutput}</code>
 
 <i>🛡️ Safety Shield: Master branch protected. All files safely restored to original state.</i>`;
 
@@ -491,6 +492,11 @@ ${errorDetails}
   public async startWebhookServer(port: number): Promise<void> {
     const app = express();
     app.use(express.json());
+
+    // Serve static media files for crawler ingestion and direct CDN fallback
+    app.use('/media', express.static(path.resolve('data/clones/workspace')));
+    app.use('/media', express.static(path.resolve('data')));
+    app.use('/media', express.static('/tmp'));
 
     app.get('/', (req, res) => {
       res.send('ViralX Studio Autonomous Cloud Bot is Live!');

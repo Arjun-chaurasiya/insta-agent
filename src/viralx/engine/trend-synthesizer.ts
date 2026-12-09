@@ -13,6 +13,7 @@ import { MonetizationTracker } from '../growth/monetization-tracker.js';
 import { AIVideoProviderRegistry, VideoGenerationRequest } from '../../story/ai-video-provider.js';
 import { WhisperAligner, WhisperWordTiming } from '../../story/whisper-aligner.js';
 import { RemotionReelRenderer } from '../../remotion/renderer.js';
+import { GitHubAssetHost } from '../syndication/github-asset-host.js';
 
 // Register Hindi Devanagari font for clean subtitles
 const fontPath = path.resolve('assets/fonts/NotoSansDevanagari.ttf');
@@ -497,18 +498,10 @@ Return STRICT JSON:
    * Hosts asset on GitHub Releases to produce direct CDN URL.
    */
   public async hostAssetOnGitHub(videoPath: string, title: string): Promise<string> {
-    const repo = process.env.GITHUB_REPOSITORY || 'Arjun-chaurasiya/insta-agent';
-    const tag = `clone-${Date.now()}`;
-    const cleanTitle = title.replace(/"/g, '').slice(0, 50);
-
-    console.log(`[CDN Host] Uploading cloned video to GitHub Releases (${tag})...`);
-    const cmd = `gh release create "${tag}" "${videoPath}" --title "${cleanTitle}" --notes "ViralX Cloned Reel Asset" -R "${repo}"`;
-    execSync(cmd, { stdio: 'inherit' });
-
-    const fileName = path.basename(videoPath);
-    const publicUrl = `https://github.com/${repo}/releases/download/${tag}/${fileName}`;
-    console.log(`[CDN Host] ✓ Direct CDN URL ready: ${publicUrl}`);
-    return publicUrl;
+    return GitHubAssetHost.hostAssetOnGitHub(videoPath, title, {
+      tagPrefix: 'clone',
+      notes: 'ViralX Cloned Reel Asset',
+    });
   }
 
   /**
