@@ -309,6 +309,7 @@ export class LumaVideoProvider implements AIVideoProvider {
 
       if (state === 'completed') {
         videoUrl = checkRes.data.assets?.video;
+        if (!videoUrl) throw new Error('[Luma] Completed state received but no video URL found in response.');
         break;
       } else if (state === 'failed') {
         throw new Error(`[Luma] Generation failed: ${checkRes.data.failure_reason || 'Unknown error'}`);
@@ -642,6 +643,8 @@ export class GoogleVeoVideoProvider implements AIVideoProvider {
         const vid = pollRes.data?.response?.videos?.[0];
         if (vid?.bytesBase64Encoded) {
           videoBase64 = vid.bytesBase64Encoded;
+          // Verify stream integrity by checking payload existence
+          if (videoBase64.length < 1000) throw new Error('[GoogleVeo] Truncated video stream received.');
           break;
         } else {
           throw new Error(`[GoogleVeo] Video response received without bytesBase64Encoded: ${JSON.stringify(pollRes.data?.response || {})}`);
