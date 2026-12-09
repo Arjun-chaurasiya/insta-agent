@@ -144,8 +144,15 @@ async function runViralXTests() {
     assert(snippet.includes('exit code 1'), 'Isolates process exit failure');
     assert(typeof healer.validateWorkspace === 'function', 'Validation gate method exists');
     assert(Array.isArray(healer.getHealedRunIds()), 'Healed runs list is an array');
+    const stateFile = '.github/healer_state.json';
+    const savedState = fs.existsSync(stateFile) ? fs.readFileSync(stateFile, 'utf-8') : null;
     healer.markRunHealed(999999999);
     assert(healer.getHealedRunIds().includes(999999999), 'Marks run as healed in tracking registry');
+    // Restore so the test never leaves a fake run ID in the real committed state file
+    if (savedState === null) fs.unlinkSync(stateFile); else fs.writeFileSync(stateFile, savedState);
+    assert(!healer.isTransientFailure('2026-12-09T03:19:56.9429440Z   ✗ FAIL: Whisper model missing\n2026-12-09T03:19:58.6423534Z Temporarily overriding HOME=/tmp/x'), 'Timestamps and checkout boilerplate are not treated as transient errors');
+    assert(healer.isTransientFailure('2026-12-09T03:19:56.1Z Error: Request failed with status code 503'), 'Real HTTP 503 is treated as transient');
+    assert(healer.isTransientFailure('Error: 429 Too Many Requests'), 'Rate limiting is treated as transient');
   } catch (err: any) {
     assert(false, `Workflow Healer threw error: ${err.message}`);
   }

@@ -15,6 +15,8 @@ export interface WorkflowRun {
   workflow_id: number;
   created_at: string;
   updated_at: string;
+  run_attempt?: number;
+  head_commit?: { message?: string };
 }
 
 export interface JobStep {
@@ -141,7 +143,7 @@ export class WorkflowHealer {
         if (runAgeMs > 2 * 60 * 60 * 1000) return false;
 
         // 3. Never rerun a run that has already been attempted twice or more (circuit breaker)
-        if ((r as any).run_attempt && (r as any).run_attempt >= 2) return false;
+        if (r.run_attempt && r.run_attempt >= 2) return false;
 
         // 4. Never heal a run that has already been marked healed
         if (healedIds.has(r.id)) return false;
@@ -194,6 +196,39 @@ export class WorkflowHealer {
       console.warn(`[WorkflowHealer] Could not fetch logs for job ${jobId}:`, err.message);
     }
     return '';
+  }
+
+  /**
+   * True only for real transient API/network failures. GitHub log lines start with timestamps
+   * (e.g. "03:19:56.9429440Z") and checkout prints "Temporarily overriding HOME", so bare
+   * digit or "temporar" matches misclassified almost every failure as transient.
+   */
+  public isTransientFailure(errorSnippet: string): boolean {
+    const text = errorSnippet
+      .split(/\r?\n/)
+      .map(l => l.replace(/^.*?\d{4}-\d\d-\d\dT[\d:.]+Z\s?/, ''))
+      .filter(l => !/Temporarily overriding HOME/i.test(l))
+      .join('\n');
+    return /(status( code)?|http|error|code)\D{0,12}\b(429|500|502|503|504)\b|too many requests|service unavailable|high demand|quota exceeded|rate limit(ed)?|ETIMEDOUT|ECONNRESET|ECONNREFUSED|EAI_AGAIN|socket hang up|timed out/i.test(text);
+  }
+
+  /**
+   * Starts a NEW run of the workflow on the latest master. Re-running the failed run would replay
+   * its old commit, so a fix the healer just pushed would never be exercised.
+   */
+  public async dispatchFreshRun(run: WorkflowRun): Promise<boolean> {
+    try {
+      await axios.post(
+        `https://api.github.com/repos/${this.repo}/actions/workflows/${run.workflow_id}/dispatches`,
+        { ref: 'master' },
+        { headers: this.getHeaders() }
+      );
+      console.log(`[WorkflowHealer] ✓ Dispatched a fresh "${run.name}" run on latest master.`);
+      return true;
+    } catch (err: any) {
+      console.warn(`[WorkflowHealer] Could not dispatch fresh run, falling back to rerun:`, err.response?.data?.message || err.message);
+      return this.rerunWorkflowRun(run.id);
+    }
   }
 
   /**
@@ -607,7 +642,29 @@ ${session.details}
     console.log(errorSnippet.slice(0, 600) + '...\n');
 
     // 2b. Check for transient external API / network / capacity spikes (e.g. 503 high demand, 429 rate limit, timeouts)
-    const isTransient = /503|429|ETIMEDOUT|ECONNRESET|temporar|timeout|high demand|quota exceeded|service unavailable/i.test(errorSnippet);
+    const attempt = targetRun.run_attempt || 1;
+    const onHealerFix = /^fix\(healer\)/.test(targetRun.head_commit?.message || '');
+    if (onHealerFix && attempt === 1 && !this.isTransientFailure(errorSnippet)) {
+      // The healer's own last fix did not work: stop here instead of looping fix -> fail -> fix
+      console.log(`[WorkflowHealer] Run #${targetRun.id} failed on a healer fix commit. Not auto-fixing again; needs a human.`);
+      const session: HealingSession = {
+        timestamp: new Date().toISOString(),
+        triggerType,
+        targetRunId: String(targetRun.id),
+        workflowName: targetRun.name,
+        failedStep: failedStepName,
+        errorSnippet: errorSnippet.slice(0, 1000),
+        fixApplied: false,
+        validationPassed: false,
+        rerunTriggered: false,
+        details: 'Previous healer fix did not resolve the failure. Stopped to avoid a fix loop; manual attention needed.',
+      };
+      this.markRunHealed(targetRun.id);
+      this.recordSession(session);
+      return session;
+    }
+
+    const isTransient = attempt === 1 && this.isTransientFailure(errorSnippet);
     if (isTransient) {
       console.log(`[WorkflowHealer] ⚡ Detected transient API / capacity spike in run #${targetRun.id}.`);
       console.log(`[WorkflowHealer] Triggering automated GitHub Actions rerun until execution succeeds...`);
@@ -625,7 +682,7 @@ ${session.details}
         rerunTriggered: rerunSuccess,
         details: `Transient external API/capacity failure detected (${errorSnippet.slice(0, 150)}...). Automatically triggered GitHub Actions rerun.`,
       };
-      this.markRunHealed(targetRun.id);
+      // Not marked healed: if the retry (attempt 2) fails too, that failure gets a real diagnosis
       this.recordSession(session);
       return session;
     }
@@ -639,8 +696,9 @@ ${session.details}
     });
 
     if (!diagnosis) {
-      console.log(`[WorkflowHealer] No code fix proposed. Triggering automated workflow rerun for run #${targetRun.id}...`);
-      const rerunSuccess = await this.rerunWorkflowRun(targetRun.id);
+      // A blind rerun only helps the first time; after that it just repeats the same failure
+      const rerunSuccess = attempt === 1 ? await this.rerunWorkflowRun(targetRun.id) : false;
+      console.log(`[WorkflowHealer] No code fix proposed for run #${targetRun.id}. Rerun triggered: ${rerunSuccess}`);
       const session: HealingSession = {
         timestamp: new Date().toISOString(),
         triggerType,
@@ -677,8 +735,8 @@ ${session.details}
         const commitMsg = `fix(healer): auto-repair failure in ${targetRun.name} (run #${targetRun.id}) [skip ci]`;
         this.commitAndPushFix(commitMsg, modifiedFiles);
 
-        // 5. Trigger rerun of the failed workflow
-        rerunSuccess = await this.rerunWorkflowRun(targetRun.id);
+        // 5. Run the workflow again on the fixed master (a plain rerun would replay the old commit)
+        rerunSuccess = await this.dispatchFreshRun(targetRun);
       }
     }
 

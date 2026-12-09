@@ -5,7 +5,8 @@ on:
     workflows:
       - "Autonomous 6-Hour Kahani & Ramayana Story Agent"
       - "Autonomous 8-Hour StoryWeaver Hindi Story Agent"
-      - "Hourly StoryWeaver Hindi Story Agent"
+      - "ViralX Autonomous Reel Deconstructor & Cloner"
+      - "Deploy ViralX Telegram Bot to Cloud Run"
       - "Daily Instagram News Agent"
       - "ViralX Autonomous Strategy & Growth Engine"
       - "ViralX Autonomous Hourly GitHub AI Improver"
