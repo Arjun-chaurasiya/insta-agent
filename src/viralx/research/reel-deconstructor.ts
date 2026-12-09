@@ -118,6 +118,13 @@ export class ReelDeconstructor {
     }
 
     if (!downloadSucceeded) {
+      // Attempt a secondary metadata-only fetch if initial download failed
+      try {
+        const dumpCmd = `yt-dlp --dump-json --no-warnings "${cleanUrl}"`;
+        const jsonOut = execSync(dumpCmd, { encoding: 'utf-8', timeout: 30000, stdio: ['pipe', 'pipe', 'ignore'] });
+        metadata = JSON.parse(jsonOut);
+      } catch {}
+
       // Check if we at least got metadata
       if (metadata.title || metadata.description) {
         console.warn(`[Reel Deconstructor] Direct MP4 download restricted, but extracted full rich metadata and transcript! Proceeding with AI deconstruction.`);
