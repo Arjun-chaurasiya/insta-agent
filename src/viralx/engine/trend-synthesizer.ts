@@ -11,7 +11,7 @@ import { FacebookPagePublisher } from '../syndication/facebook-publisher.js';
 import { YouTubeShortsPublisher } from '../syndication/youtube-publisher.js';
 import { MonetizationTracker } from '../growth/monetization-tracker.js';
 import { AIVideoProviderRegistry, VideoGenerationRequest, VISUAL_STYLES, VISUAL_PROMPT_RULES } from '../../story/ai-video-provider.js';
-import { VOICE_MASTER_AF } from '../../story/footage.js';
+import { VOICE_MASTER_AF, synthesizeSpeech } from '../../story/footage.js';
 import { WhisperAligner, WhisperWordTiming } from '../../story/whisper-aligner.js';
 import { RemotionReelRenderer } from '../../remotion/renderer.js';
 import { GitHubAssetHost } from '../syndication/github-asset-host.js';
@@ -178,11 +178,9 @@ Return STRICT JSON:
       : (process.env.HINDI_VOICE || 'hi-IN-SwaraNeural');
 
     console.log(`[Audio Engine] Synthesizing high-retention narration using ${voice}...`);
-    const tts = new MsEdgeTTS();
-    await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
     const outDir = path.dirname(outputPath);
     fs.mkdirSync(outDir, { recursive: true });
-    const res = await tts.toFile(outDir, script);
+    const res = await synthesizeSpeech(voice, outDir, script);
     if (res?.audioFilePath && res.audioFilePath !== outputPath) {
       if (fs.existsSync(outputPath)) fs.unlinkSync(outputPath);
       fs.renameSync(res.audioFilePath, outputPath);

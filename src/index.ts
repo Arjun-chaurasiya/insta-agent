@@ -6,7 +6,7 @@ import { execSync } from 'child_process';
 import { createCanvas, SKRSContext2D } from '@napi-rs/canvas';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 import { AIVideoProviderRegistry, VideoGenerationRequest, VISUAL_STYLES, VISUAL_PROMPT_RULES } from './story/ai-video-provider.js';
-import { VOICE_MASTER_AF } from './story/footage.js';
+import { VOICE_MASTER_AF, synthesizeSpeech } from './story/footage.js';
 import { YouTubeShortsPublisher } from './viralx/syndication/youtube-publisher.js';
 import { FacebookPagePublisher } from './viralx/syndication/facebook-publisher.js';
 import { MonetizationTracker } from './viralx/growth/monetization-tracker.js';
@@ -472,9 +472,7 @@ function renderMemeCard(plan: ContentPlan, outputPath: string) {
 // ---------------------------------------------------------
 async function generateVoiceover(script: string, outputDir: string): Promise<string> {
   console.log(`Generating AI voiceover via ${VOICE_NAME}...`);
-  const tts = new MsEdgeTTS();
-  await tts.setMetadata(VOICE_NAME, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
-  const res = await tts.toFile(outputDir, script);
+  const res = await synthesizeSpeech(VOICE_NAME, outputDir, script);
   return res.audioFilePath;
 }
 

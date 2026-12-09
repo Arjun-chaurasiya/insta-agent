@@ -58,3 +58,24 @@ export function fitFootageToDuration(
   }
   return outputPath;
 }
+
+/**
+ * Edge TTS (free endpoint) intermittently drops the websocket ("Stream closed before the synthesis
+ * completed"), which truncates or kills the narration. Retry with a fresh connection each time.
+ */
+export async function synthesizeSpeech(voice: string, outputDir: string, text: string, attempts = 4): Promise<{ audioFilePath: string }> {
+  const { MsEdgeTTS, OUTPUT_FORMAT } = await import('msedge-tts');
+  let lastErr: any;
+  for (let i = 1; i <= attempts; i++) {
+    try {
+      const tts = new MsEdgeTTS();
+      await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
+      return await tts.toFile(outputDir, text);
+    } catch (err: any) {
+      lastErr = err;
+      console.warn(`[TTS] Attempt ${i}/${attempts} failed: ${err?.message || err}`);
+      if (i < attempts) await new Promise(r => setTimeout(r, 1500 * i));
+    }
+  }
+  throw new Error(`Edge TTS failed after ${attempts} attempts: ${lastErr?.message || lastErr}`);
+}

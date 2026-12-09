@@ -16,7 +16,7 @@ import { MultiCharacterRenderer } from './story/multi-character-renderer.js';
 import { YouTubeShortsPublisher } from './viralx/syndication/youtube-publisher.js';
 import { FacebookPagePublisher } from './viralx/syndication/facebook-publisher.js';
 import { MonetizationTracker } from './viralx/growth/monetization-tracker.js';
-import { VOICE_MASTER_AF } from './story/footage.js';
+import { VOICE_MASTER_AF, synthesizeSpeech } from './story/footage.js';
 import { GitHubAssetHost } from './viralx/syndication/github-asset-host.js';
 
 dotenv.config();
@@ -648,10 +648,7 @@ Return strictly valid RFC 8259 JSON without markdown formatting or unescaped quo
 // ---------------------------------------------------------
 async function generateHindiVoiceover(narration: string, outputDir: string): Promise<string> {
   console.log(`Generating Hindi voiceover using ${HINDI_VOICE}...`);
-  const tts = new MsEdgeTTS();
-  await tts.setMetadata(HINDI_VOICE, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
-
-  const result = await tts.toFile(outputDir, narration);
+  const result = await synthesizeSpeech(HINDI_VOICE, outputDir, narration);
   console.log(`Voiceover saved: ${result.audioFilePath}`);
   return result.audioFilePath;
 }
@@ -786,9 +783,6 @@ Once configured, the agent sends every single character, environmental, and dial
 `);
   }
 
-  const tts = new MsEdgeTTS();
-  await tts.setMetadata(HINDI_VOICE, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
-
   const assets: SceneAsset[] = [];
   const sceneTexts = distributeNarrationIntoScenes(script.fullNarration, storyPackage.scenes.length);
 
@@ -800,7 +794,7 @@ Once configured, the agent sends every single character, environmental, and dial
     }
 
     // Generate audio for this exact scene sentence
-    const res = await tts.toFile(outputDir, spokenSentence);
+    const res = await synthesizeSpeech(HINDI_VOICE, outputDir, spokenSentence);
     const audioPath = path.join(outputDir, `scene-audio-${i}-${Date.now()}.mp3`);
     fs.renameSync(res.audioFilePath, audioPath);
 

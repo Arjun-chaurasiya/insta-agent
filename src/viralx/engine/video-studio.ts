@@ -8,7 +8,7 @@ import { DraftQueue, DraftItem } from './draft-queue.js';
 import { ContentOpportunity } from '../types.js';
 import { MultiPromptDirector, ProductionPackage, CAMERA_MOTION_TEXT } from './multi-prompt-director.js';
 import { AIVideoProviderRegistry, VideoGenerationRequest, VISUAL_STYLES } from '../../story/ai-video-provider.js';
-import { VOICE_MASTER_AF } from '../../story/footage.js';
+import { VOICE_MASTER_AF, synthesizeSpeech } from '../../story/footage.js';
 import { WhisperAligner, WhisperWordTiming } from '../../story/whisper-aligner.js';
 import { RemotionReelRenderer } from '../../remotion/renderer.js';
 
@@ -66,9 +66,7 @@ export class VideoStudio {
       ? CONFIG.accounts.tech.voice
       : CONFIG.accounts.story.voice;
 
-    const tts = new MsEdgeTTS();
-    await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
-    await tts.toFile(draftsDir, spokenScript);
+    await synthesizeSpeech(voice, draftsDir, spokenScript);
     const defaultAudio = path.join(draftsDir, 'audio.mp3');
     if (fs.existsSync(defaultAudio)) {
       fs.renameSync(defaultAudio, audioPath);

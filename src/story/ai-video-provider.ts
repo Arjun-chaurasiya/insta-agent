@@ -475,6 +475,8 @@ export class GoogleVeoVideoProvider implements AIVideoProvider {
   public isConfigured(): boolean {
     const hasKey = Boolean(process.env.GCP_SA_KEY || process.env.GOOGLE_APPLICATION_CREDENTIALS);
     if (hasKey) return true;
+    // Cloud Run (K_SERVICE is set there) has no gcloud CLI, but the metadata server gives ADC tokens to GoogleAuth
+    if (process.env.K_SERVICE) return true;
     try {
       const token = execSync('gcloud auth print-access-token 2>/dev/null', { encoding: 'utf-8' }).trim();
       return Boolean(token && token.length > 50);
