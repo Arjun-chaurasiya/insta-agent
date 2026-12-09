@@ -121,6 +121,14 @@ export class TelegramViralBot {
     console.log(`[Telegram Bot] 🚀 ViralX Telegram Brain Bot started in autonomous long-polling mode...`);
     this.isRunning = true;
 
+    // Clear any previous webhook to ensure polling never receives 409 Conflict
+    try {
+      await axios.post(`${this.apiUrl}/deleteWebhook`, { drop_pending_updates: false });
+      console.log(`[Telegram Bot] ✓ Active webhook cleared for clean long-polling.`);
+    } catch (delErr: any) {
+      console.warn(`[Telegram Bot] deleteWebhook note:`, delErr.message);
+    }
+
     // Send boot-up ping if TELEGRAM_CHAT_ID is present
     if (this.allowedChatId) {
       await this.sendMessage(
