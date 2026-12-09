@@ -178,8 +178,9 @@ export class VideoStudio {
         if (fs.existsSync(concatFile)) fs.unlinkSync(concatFile);
       }
     } else {
-      // Never produce a slideshow draft from static canvas cards
-      throw new Error('[VideoStudio] AI video generation is required (no provider configured); slideshow fallback is disabled.');
+      // Prevent accidental publishing of failed generations
+      console.error('[VideoStudio] ERROR: AI video generation failed for all scenes. Aborting publish.');
+      throw new Error('AI video generation failed for this reel, so nothing was published (slideshow fallback is disabled). Check the AI video provider logs and retry.');
     }
 
     const draftItem: DraftItem = {
