@@ -699,55 +699,56 @@ ${fullCaption}
 
   private buildFallbackPlan(adaptation: any, channel: ChannelType): SynthesizedReelPlan {
     const isTech = channel === 'TECH_MEME_CHANNEL';
+    const dynamicTitle = adaptation?.conceptHeadline || 'वायरल सीख और जीवन का रहस्य 🌟';
+    const dynamicPremise = adaptation?.adaptedScriptPremise || (Array.isArray(adaptation?.suggestedVisualScenes) ? adaptation.suggestedVisualScenes.join('. ') : dynamicTitle);
+
     return {
-      headline: adaptation.conceptHeadline || (isTech ? 'बहते पानी में ब्रिज का पिलर कैसे बनता है? 😱🌉' : 'समुद्र मंथन का रहस्य: अमृत और विष की कथा 🌟'),
+      headline: dynamicTitle,
       targetChannel: channel,
       voiceoverScript: isTech
-        ? 'क्या आपने कभी सोचा है कि 50 फुट गहरे बहते पानी के बीच ब्रिज का भारी पिलर कैसे खड़ा होता है? इसके लिए इंजीनियर्स इस्तेमाल करते हैं कॉफरडैम तकनीक। सबसे पहले स्टील की दीवारों को नदी में ठोककर घेरा बनाया जाता है, फिर पानी को बाहर निकाला जाता है और सूखी जमीन पर पिलर की मजबूत नींव तैयार होती है!'
-        : 'जब देवताओं की शक्ति क्षीण होने लगी, तब भगवान विष्णु के सुझाव पर देवों और दानवों ने मिलकर समुद्र मंथन किया। मंदराचल पर्वत को मथानी और वासुकी नाग को रस्सी बनाया गया। मंथन से चौदह दिव्य रत्न निकले और अंत में अमृत कलश के साथ भगवान धन्वंतरि प्रकट हुए। सीख: सत्य और धैर्य से असंभव भी संभव हो जाता है।',
+        ? `${dynamicTitle}। ${dynamicPremise}। यह तकनीक हमारी सोच से कहीं अधिक उन्नत और महत्वपूर्ण है!`
+        : `${dynamicTitle}। ${dynamicPremise}। सीख: जीवन में प्रेम, सत्य और धैर्य से हर असंभव कार्य भी संभव हो जाता है।`,
       scenes: [
         {
           badge: '✨ शुरुआत',
-          title: isTech ? 'नदी में विशाल पिलर' : 'देवताओं का संकट',
-          description: isTech ? 'बहते पानी के बीच असंभव निर्माण' : 'देवताओं और असुरों का ऐतिहासिक मंथन',
+          title: 'शुरुआती मोड़',
+          description: dynamicTitle.slice(0, 40),
           visualPrompt: isTech
-            ? 'Hyper-realistic 3D CGI animation of a raging river with deep foundation cofferdam steel pillars standing in swirling water currents, volumetric water caustics, slow continuous camera push-in, 9:16 vertical smartphone format'
-            : 'Masterpiece 3D cinematic CGI rendering of swirling cosmic ocean with Mount Mandara in center, divine volumetric lighting, 9:16 vertical format',
+            ? `3D photoreal CGI animation establishing the visual hook for ${dynamicTitle.slice(0, 50)}, volumetric lighting, slow continuous camera push-in, 9:16 vertical format`
+            : `3D Pixar-style cinematic rendering depicting the beginning of ${dynamicTitle.slice(0, 50)}, warm volumetric temple lighting, expressive character acting, 9:16 vertical format`,
         },
         {
           badge: '⚡ चुनौती',
-          title: isTech ? 'कॉफरडैम तकनीक' : 'वासुकी नाग और मंदराचल',
-          description: isTech ? 'स्टील की दीवारें ठोकना' : 'विष हलाहल का प्राकट्य',
+          title: 'बड़ी चुनौती',
+          description: 'गहरी समस्या या बाधा',
           visualPrompt: isTech
-            ? 'Hyper-realistic 3D CGI simulation of giant hydraulic pile driver hammering interlocking steel sheet piles into riverbed, water splashing, volumetric dust, dynamic orbital camera angle, 9:16 vertical format'
-            : '3D Pixar-style cinematic rendering of cosmic serpent Vasuki coiled around the mountain, dynamic churning waves, 9:16 vertical format',
+            ? `3D photoreal CGI animation showing the complex engineering challenge of ${dynamicTitle.slice(0, 50)}, macro cutaway, high contrast, 9:16 vertical format`
+            : `3D Pixar-style cinematic rendering showing the emotional conflict and high stakes of ${dynamicTitle.slice(0, 50)}, dramatic side lighting, shallow depth of field, 9:16 vertical format`,
         },
         {
           badge: '🔥 मोड़',
-          title: isTech ? 'पानी बाहर निकालना' : 'भगवान शिव का विषपान',
-          description: isTech ? 'सूखी जमीन पर गहरी खुदाई' : 'नीलकंठ महादेव का त्याग',
+          title: 'रोमांचक मोड़',
+          description: 'सूझबूझ और नया मोड़',
           visualPrompt: isTech
-            ? 'Hyper-realistic 3D CGI cutaway view inside a dry circular cofferdam showing industrial pumps draining river water revealing dry bedrock, high-tech engineering gear, 9:16 vertical format'
-            : '3D cinematic rendering of Lord Shiva with glowing blue throat drinking the cosmic poison, divine celestial aura, 9:16 vertical format',
+            ? `3D photoreal CGI animation demonstrating the technical breakthrough of ${dynamicTitle.slice(0, 50)}, dynamic camera tracking, 9:16 vertical format`
+            : `3D Pixar-style cinematic rendering depicting the heartwarming turning point of ${dynamicTitle.slice(0, 50)}, soft glowing ambient light, 9:16 vertical format`,
         },
         {
           badge: '🌟 सीख व अंत',
-          title: isTech ? 'मजबूत कंक्रीट नींव' : 'अमृत कलश का प्राकट्य',
-          description: isTech ? 'इंजीनियरिंग का कमाल' : 'सत्य और धर्म की विजय',
+          title: 'सच्ची सीख',
+          description: 'सुखद अंत व सीख',
           visualPrompt: isTech
-            ? 'Hyper-realistic 3D CGI aerial drone shot pulling back to reveal finished mega-bridge resting upon massive concrete river pillars, glowing sunset rays, cinematic atmospheric fog, 9:16 vertical format'
-            : 'Masterpiece 3D rendering of divine Amrit Kalash emerging from sparkling waters with radiant golden light, celebratory flowers falling, 9:16 vertical format',
+            ? `3D photoreal CGI animation showing triumphant wide aerial reveal for ${dynamicTitle.slice(0, 50)}, golden sunset rays, cinematic atmosphere, 9:16 vertical format`
+            : `3D Pixar-style cinematic rendering showing joyful resolution and moral victory for ${dynamicTitle.slice(0, 50)}, warm golden sunbeams, peaceful celebratory atmosphere, 9:16 vertical format`,
         },
       ],
-      caption: isTech
-        ? '50 फुट गहरे बहते पानी के बीच ब्रिज का पिलर कैसे खड़ा होता है? जानिए कॉफरडैम इंजीनियरिंग का रहस्य!'
-        : 'समुद्र मंथन का दिव्य रहस्य: जब विषपान कर भगवान शिव नीलकंठ कहलाए!',
+      caption: `${dynamicTitle}\n\n${dynamicPremise}`,
       hashtags: isTech
-        ? '#CivilEngineering #BridgeConstruction #TechFacts #OfficeSeGharTak #ViralReels #ScienceGyan'
-        : '#SamudraManthan #Ramayana #ShriRam #KahaniKiDuniya #SanatanDharma #MoralStories',
+        ? '#TechNews #ViralReels #Engineering #OfficeSeGharTak #Innovation #ScienceFacts'
+        : '#KahaniKiDuniya #HindiStories #Maa #MoralStories #Inspirational #LifeLessons',
       engagementQuestion: isTech
-        ? 'क्या आपको सिविल इंजीनियरिंग का यह तरीका पहले से पता था? कमेंट्स में बताएं!'
-        : 'हर-हर महादेव! क्या आपको समुद्र मंथन के चौदह रत्नों के नाम याद हैं?',
+        ? 'इस बारे में आपकी क्या राय है? कमेंट्स में जरूर बताएं!'
+        : 'क्या आप इस बात से सहमत हैं? अपने विचार कमेंट्स में लिखें!',
     };
   }
 }

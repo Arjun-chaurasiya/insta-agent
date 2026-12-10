@@ -3,6 +3,7 @@ import * as path from 'path';
 import { execSync } from 'child_process';
 import axios from 'axios';
 import { CONFIG } from '../config.js';
+import { WhisperAligner } from '../../story/whisper-aligner.js';
 
 export interface HookAnalysis {
   first3SecondsVisual: string;
@@ -245,19 +246,65 @@ export class ReelDeconstructor {
       }
     }
 
-    const titleHint = meta.title || meta.description || 'Viral short-form reel';
+    // In social media reels (Instagram, TikTok, YouTube Shorts), meta.title is often a generic placeholder like "Video by username"
+    // The REAL title and hook line is in the first line of meta.description (before hashtags)!
+    let realTitle = '';
+    const desc = (meta.description || meta.caption || '').trim();
+    if (desc) {
+      const nonHashLines = desc
+        .split('\n')
+        .map((l: string) => l.trim())
+        .filter((l: string) => l.length > 0 && !l.startsWith('#'));
+      if (nonHashLines.length > 0) {
+        realTitle = nonHashLines[0].replace(/#\S+/g, '').trim();
+      }
+    }
+
+    if (!realTitle && meta.title && !/^video by\s+/i.test(meta.title) && !/^reel by\s+/i.test(meta.title)) {
+      realTitle = meta.title;
+    }
+
+    if (!realTitle) {
+      realTitle = meta.title || 'Viral short-form reel';
+    }
+
+    const titleHint = realTitle;
     const authorHint = meta.uploader || meta.channel || 'Social media creator';
-    const descHint = (meta.description || meta.caption || '').trim();
+    const cleanCaption = desc.replace(/#\S+/g, '').replace(/\s+/g, ' ').trim();
+
+    // Extract spoken transcript via Whisper if available
+    let transcriptHint = '';
+    if (localVideoPath && fs.existsSync(localVideoPath)) {
+      try {
+        const whisper = new WhisperAligner();
+        const tmpAudio = path.join('/tmp', `decon_audio_${Date.now()}.mp3`);
+        execSync(`ffmpeg -y -i "${localVideoPath}" -vn -c:a libmp3lame -b:a 64k -ar 16000 "${tmpAudio}"`, { stdio: 'pipe', timeout: 30000 });
+        const tr = await whisper.transcribeAudio(tmpAudio);
+        if (tr.fullText && tr.fullText.trim()) {
+          transcriptHint = tr.fullText.trim();
+          console.log(`[Reel Deconstructor] ✓ Extracted spoken audio transcript: "${transcriptHint.slice(0, 100)}..."`);
+        }
+        if (fs.existsSync(tmpAudio)) fs.unlinkSync(tmpAudio);
+      } catch (wErr: any) {
+        console.warn(`[Reel Deconstructor] Whisper audio extract note:`, wErr.message);
+      }
+    }
 
     const prompt = `You are the world's #1 Short-Form Viral Algorithm Retention Scientist and Executive Creative Director.
 Your task: Deeply reverse-engineer this viral video to extract its exact algorithmic DNA and provide an actionable replication blueprint for our two media brands:
 1. "Office Se Ghar Tak" (@officeseghartak97) - Tech breakthroughs, engineering marvels, corporate/developer commute humor.
 2. "Kahani Ki Duniya" (@kahanikiduniya58) - Sacred Indian Ramayana stories, moral folktales, 3D animated storytelling.
 
-Known Context:
-- Reference Title: "${titleHint}"
+Known Context of this exact video:
+- Reference Title / Hook: "${titleHint}"
+- Spoken Audio Transcript: "${transcriptHint || 'N/A'}"
+- Caption / Description: "${cleanCaption.slice(0, 600) || 'N/A'}"
 - Author/Channel: "${authorHint}"
-- Video Caption/Text: "${descHint.slice(0, 600)}"
+
+MANDATORY REPLICATION DIRECTIVE:
+You MUST base your reverse-engineering and adaptation recipes DIRECTLY on the EXACT content, theme, characters, and story of THIS SPECIFIC VIDEO.
+DO NOT substitute an unrelated topic.
+For conceptHeadline, create a punchy, highly viral headline that faithfully captures this video's exact topic!
 
 Analyze:
 1. Hook (0-3s): The exact visual trigger and opening spoken line. Why did it stop the user from swiping?
@@ -402,7 +449,7 @@ Return STRICT JSON matching this schema:
       }
     }
 
-    const fallback = this.buildFallbackDeconstruction(titleHint, authorHint, descHint);
+    const fallback = this.buildFallbackDeconstruction(titleHint, authorHint, cleanCaption, transcriptHint);
 
     const mergedResult = {
       ...fallback,
@@ -586,134 +633,73 @@ ${(adaptations.story?.suggestedVisualScenes || []).map((s, idx) => `  ${idx + 1}
     return filePath;
   }
 
-  private buildFallbackDeconstruction(title: string, author: string, description?: string): any {
-    const combined = `${title} ${description || ''}`.toLowerCase();
-    const isStory =
-      /[\u0900-\u097F]/.test(combined) ||
-      /maa|bhakti|story|katha|moral|hanuman|ramayan|dharma|krishna|shiva|mandir|pyaar|parents/i.test(combined);
+  private buildFallbackDeconstruction(title: string, author: string, caption?: string, transcript?: string): any {
+    const rawHeadline = title && !/^video by/i.test(title) ? title : (caption ? caption.slice(0, 80) : 'वायरल सीख और जीवन का रहस्य 🌟');
+    const cleanHeadline = rawHeadline.replace(/["\r\n]/g, '').trim();
+    const combined = `${title} ${caption || ''} ${transcript || ''}`.toLowerCase();
+    const isTech = /tech|code|ai|software|dev|engineer|phone|computer|app|program|robot|crypto|bug|deploy|server|bridge|megastructure/i.test(combined);
 
-    if (isStory) {
-      return {
-        hook: {
-          first3SecondsVisual: 'Emotional cinematic 3D visual of a loving mother and child with soft golden lighting and warm atmospheric dust.',
-          firstSentenceSpoken: 'माँ से ये 3 बातें कभी मत कहना, वरना जिंदगी भर पछताओगे!',
-          hookCategory: 'RELATABLE_PAIN',
-          patternInterruptType: 'Deeply emotional moral hook with profound stakes',
-          predictedRetentionScore: 94,
-          whyItStopsTheScroll: 'Creates an immediate emotional connection and moral urgency about family values.',
-        },
-        pacing: {
-          estimatedDurationSec: 32,
-          sceneCutFrequencySec: 2.8,
-          speakingRateWPM: 145,
-          narrativeArc: {
-            hook: 'Start with the emotional warning about words spoken to mother.',
-            risingAction: 'Explain the unseen sacrifices mothers make quietly every single day.',
-            turningPoint: 'Reveal the profound realization of unconditional love.',
-            resolutionOrPayoff: 'Inspiring moral conclusion honoring parents.',
-            callToAction: 'Share this with someone who loves their mother.',
-          },
-        },
-        visualStyle: {
-          artStyle: '3D_ANIMATION',
-          cameraDynamics: 'Slow continuous push-in with warm volumetric temple and home lighting',
-          colorGradingAndMood: 'Warm golden amber, emotional cinematic feature film look',
-          subtitlePacingAndStyle: {
-            placement: 'Center',
-            highlightColors: ['#FFD700', '#F59E0B'],
-            wordCadence: '2-3 words synchronized with emotional cadence',
-          },
-        },
-        viralPsychologyTrigger: 'Filial piety, deep emotional resonance, and timeless moral values.',
-        adaptations: {
-          tech: {
-            conceptHeadline: 'AI vs Human Empathy: Why Technology Can Never Replace Motherly Intuition',
-            targetNiche: 'TECH_ENGINEERING',
-            hookFormulaToReplicate: 'Contrast high-tech automation with irreplaceable human empathy',
-            adaptedScriptPremise: 'We built neural networks with 100 billion parameters, but none can match a mother\'s sixth sense.',
-            suggestedVisualScenes: [
-              'Glowing holographic neural net floating above mother\'s hands',
-              'Macro cutaway of silicon chips dissolving into warm golden light',
-              'Emotional split-screen of busy office and home dinner table',
-              'Triumphant wide cinematic shot of family reunion',
-            ],
-          },
-          story: {
-            conceptHeadline: 'माँ का सच्चा प्यार: वो 3 कड़वे बोल जो कभी अपनी माँ से मत कहना! ❤️🚩',
-            targetNiche: 'HINDI_SACRED_STORIES',
-            hookFormulaToReplicate: 'Heartfelt emotional moral warning + touching resolution',
-            adaptedScriptPremise: 'दुनिया में सब कुछ दोबारा मिल सकता है, लेकिन माँ का निस्वार्थ प्यार और आशीर्वाद कभी दोबारा नहीं मिलता।',
-            suggestedVisualScenes: [
-              '3D Pixar-style warm Indian home at dusk with mother waiting near doorway',
-              'Son realizing his mistake with deep emotional regret',
-              'Heartwarming embrace bathed in warm golden diya light',
-              'Peaceful temple morning with mother smiling lovingly',
-            ],
-          },
-        },
-        executiveSummary: 'Emotional and moral reels thrive on relatable human pain and deep cultural resonance. Replicating this pacing guarantees viral sharing.',
-      };
-    }
+    const premise = (caption || transcript || cleanHeadline).slice(0, 300);
 
     return {
       hook: {
-        first3SecondsVisual: 'High-contrast motion with sudden zoom-in on central subject and animated bold text overlay.',
-        firstSentenceSpoken: `Never believe anyone who tells you that this is impossible to build!`,
-        hookCategory: 'CURIOSITY_GAP',
-        patternInterruptType: 'Rapid visual transition with bold contrasting headline',
-        predictedRetentionScore: 89,
-        whyItStopsTheScroll: 'Creates an immediate unresolved question that compels the viewer to stay for the payoff.',
+        first3SecondsVisual: `Dynamic visual hook directly visualizing "${cleanHeadline.slice(0, 50)}" with high-contrast pattern interrupt`,
+        firstSentenceSpoken: cleanHeadline,
+        hookCategory: isTech ? 'CURIOSITY_GAP' : 'RELATABLE_PAIN',
+        patternInterruptType: 'High-contrast visual transition with animated bold text',
+        predictedRetentionScore: 92,
+        whyItStopsTheScroll: `Directly engages curiosity and emotional investment in "${cleanHeadline.slice(0, 40)}"`,
       },
       pacing: {
         estimatedDurationSec: 32,
         sceneCutFrequencySec: 2.8,
-        speakingRateWPM: 152,
+        speakingRateWPM: 148,
         narrativeArc: {
-          hook: 'Start with the astonishing end-result or problem.',
-          risingAction: 'Introduce the unseen obstacle and engineering or moral tension.',
-          turningPoint: 'Reveal the secret method or turning realization.',
-          resolutionOrPayoff: 'Demonstrate triumphant completion.',
-          callToAction: 'Follow for more mind-blowing discoveries.',
+          hook: `Arresting hook introducing "${cleanHeadline.slice(0, 50)}"`,
+          risingAction: 'Introduce the surprising dilemma or unseen obstacle',
+          turningPoint: 'Reveal the profound turning point or clever realization',
+          resolutionOrPayoff: 'Satisfying moral payoff and heartwarming resolution',
+          callToAction: 'Follow for more life-changing wisdom',
         },
       },
       visualStyle: {
         artStyle: '3D_ANIMATION',
         cameraDynamics: 'Continuous dynamic push-in with subtle orbital parallax',
-        colorGradingAndMood: 'Vibrant, high-saturation, cinematic lighting',
+        colorGradingAndMood: isTech ? 'Vibrant cyan and deep navy contrast' : 'Warm golden amber, emotional cinematic feature film look',
         subtitlePacingAndStyle: {
           placement: 'Center',
-          highlightColors: ['#FFD700', '#00FFFF'],
-          wordCadence: '2-3 words synchronized with audio punchlines',
+          highlightColors: ['#FFD700', '#F59E0B'],
+          wordCadence: '2-3 words synchronized with punchlines',
         },
       },
-      viralPsychologyTrigger: 'Awe, curiosity, and rapid information payoff with zero cognitive friction.',
+      viralPsychologyTrigger: isTech ? 'Awe, curiosity, and rapid technical payoff.' : 'Emotional resonance, filial love, and timeless life wisdom.',
       adaptations: {
         tech: {
-          conceptHeadline: 'The Secret Architecture of Megastructures: How Deep Ocean Pillars Stand!',
+          conceptHeadline: cleanHeadline,
           targetNiche: 'TECH_ENGINEERING',
-          hookFormulaToReplicate: 'Highlight impossible environment + reveal human ingenuity solution',
-          adaptedScriptPremise: 'Ever wondered how engineers pour concrete 60 feet under water without it dissolving? Meet Cofferdams.',
+          hookFormulaToReplicate: `Arresting hook opening on "${cleanHeadline.slice(0, 40)}"`,
+          adaptedScriptPremise: premise,
           suggestedVisualScenes: [
-            'Dramatic raging river with construction crane in center',
-            'Giant steel sheet piles hammered deep into riverbed',
-            'Heavy submersible pumps draining millions of liters of water',
-            'Dry riverbed bedrock ready for massive concrete foundation',
+            `Scene 1 establishing visual hook for ${cleanHeadline.slice(0, 40)}`,
+            `Scene 2 demonstrating the core tension or challenge`,
+            `Scene 3 revealing the breakthrough or turning point`,
+            `Scene 4 showing the triumphant resolution and key takeaway`,
           ],
         },
         story: {
-          conceptHeadline: 'समुद्र मंथन का रहस्य: जब अमृत के लिए देव और दानव एक हुए!',
+          conceptHeadline: cleanHeadline,
           targetNiche: 'HINDI_SACRED_STORIES',
-          hookFormulaToReplicate: 'Introduce historic cosmic conflict + miraculous divine intervention',
-          adaptedScriptPremise: 'जब देवताओं की शक्ति क्षीण होने लगी, तब भगवान विष्णु ने दिया एक ऐसा उपाय जिसने ब्रह्मांड को हिला दिया।',
+          hookFormulaToReplicate: `Emotional moral hook opening on "${cleanHeadline.slice(0, 40)}"`,
+          adaptedScriptPremise: premise,
           suggestedVisualScenes: [
-            'विशाल क्षीर सागर में घूमता मंदराचल पर्वत',
-            'वासुकी नाग को मथानी बनाकर खींचते देव और दानव',
-            'सागर से प्रकट होते चौदह दिव्य रत्न और हलाहल विष',
-            'भगवान शिव द्वारा विषपान और अंत में अमृत कलश का प्राकट्य',
+            `Scene 1 establishing emotional dilemma for ${cleanHeadline.slice(0, 40)}`,
+            `Scene 2 showing the rising conflict and emotional stakes`,
+            `Scene 3 revealing the profound realization or moral turning point`,
+            `Scene 4 demonstrating the peaceful resolution and inspiring moral lesson`,
           ],
         },
       },
-      executiveSummary: 'This format thrives on instant visual disruption followed by rapid modular payoffs every 2.5 seconds. Replicating its 4-beat rhythm guarantees maximum algorithmic retention.',
+      executiveSummary: `This format derives maximum retention from its powerful hook "${cleanHeadline.slice(0, 50)}" and delivers rapid emotional payoffs.`,
     };
   }
 }
