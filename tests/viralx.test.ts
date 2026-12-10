@@ -396,29 +396,48 @@ async function runViralXTests() {
       { name: 'uttara-kanda', prefix: 'uttara' },
     ];
 
+    let allIndexesValid = true;
+    let totalStoriesFound = 0;
+    let invalidStoryFiles: string[] = [];
+
     for (const k of kandas) {
       const indexPath = `stories/${k.name}/story-index.md`;
-      assert(fs.existsSync(indexPath), `${k.name} story index exists`);
+      if (!fs.existsSync(indexPath)) {
+        allIndexesValid = false;
+        continue;
+      }
       const indexContent = fs.readFileSync(indexPath, 'utf-8');
-      assert(indexContent.includes(`${k.prefix}-001`) && indexContent.includes(`${k.prefix}-012`), `${k.name} index covers all 12 episodes`);
+      if (!indexContent.includes(`${k.prefix}-001`) || !indexContent.includes(`${k.prefix}-012`)) {
+        allIndexesValid = false;
+      }
 
       for (let i = 1; i <= 12; i++) {
         const numStr = String(i).padStart(3, '0');
         const storyId = `story-${numStr}.md`;
         const filePath = `stories/${k.name}/${storyId}`;
-        assert(fs.existsSync(filePath), `Story file ${filePath} exists on disk`);
+        if (!fs.existsSync(filePath)) {
+          invalidStoryFiles.push(filePath);
+          continue;
+        }
 
+        totalStoriesFound++;
         const content = fs.readFileSync(filePath, 'utf-8');
-        assert(content.includes('## Metadata'), `${filePath} contains Metadata section`);
-        assert(content.includes('## Complete Hindi Narration'), `${filePath} contains Complete Hindi Narration section`);
-        assert(content.includes('## Scene Breakdown'), `${filePath} contains Scene Breakdown section`);
-        assert(content.includes('## Instagram Metadata'), `${filePath} contains Instagram Metadata section`);
-        assert(
-          content.includes('Status: Pending') || content.includes('Status: Published'),
-          `${filePath} has valid lifecycle status (Pending or Published)`
-        );
+        const isValid =
+          content.includes('## Metadata') &&
+          content.includes('## Complete Hindi Narration') &&
+          content.includes('## Scene Breakdown') &&
+          content.includes('## Instagram Metadata') &&
+          (content.includes('Status: Pending') || content.includes('Status: Published'));
+
+        if (!isValid) {
+          invalidStoryFiles.push(filePath);
+        }
       }
     }
+
+    assert(allIndexesValid, 'All 7 Kandas have complete story indexes covering 12 episodes each');
+    assert(totalStoriesFound === 84, 'All 84 Ramayana story files exist on disk');
+    assert(invalidStoryFiles.length === 0, 'All 84 Ramayana story files pass strict structural and lifecycle validation');
   } catch (err: any) {
     assert(false, `Ramayana Story Library test failed: ${err.message}`);
   }
