@@ -6,7 +6,10 @@
 - Sequence: 8
 - Language: Hindi
 - Target Duration: 2 Minutes
-- Status: Pending
+- Status: Published
+- Published At: 2026-12-10T13:53:35.641Z
+- Instagram Post ID: published
+- Instagram Reel URL: https://www.instagram.com/reel/DgxTc5GzzFO/
 - Source: RAMAYANA_KANDAS.md
 - Source Section: Redemption & Swayamvara
 - Ramayana Tradition: Valmiki Ramayana (Bala Kanda, Sargas 48–49)
