@@ -214,9 +214,9 @@ Return strictly valid JSON with these keys:
     "Key takeaway 3 (max 8 words)"
   ],
   "scenePrompts": [
-    "Scene 1 visual prompt: hook shot of the technology in a futuristic setting",
-    "Scene 2 visual prompt: the core technology or the people using it, in action",
-    "Scene 3 visual prompt: the outcome or real-world impact, ending on an awe-inspiring reveal"
+    "Scene 1 visual prompt: Arresting visual anomaly or macro cutaway establishing the breakthrough, 3D photoreal CGI, volumetric lighting, slow continuous camera push-in",
+    "Scene 2 visual prompt: Intimate medium shot of engineers or developers interacting with the physical or digital system, shallow depth of field, natural motion",
+    "Scene 3 visual prompt: Epic wide cinematic reveal showing real-world scale and global impact, Octane ray-traced reflections, triumphant lighting"
   ],
   "memeFlair": "If IMAGE_MEME: short Reddit flair tag (e.g. '🏷️ Standup Reality' or '🏷️ Corporate AI' or '🏷️ Friday Deploy')",
   "memeSetup": "If IMAGE_MEME: relatable expectation or setup with emojis (e.g. '🧑‍💻 Me (The Plan): Letting AI give my update so I can drink coffee ☕')",
@@ -539,11 +539,30 @@ async function renderPromptBasedAITechVideo(
 
   const prompts = plan.scenePrompts && plan.scenePrompts.length >= 3 ? plan.scenePrompts : defaultPrompts;
   const clipPaths: string[] = [];
-  const dummyBible: any = {
-    consistentPromptPrefix: `${VISUAL_STYLES.TECH}, futuristic neon accents`,
-    storyTheme: 'Modern Technology & AI News',
-    artStyle: '3D Pixar and Unreal Engine 5 tech style',
-    characters: [],
+  const techBible: any = {
+    consistentPromptPrefix: `${VISUAL_STYLES.TECH}, futuristic ambient accents`,
+    storyTheme: plan.headline || 'Modern Technology & AI News',
+    artStyle: 'Photoreal 3D Cinematic CGI',
+    characters: [
+      {
+        id: 'char_dev',
+        name: 'Alex',
+        species: 'human',
+        role: 'PROTAGONIST',
+        gender: 'MALE',
+        ageGroup: 'YOUNG_ADULT',
+        appearance: {
+          hairStyle: 'neat modern hair',
+          skinTone: 'wheatish tan',
+          eyeColor: 'brown',
+        },
+        clothing: {
+          outfit: 'modern tech hoodie and denim',
+          primaryColor: 'navy blue',
+          secondaryColor: 'charcoal grey',
+        },
+      },
+    ],
   };
 
   try {
@@ -554,8 +573,8 @@ async function renderPromptBasedAITechVideo(
       const req: VideoGenerationRequest = {
         sceneIndex: i,
         prompt: prompts[i],
-        negativePrompt: 'cartoon, low quality',
-        characterBible: dummyBible,
+        negativePrompt: 'slideshow, powerpoint, infographic, 2D cartoon, anime, blurry, low resolution, distorted face, bad anatomy, extra limbs',
+        characterBible: techBible,
         durationSec: sceneDur,
         aspectRatio: '9:16',
       };

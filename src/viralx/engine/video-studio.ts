@@ -119,12 +119,35 @@ export class VideoStudio {
       const isTech = opportunity.targetChannel === 'TECH_MEME_CHANNEL';
 
       console.log(`[VideoStudio] Generating ${pkg.scenes.length} Two-Stage AI scenes via ${primary.name}...`);
-      const dummyBible: any = {
-        consistentPromptPrefix: isTech ? VISUAL_STYLES.TECH : `${VISUAL_STYLES.STORY}, Indian setting`,
+      const studioBible: any = {
+        consistentPromptPrefix: isTech ? VISUAL_STYLES.TECH : `${VISUAL_STYLES.STORY}, sacred ancient Indian heritage setting`,
         storyTheme: pkg.topic,
-        artStyle: '3D Cinematic CGI Animation',
-        characters: [],
+        artStyle: isTech ? 'Photoreal 3D Cinematic CGI' : '3D Animated Cinematic Feature Film',
+        characters: [
+          {
+            id: 'char_main',
+            name: isTech ? 'Engineer' : 'Storyteller',
+            species: 'human',
+            role: 'PROTAGONIST',
+            gender: 'MALE',
+            ageGroup: 'YOUNG_ADULT',
+            appearance: {
+              hairStyle: 'neat styling',
+              skinTone: 'wheatish tan',
+              eyeColor: 'brown',
+            },
+            clothing: {
+              outfit: isTech ? 'modern tech apparel' : 'traditional silk attire',
+              primaryColor: isTech ? 'navy blue' : 'saffron orange',
+              secondaryColor: isTech ? 'charcoal grey' : 'golden yellow',
+            },
+          },
+        ],
       };
+
+      const negativePrompt = isTech
+        ? 'slideshow, powerpoint, infographic, 2D cartoon, anime, blurry, low resolution, distorted face, bad anatomy, extra limbs'
+        : 'modern clothing, suits, t-shirt, robot, sci-fi, cockpit, fiber optic, neon, modern technology, 2D cartoon, anime, flat, blurry, distorted face, bad anatomy, extra limbs, slideshow, text, watermark';
 
       for (let i = 0; i < pkg.scenes.length; i++) {
         const sc = pkg.scenes[i];
@@ -132,8 +155,8 @@ export class VideoStudio {
           sceneIndex: i,
           // Visual description from the director; popInText is on-screen caption copy and must not reach the video model
           prompt: `${sc.renderPrompt || sc.visualAnalogy || `Cinematic visual of ${sc.headline}`}. Camera: ${CAMERA_MOTION_TEXT[sc.cameraMotion] || CAMERA_MOTION_TEXT.DYNAMIC_PUSH_IN}`,
-          negativePrompt: 'slideshow, powerpoint, infographic',
-          characterBible: dummyBible,
+          negativePrompt,
+          characterBible: studioBible,
           durationSec: sceneDur,
           aspectRatio: '9:16',
         };

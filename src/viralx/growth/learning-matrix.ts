@@ -21,7 +21,7 @@ const DEFAULT_KNOWLEDGE: ViralXKnowledge = {
   strategicRules: [
     'Rule 1: Always include an audio-synced visual hook within the first 0.4 seconds.',
     'Rule 2: Never exceed 30 seconds for daily news reels to maximize loop completion rate.',
-    'Rule 3: End multi-part stories with an explicit cliffhanger directing viewers to follow.',
+    'Rule 3: Always provide a 100% complete story arc with satisfying moral resolution in every reel.',
     'Rule 4: Always keep typography size at 50px+ for seamless readability on mobile screens.'
   ]
 };

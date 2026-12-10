@@ -38,12 +38,12 @@ export interface AIVideoProvider {
 // Shared prompt vocabulary: the single source of style, negatives and rules
 // ---------------------------------------------------------
 export const VISUAL_STYLES = {
-  TECH: 'Cinematic photoreal 3D CGI, Unreal Engine 5 look, volumetric lighting, ray-traced reflections, rich physical textures',
-  STORY: 'Stylised 3D animated feature film in Pixar and Studio Ghibli style, vibrant rich colours, soft ray-traced lighting, cinematic depth of field, expressive characters',
+  TECH: 'Cinematic photoreal 3D CGI, Unreal Engine 5 aesthetic, Octane ray-traced reflections, 35mm anamorphic prime lens, volumetric lighting, rich physical textures, atmospheric haze',
+  STORY: 'Stylised 3D animated cinematic feature film in Pixar and Studio Ghibli style, vibrant rich colours, soft subsurface scattering, warm volumetric temple light, cinematic depth of field, expressive character fidelity',
 };
 
 export const BASE_NEGATIVE_PROMPT =
-  'on-screen text, captions, subtitles, letters, words, logos, watermark, slideshow, static image, flat 2D drawing, blurry, low resolution, distorted face, bad anatomy, extra limbs, jittery camera';
+  'on-screen text, captions, subtitles, letters, words, typography, logos, watermark, timestamp, slideshow, static image, flat 2D drawing, anime, cartoon, sketch, cel-shading, blurry, low resolution, noisy, grain, oversaturated neon, distorted face, disfigured eyes, bad anatomy, deformed fingers, extra limbs, amputee, jittery camera, jump cut';
 
 /** Instructions given to any LLM that writes a visual prompt for the video model. */
 export const VISUAL_PROMPT_RULES =
@@ -116,12 +116,22 @@ function orientation(req: VideoGenerationRequest): string {
 export function buildCinematicScenePrompt(req: VideoGenerationRequest): string {
   const hasCast = (req.characterBible?.characters || []).length > 0;
   const lines = sceneCore(req);
-  if (!/camera|shot|pan|push-in|orbit|tracking|aerial|close-up/i.test(req.prompt)) {
-    lines.push('Camera: slow cinematic push-in with gentle parallax and shallow depth of field.');
+
+  // Dynamic camera choreography rotation across sequential scenes
+  if (!/camera|shot|pan|push-in|orbit|tracking|aerial|close-up|tilt/i.test(req.prompt)) {
+    const sceneMoves = [
+      'Camera: dynamic slow push-in toward subject with shallow depth of field and soft cinematic bokeh.',
+      'Camera: intimate low-angle tracking shot gliding smoothly alongside subject.',
+      'Camera: subtle 15-degree orbital arc shot revealing atmospheric background depth.',
+      'Camera: sweeping cinematic pull-back and crane reveal bathed in warm golden light.',
+    ];
+    const cameraMove = sceneMoves[req.sceneIndex % sceneMoves.length];
+    lines.push(cameraMove);
   }
+
   lines.push(hasCast
     ? 'Motion: natural expressive acting, eye blinks, physics-based cloth and hair movement.'
-    : 'Motion: smooth organic physical motion; no people unless described above.');
+    : 'Motion: lifelike physical motion, natural body language, subtle breathing, dynamic wind and lighting interactions.');
   lines.push(`${orientation(req)} full-frame composition. No on-screen text.`);
   return capPrompt(lines.join('\n'), VIDEO_PROMPT_MAX_CHARS);
 }

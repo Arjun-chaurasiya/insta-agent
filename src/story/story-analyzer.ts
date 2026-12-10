@@ -144,9 +144,9 @@ Return strictly valid JSON:
   "title": "${story.title}",
   "hindiTitle": "आकर्षक हिंदी शीर्षक (max 4-5 words)",
   "synopsis": "One sentence summary",
-  "isMultiPart": ${targetPart === 1 ? 'true' : 'false'},
-  "partNumber": ${targetPart},
-  "partLabel": "${targetPart === 1 ? 'भाग १ / PART 1' : 'भाग २ / PART 2'}",
+  "isMultiPart": false,
+  "partNumber": 1,
+  "partLabel": "संपूर्ण कहानी / COMPLETE STORY",
   "characters": [
     {
       "id": "char_1",
@@ -157,16 +157,16 @@ Return strictly valid JSON:
       "ageGroup": "CHILD",
       "appearance": {
         "hairStyle": "Short neat black hair",
-        "hairColor": "#0f172a",
-        "skinTone": "#fed7aa",
-        "eyeColor": "#451a03",
+        "hairColor": "black",
+        "skinTone": "warm brown",
+        "eyeColor": "amber brown",
         "bodyBuild": "Slim young boy",
         "heightRatio": 0.75
       },
       "clothing": {
-        "outfit": "Cotton Kurta and pajama",
-        "primaryColor": "#ea580c",
-        "secondaryColor": "#facc15",
+        "outfit": "Traditional Cotton Kurta and pajama",
+        "primaryColor": "saffron orange",
+        "secondaryColor": "golden yellow",
         "distinctiveFeatures": "Bright curious eyes"
       },
       "personality": "Friendly, adventurous"
@@ -180,16 +180,16 @@ Return strictly valid JSON:
       "ageGroup": "ANIMAL_SMALL",
       "appearance": {
         "hairStyle": "Soft fluffy fur",
-        "hairColor": "#ffffff",
-        "skinTone": "#ffffff",
-        "eyeColor": "#be185d",
+        "hairColor": "pure white",
+        "skinTone": "pure white",
+        "eyeColor": "deep pink",
         "bodyBuild": "Cute small bunny",
         "heightRatio": 0.45
       },
       "clothing": {
         "outfit": "Natural fur",
-        "primaryColor": "#ffffff",
-        "secondaryColor": "#f472b6",
+        "primaryColor": "pure white",
+        "secondaryColor": "soft pink",
         "distinctiveFeatures": "Long animated ears with pink inside"
       },
       "personality": "Timid, nervous, grateful"

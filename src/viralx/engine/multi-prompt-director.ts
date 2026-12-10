@@ -180,8 +180,8 @@ For each scene provide:
 - popInText (The exact bold sentence to appear on screen in sync with spoken voice)
 - visualTheme ("CYBER_DARK", "GOLDEN_STORY", "CORPORATE_MEME")
 - cameraMotion ("DYNAMIC_PUSH_IN", "CROSS_SECTION_ORBIT", "SPLIT_LEVEL_DIP", "STRATA_TILT", "ZOOM_IN", "ZOOM_OUT")
-- visualAnalogy (A tangible physical analogy, real-world metaphor, or macro demonstration)
-- renderPrompt (A specific cinematic instruction to include 'abstract neural visualization' overlays or flowing digital architecture structures that represent transparent computation) renderPrompt (Visual prompt for the AI video model showing the visualAnalogy in motion. ${VISUAL_PROMPT_RULES})
+- visualAnalogy (A tangible physical analogy, real-world metaphor, cutaway, or macro demonstration tailored to the topic)
+- renderPrompt (Detailed 3D cinematic CGI visual prompt for the AI video model showing the visualAnalogy in motion with volumetric lighting and physical textures. ${VISUAL_PROMPT_RULES})
 
 Return strictly valid JSON:
 {

@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
+import { normalizeHindiTextForTTS } from './footage.js';
 
 export interface AlignedWord {
   word: string;
@@ -29,7 +30,7 @@ export interface AlignedSpeechResult {
 export class SpeechAligner {
   private voice: string;
 
-  constructor(voice = 'hi-IN-SwaraNeural') {
+  constructor(voice = 'hi-IN-MadhurNeural') {
     this.voice = voice;
   }
 
@@ -46,7 +47,11 @@ export class SpeechAligner {
     const audioFileName = `aligned_speech_${Date.now()}.mp3`;
     const audioPath = path.join(outputDir, audioFileName);
 
-    const { audioStream, metadataStream } = tts.toStream(text);
+    const cleanText = this.voice.toLowerCase().startsWith('hi-')
+      ? normalizeHindiTextForTTS(text)
+      : text;
+
+    const { audioStream, metadataStream } = tts.toStream(cleanText);
 
     // Save audio file
     const audioFileStream = fs.createWriteStream(audioPath);
