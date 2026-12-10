@@ -170,9 +170,9 @@ Opening Hook: "${scriptPlan.patternInterruptHook}"
 Channel: "${channelType}"
 
 Design exactly 3 visual scenes synchronized with the audio:
-Scene 1 (The Hook): High-contrast opener establishing the visual mystery or paradoxical situation.
-Scene 2 (The Analogy & Mechanism): Tangible real-world demonstration, cross-section cutaway, or macro physical analogy.
-Scene 3 (The Breakthrough & Takeaway): 3D cinematic structural revelation and an awe-inspiring takeaway.
+Scene 1 (The Hook): High-contrast opener establishing an 'Impossible Tech Parity' or 'Privacy Paradox' narrative. Use extreme lighting contrast and visual tension to validate the counter-intuitive hook (e.g. running iOS on Android).
+Scene 2 (The Analogy & Mechanism): High-fidelity macro physical analogy or 3D cutaway demonstrating the mechanism. Visuals must provide immediate technical credibility through high-contrast storytelling and cinematic shadows.
+Scene 3 (The Breakthrough & Takeaway): Dramatic lighting reveal of the structural solution, utilizing high-contrast visuals to resolve the tension and cement the breakthrough revelation.
 
 For each scene provide:
 - badge (e.g. "🚨 BREAKING AI [1/3]")
