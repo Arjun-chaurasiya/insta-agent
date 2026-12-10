@@ -84,23 +84,33 @@ export class ReelDeconstructor {
     const timestamp = Date.now();
     const outputFileTemplate = path.join(targetDir, `reel-${timestamp}.%(ext)s`);
 
+    const shortcodeMatch = cleanUrl.match(/\/(?:reel|reels|p)\/([a-zA-Z0-9_\-]+)/);
+    const shortcode = shortcodeMatch ? shortcodeMatch[1] : '';
+
     console.log(`[Reel Deconstructor] Downloading video from ${cleanUrl} using yt-dlp...`);
 
     let metadata: any = {};
     let videoPath = '';
 
-    // First, try extracting metadata
+    const userAgents = [
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 324.0.0.18.110',
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36',
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15',
+    ];
+
+    // First, try extracting metadata with browser headers
     try {
-      const dumpCmd = `yt-dlp --dump-json --no-warnings "${cleanUrl}"`;
+      const dumpCmd = `yt-dlp --dump-json --no-warnings --user-agent "${userAgents[1]}" "${cleanUrl}"`;
       const jsonOut = execSync(dumpCmd, { encoding: 'utf-8', timeout: 30000, stdio: ['pipe', 'pipe', 'ignore'] });
       metadata = JSON.parse(jsonOut);
     } catch {}
 
-    // Download best vertical MP4
+    // Download best vertical MP4 using multiple user-agents & extractor fallbacks
     let downloadSucceeded = false;
     const downloadCommands = [
+      `yt-dlp --no-playlist --extractor-args "instagram:api=graphql" --user-agent "${userAgents[0]}" -f "mp4/best[ext=mp4]/best" --no-warnings -o "${outputFileTemplate}" "${cleanUrl}"`,
+      `yt-dlp --no-playlist --user-agent "${userAgents[1]}" -o "${outputFileTemplate}" "${cleanUrl}"`,
       `yt-dlp --no-playlist -f "mp4/best[ext=mp4]/best" --no-warnings -o "${outputFileTemplate}" "${cleanUrl}"`,
-      `yt-dlp --no-playlist -o "${outputFileTemplate}" "${cleanUrl}"`,
     ];
 
     for (const cmd of downloadCommands) {
@@ -118,22 +128,67 @@ export class ReelDeconstructor {
       }
     }
 
-    if (!downloadSucceeded) {
-      // Attempt a secondary metadata-only fetch if initial download failed
+    // Fallback: If datacenter IP blocked direct MP4 stream, scrape Instagram public embed frame
+    if (!downloadSucceeded && shortcode) {
+      console.log(`[Reel Deconstructor] Direct MP4 download restricted; fetching public embed metadata for ${shortcode}...`);
       try {
-        const dumpCmd = `yt-dlp --dump-json --no-warnings "${cleanUrl}"`;
-        const jsonOut = execSync(dumpCmd, { encoding: 'utf-8', timeout: 30000, stdio: ['pipe', 'pipe', 'ignore'] });
-        metadata = JSON.parse(jsonOut);
-      } catch {}
+        const embedRes = await axios.get(`https://www.instagram.com/p/${shortcode}/embed/captioned/`, {
+          headers: {
+            'User-Agent': userAgents[1],
+            'Accept-Language': 'en-US,en;q=0.9',
+          },
+          timeout: 15000,
+        });
+        const html = embedRes.data || '';
 
-      // Check if we at least got metadata
-      if (metadata.title || metadata.description) {
-        console.warn(`[Reel Deconstructor] Direct MP4 download restricted, but extracted full rich metadata and transcript! Proceeding with AI deconstruction.`);
-      } else {
-        throw new Error(`Failed to access or download video content from: ${url}. Ensure the link is public.`);
+        const captionMatch = html.match(/class="Caption"[^>]*>([\s\S]*?)<\/div>/);
+        let extractedCaption = '';
+        if (captionMatch) {
+          extractedCaption = captionMatch[1]
+            .replace(/<[^>]+>/g, ' ')
+            .replace(/&amp;/g, '&')
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/&#39;/g, "'")
+            .replace(/&quot;/g, '"')
+            .replace(/View all \d+ comments/gi, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+        }
+
+        const posterMatch = html.match(/EmbeddedMediaImage[^>]+src="([^"]+)"/) || html.match(/<img[^>]+src="([^"]+)"/);
+        let posterUrl = '';
+        if (posterMatch) {
+          posterUrl = posterMatch[1].replace(/&amp;/g, '&');
+        }
+
+        if (extractedCaption) {
+          metadata.description = extractedCaption;
+          metadata.title = extractedCaption.split('\n')[0].replace(/#\S+/g, '').trim() || `Instagram Reel ${shortcode}`;
+          metadata.uploader = (extractedCaption.split(/\s+/)[0] || 'Instagram creator').replace(/[^a-zA-Z0-9_\.]/g, '');
+          console.log(`[Reel Deconstructor] ✓ Extracted public reel caption via embed: "${metadata.description.slice(0, 100)}..."`);
+        }
+
+        if (posterUrl) {
+          const posterPath = path.join(targetDir, `reel-${timestamp}-poster.jpg`);
+          const imgRes = await axios.get(posterUrl, { responseType: 'arraybuffer', timeout: 15000 });
+          fs.writeFileSync(posterPath, Buffer.from(imgRes.data));
+          videoPath = posterPath;
+          console.log(`[Reel Deconstructor] ✓ Downloaded public reel poster image: ${posterPath}`);
+        }
+      } catch (embedErr: any) {
+        console.warn(`[Reel Deconstructor] Public embed scrape note:`, embedErr.message);
       }
-    } else {
+    }
+
+    if (!downloadSucceeded && !metadata.title && !metadata.description) {
+      throw new Error(`Failed to access or download video content from: ${url}. Ensure the link is public.`);
+    }
+
+    if (downloadSucceeded) {
       console.log(`[Reel Deconstructor] ✓ Video successfully downloaded: ${videoPath}`);
+    } else {
+      console.log(`[Reel Deconstructor] ✓ Operating in high-fidelity metadata & visual poster mode: ${metadata.title || metadata.description?.slice(0, 50)}`);
     }
 
     return { videoPath, metadata };
