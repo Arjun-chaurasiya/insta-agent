@@ -122,7 +122,7 @@ export class TelegramViralBot {
       .replace(/https?:\/\/\S+/gi, ' ')
       .toLowerCase();
 
-    const storyKeywords = /\b(shri ram|ram|rama|ramayan|ramayana|krishna|hanuman|shiva|mahadev|mandir|kahani|story|katha|moral|mythology|dharma|bhagwan|sanatan|valmiki|purana|god|gods|spiritual|temple|avatar)\b|राम|कृष्ण|हनुमान|शिव|कहानी|कथा|भगवान/;
+    const storyKeywords = /\b(shri ram|ram|rama|ramayan|ramayana|krishna|hanuman|shiva|mahadev|mandir|kahani|story|katha|moral|mythology|dharma|bhagwan|sanatan|valmiki|purana|god|gods|spiritual|temple|avatar|maa|bhakti|mother|parents|emotional|pyaar|sanskar|gyan)\b|राम|कृष्ण|हनुमान|शिव|कहानी|कथा|भगवान|माँ|भक्ति|माता|पिता|संस्कार|सीख|ज्ञान|प्यार/;
     return storyKeywords.test(text) ? 'STORY_CHANNEL' : 'TECH_MEME_CHANNEL';
   }
 

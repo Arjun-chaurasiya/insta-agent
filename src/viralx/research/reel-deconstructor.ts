@@ -247,6 +247,7 @@ export class ReelDeconstructor {
 
     const titleHint = meta.title || meta.description || 'Viral short-form reel';
     const authorHint = meta.uploader || meta.channel || 'Social media creator';
+    const descHint = (meta.description || meta.caption || '').trim();
 
     const prompt = `You are the world's #1 Short-Form Viral Algorithm Retention Scientist and Executive Creative Director.
 Your task: Deeply reverse-engineer this viral video to extract its exact algorithmic DNA and provide an actionable replication blueprint for our two media brands:
@@ -254,8 +255,9 @@ Your task: Deeply reverse-engineer this viral video to extract its exact algorit
 2. "Kahani Ki Duniya" (@kahanikiduniya58) - Sacred Indian Ramayana stories, moral folktales, 3D animated storytelling.
 
 Known Context:
-- Reference Title/Caption: "${titleHint}"
+- Reference Title: "${titleHint}"
 - Author/Channel: "${authorHint}"
+- Video Caption/Text: "${descHint.slice(0, 600)}"
 
 Analyze:
 1. Hook (0-3s): The exact visual trigger and opening spoken line. Why did it stop the user from swiping?
@@ -329,9 +331,11 @@ Return STRICT JSON matching this schema:
 
     const candidateModels = [
       this.model,
-      'gemini-3-flash-preview',
+      'gemini-2.5-flash',
+      'gemini-2.0-flash',
+      'gemini-1.5-flash',
       'gemini-3.1-flash-lite',
-      'gemini-3.1-flash-lite-preview',
+      'gemini-3-flash-preview',
       'gemini-flash-latest',
     ];
     let parsedResult: any = null;
@@ -345,7 +349,7 @@ Return STRICT JSON matching this schema:
             contents: [{ parts }],
             generationConfig: { responseMimeType: 'application/json' },
           },
-          { timeout: 60000 }
+          { timeout: 120000 }
         );
 
         let raw = res.data?.candidates?.[0]?.content?.parts?.[0]?.text;
@@ -370,7 +374,35 @@ Return STRICT JSON matching this schema:
       }
     }
 
-    const fallback = this.buildFallbackDeconstruction(titleHint, authorHint);
+    // If multimodal file-based reasoning didn't succeed, fallback to metadata/text reasoning before resorting to hardcoded defaults
+    if (!parsedResult) {
+      console.log(`[Reel Deconstructor] Multimodal file reasoning unavailable; attempting text/metadata deconstruction for "${titleHint}"...`);
+      for (const modelName of ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash', this.model]) {
+        try {
+          const textRes = await axios.post(
+            `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${this.apiKey}`,
+            {
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { responseMimeType: 'application/json' },
+            },
+            { timeout: 35000 }
+          );
+          let raw = textRes.data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (raw) {
+            raw = raw.replace(/^```json\s*/i, '').replace(/\s*```$/i, '').trim();
+            const parsed = JSON.parse(raw);
+            const candidate = parsed?.deconstruction || parsed?.data || parsed;
+            if (candidate && candidate.hook && candidate.adaptations) {
+              parsedResult = candidate;
+              console.log(`[Reel Deconstructor] ✓ Successfully deconstructed from reel metadata via ${modelName}!`);
+              break;
+            }
+          }
+        } catch (_) {}
+      }
+    }
+
+    const fallback = this.buildFallbackDeconstruction(titleHint, authorHint, descHint);
 
     const mergedResult = {
       ...fallback,
@@ -554,7 +586,75 @@ ${(adaptations.story?.suggestedVisualScenes || []).map((s, idx) => `  ${idx + 1}
     return filePath;
   }
 
-  private buildFallbackDeconstruction(title: string, author: string): any {
+  private buildFallbackDeconstruction(title: string, author: string, description?: string): any {
+    const combined = `${title} ${description || ''}`.toLowerCase();
+    const isStory =
+      /[\u0900-\u097F]/.test(combined) ||
+      /maa|bhakti|story|katha|moral|hanuman|ramayan|dharma|krishna|shiva|mandir|pyaar|parents/i.test(combined);
+
+    if (isStory) {
+      return {
+        hook: {
+          first3SecondsVisual: 'Emotional cinematic 3D visual of a loving mother and child with soft golden lighting and warm atmospheric dust.',
+          firstSentenceSpoken: 'माँ से ये 3 बातें कभी मत कहना, वरना जिंदगी भर पछताओगे!',
+          hookCategory: 'RELATABLE_PAIN',
+          patternInterruptType: 'Deeply emotional moral hook with profound stakes',
+          predictedRetentionScore: 94,
+          whyItStopsTheScroll: 'Creates an immediate emotional connection and moral urgency about family values.',
+        },
+        pacing: {
+          estimatedDurationSec: 32,
+          sceneCutFrequencySec: 2.8,
+          speakingRateWPM: 145,
+          narrativeArc: {
+            hook: 'Start with the emotional warning about words spoken to mother.',
+            risingAction: 'Explain the unseen sacrifices mothers make quietly every single day.',
+            turningPoint: 'Reveal the profound realization of unconditional love.',
+            resolutionOrPayoff: 'Inspiring moral conclusion honoring parents.',
+            callToAction: 'Share this with someone who loves their mother.',
+          },
+        },
+        visualStyle: {
+          artStyle: '3D_ANIMATION',
+          cameraDynamics: 'Slow continuous push-in with warm volumetric temple and home lighting',
+          colorGradingAndMood: 'Warm golden amber, emotional cinematic feature film look',
+          subtitlePacingAndStyle: {
+            placement: 'Center',
+            highlightColors: ['#FFD700', '#F59E0B'],
+            wordCadence: '2-3 words synchronized with emotional cadence',
+          },
+        },
+        viralPsychologyTrigger: 'Filial piety, deep emotional resonance, and timeless moral values.',
+        adaptations: {
+          tech: {
+            conceptHeadline: 'AI vs Human Empathy: Why Technology Can Never Replace Motherly Intuition',
+            targetNiche: 'TECH_ENGINEERING',
+            hookFormulaToReplicate: 'Contrast high-tech automation with irreplaceable human empathy',
+            adaptedScriptPremise: 'We built neural networks with 100 billion parameters, but none can match a mother\'s sixth sense.',
+            suggestedVisualScenes: [
+              'Glowing holographic neural net floating above mother\'s hands',
+              'Macro cutaway of silicon chips dissolving into warm golden light',
+              'Emotional split-screen of busy office and home dinner table',
+              'Triumphant wide cinematic shot of family reunion',
+            ],
+          },
+          story: {
+            conceptHeadline: 'माँ का सच्चा प्यार: वो 3 कड़वे बोल जो कभी अपनी माँ से मत कहना! ❤️🚩',
+            targetNiche: 'HINDI_SACRED_STORIES',
+            hookFormulaToReplicate: 'Heartfelt emotional moral warning + touching resolution',
+            adaptedScriptPremise: 'दुनिया में सब कुछ दोबारा मिल सकता है, लेकिन माँ का निस्वार्थ प्यार और आशीर्वाद कभी दोबारा नहीं मिलता।',
+            suggestedVisualScenes: [
+              '3D Pixar-style warm Indian home at dusk with mother waiting near doorway',
+              'Son realizing his mistake with deep emotional regret',
+              'Heartwarming embrace bathed in warm golden diya light',
+              'Peaceful temple morning with mother smiling lovingly',
+            ],
+          },
+        },
+        executiveSummary: 'Emotional and moral reels thrive on relatable human pain and deep cultural resonance. Replicating this pacing guarantees viral sharing.',
+      };
+    }
+
     return {
       hook: {
         first3SecondsVisual: 'High-contrast motion with sudden zoom-in on central subject and animated bold text overlay.',

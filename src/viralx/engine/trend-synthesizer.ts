@@ -261,12 +261,21 @@ Return STRICT JSON:
    */
   public async generateVoiceover(script: string, channel: ChannelType, outputPath: string): Promise<string> {
     const isTech = channel === 'TECH_MEME_CHANNEL';
-    const voice = isTech
-      ? (process.env.VOICE_NAME || CONFIG.accounts.tech.voice || 'hi-IN-MadhurNeural')
-      : (process.env.HINDI_VOICE || CONFIG.accounts.story.voice || 'hi-IN-MadhurNeural');
+    const hasDevanagari = /[\u0900-\u097F]/.test(script);
+
+    // If script contains Hindi Devanagari text, an English voice (en-US-*) CANNOT pronounce it
+    // and will drop words producing an empty/1-second silent audio file!
+    let voice: string;
+    if (hasDevanagari) {
+      voice = process.env.HINDI_VOICE || 'hi-IN-MadhurNeural';
+    } else {
+      voice = isTech
+        ? (process.env.VOICE_NAME || CONFIG.accounts.tech.voice || 'hi-IN-MadhurNeural')
+        : (process.env.HINDI_VOICE || CONFIG.accounts.story.voice || 'hi-IN-MadhurNeural');
+    }
 
     // Calibrated prosody: slightly slower with deeper resonance for dramatic storytelling
-    const options = isTech
+    const options = isTech && !hasDevanagari
       ? { rate: '+2%', pitch: '+0Hz' }
       : { rate: '-4%', pitch: '-2Hz' };
 
@@ -278,6 +287,20 @@ Return STRICT JSON:
       if (fs.existsSync(outputPath)) fs.unlinkSync(outputPath);
       fs.renameSync(res.audioFilePath, outputPath);
     }
+
+    // Safety duration check: if audio is unexpectedly short, retry with Hindi Madhur
+    try {
+      const probeOut = execSync(`ffprobe -i "${outputPath}" -show_entries format=duration -v quiet -of csv="p=0"`, { encoding: 'utf-8' });
+      const dur = parseFloat(probeOut.trim());
+      if (!isNaN(dur) && dur < 8.0 && script.length > 50) {
+        console.warn(`[Audio Engine] Warning: Narration audio is unusually short (${dur.toFixed(1)}s for ${script.length} chars). Retrying with hi-IN-MadhurNeural...`);
+        const retryRes = await synthesizeSpeech('hi-IN-MadhurNeural', outDir, script, { rate: '-4%', pitch: '-2Hz' });
+        if (retryRes?.audioFilePath && retryRes.audioFilePath !== outputPath) {
+          if (fs.existsSync(outputPath)) fs.unlinkSync(outputPath);
+          fs.renameSync(retryRes.audioFilePath, outputPath);
+        }
+      }
+    } catch {}
 
     console.log(`[Audio Engine] ✓ Narration audio ready: ${outputPath}`);
     return outputPath;
@@ -492,7 +515,12 @@ Return STRICT JSON:
     try {
       const probeOut = execSync(`ffprobe -i "${audioPath}" -show_entries format=duration -v quiet -of csv="p=0"`, { encoding: 'utf-8' });
       const val = parseFloat(probeOut.trim());
-      if (!isNaN(val) && val > 0) totalDur = val;
+      if (!isNaN(val) && val >= 10.0) {
+        totalDur = val;
+      } else if (!isNaN(val) && val < 10.0) {
+        console.warn(`[Trend Synthesizer] Warning: Probed audio is only ${val}s. Enforcing minimum 24.0s reel duration.`);
+        totalDur = Math.max(24.0, val);
+      }
     } catch {}
 
     // 2b. Transcribe Audio with Whisper for Exact Word-Level Timestamps
