@@ -433,11 +433,10 @@ Return STRICT JSON matching this schema:
 
     const candidateModels = [
       this.model,
-      'gemini-2.5-flash',
-      'gemini-2.0-flash',
-      'gemini-1.5-flash',
-      'gemini-3.1-flash-lite',
+      'gemini-3.5-flash-lite',
+      'gemini-3.8-flash',
       'gemini-3-flash-preview',
+      'gemini-3.1-flash-lite',
       'gemini-flash-latest',
     ];
     let parsedResult: any = null;
@@ -479,7 +478,7 @@ Return STRICT JSON matching this schema:
     // If multimodal file-based reasoning didn't succeed, fallback to metadata/text reasoning before resorting to hardcoded defaults
     if (!parsedResult) {
       console.log(`[Reel Deconstructor] Multimodal file reasoning unavailable; attempting text/metadata deconstruction for "${titleHint}"...`);
-      for (const modelName of ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash', this.model]) {
+      for (const modelName of ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3-flash-preview', this.model]) {
         try {
           const textRes = await axios.post(
             `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${this.apiKey}`,

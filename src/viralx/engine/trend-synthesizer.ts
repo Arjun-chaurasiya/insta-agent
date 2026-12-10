@@ -92,22 +92,37 @@ export class TrendSynthesizer {
       : this.buildTechPlanPrompt(deconstruction, adaptation, topicNoteText);
 
     let parsedPlan: any = null;
-    try {
-      const res = await axios.post(
-        `https://generativelanguage.googleapis.com/v1beta/models/${this.model}:generateContent?key=${this.apiKey}`,
-        {
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: 'application/json' },
-        },
-        { timeout: 45000 }
-      );
+    const candidateModels = [
+      this.model,
+      'gemini-3.5-flash-lite',
+      'gemini-3.8-flash',
+      'gemini-3-flash-preview',
+      'gemini-3.1-flash-lite',
+    ];
 
-      const raw = res.data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (raw) {
-        parsedPlan = JSON.parse(raw);
+    for (const modelName of candidateModels) {
+      try {
+        const res = await axios.post(
+          `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${this.apiKey}`,
+          {
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: 'application/json' },
+          },
+          { timeout: 45000 }
+        );
+
+        let raw = res.data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (raw) {
+          raw = raw.replace(/^```json\s*/i, '').replace(/\s*```$/i, '').trim();
+          parsedPlan = JSON.parse(raw);
+          if (parsedPlan?.headline && parsedPlan?.voiceoverScript && parsedPlan?.scenes) {
+            console.log(`[Trend Synthesizer] ✓ Plan successfully formulated via ${modelName}!`);
+            break;
+          }
+        }
+      } catch (err: any) {
+        console.warn(`[Trend Synthesizer] Model ${modelName} note:`, err.response?.data?.error?.message || err.message);
       }
-    } catch (err: any) {
-      console.warn(`[Trend Synthesizer] AI plan generation error:`, err.message);
     }
 
     if (!parsedPlan || !parsedPlan.headline) {
