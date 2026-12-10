@@ -1,40 +1,39 @@
 # ⚡ Latest Tech & Meme Run (@officeseghartak97)
-*Generated: 12/9/2026, 5:14:49 PM*
+*Generated: 12/10/2026, 4:22:16 AM*
 
 ---
 
 ## 🚀 Post Overview
-- **Headline**: Amazon Just Declared War on Microsoft Office! 🚀🤖
-- **Format**: `REEL_NEWS`
-- **Engine Mode**: 100% Prompt-based Google Veo 3.1 Lite AI Video
-- **Summary**: AWS has dropped 'Quick', an AI-native productivity suite built strictly for AI agents. Corporate office software will never be the same again.
-- **Live Instagram Post**: [Watch on Instagram](https://www.instagram.com/reel/DgvFyjvyHqf/)
-- **Media CDN Link**: [Download Asset](https://github.com/Arjun-chaurasiya/insta-agent/releases/download/post-1796836446581/tech-animated-reel-1796836247012.mp4)
+- **Headline**: When You Become 'The IT Department' For Your Entire Family 💀🔌
+- **Format**: `IMAGE_MEME`
+- **Engine Mode**: High-Res Portrait Meme Card (1080x1350)
+- **Summary**: Software engineers and IT professionals everywhere know the pain of being volunteered as the family's 24/7 technical support hotline. From fixing the Wi-Fi to debugging a printer, nobody escapes the IT curse.
+- **Live Instagram Post**: [Watch on Instagram](https://www.instagram.com/p/DgwSNniIeiE/)
+- **Media CDN Link**: [Download Asset](https://github.com/Arjun-chaurasiya/insta-agent/releases/download/post-1796876516935/meme-1796876514009.png)
 
 ---
 
 ## 📝 Script / Narration
-> "Amazon is coming straight for Microsoft Office! AWS just launched 'Quick', a brand new AI-powered office suite built purely for AI agents to collaborate. Say goodbye to manual spreadsheets and hello to autonomous agents doing your paperwork!"
+> "Software engineers and IT professionals everywhere know the pain of being volunteered as the family's 24/7 technical support hotline. From fixing the Wi-Fi to debugging a printer, nobody escapes the IT curse."
 
 ---
 
-## 💡 Key Bullet Points & Scene Takeaways
-1. AWS launches AI-native office suite
-2. Built for autonomous AI agents
-3. Challenging Microsoft and Google dominance
+## 🎭 Meme Details
+- **Setup**: "🧑‍💻 Me (Senior Cloud Architect): Explaining distributed microservice architecture to my manager 🧠🔥"
+- **Punchline**: "💀 My Mom: 'Can you fix the TV remote? Netflix is speaking Spanish again 📺🤡'"
 
 
 ---
 
 ## 🏷️ Caption & Hashtags
 ```
-Amazon Just Declared War on Microsoft Office! 🚀🤖
+When You Become 'The IT Department' For Your Entire Family 💀🔌
 
-• AWS launches AI-native office suite
-• Built for autonomous AI agents
-• Challenging Microsoft and Google dominance
+• Unpaid family tech support
+• Printers are pure evil
+• Wi-Fi is everyone's lifeline
 
-#OfficeSeGharTak #ProgrammerHumor #DeveloperMemes #CorporateLife #TechNews #AI #CodingLife
+#OfficeSeGharTak #ProgrammerHumor #DeveloperMemes #CorporateLife #TechSupport #ITLife #CodingLife
 ```
 
 ---
