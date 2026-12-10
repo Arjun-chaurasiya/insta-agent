@@ -406,12 +406,32 @@ export class TelegramViralBot {
     this.lastTaskByChat.set(String(chatId), task.id);
     if (this.deconstructions.size > 50) this.deconstructions.delete(this.deconstructions.keys().next().value!);
 
-    const hook = deconstruction.hook;
-    const pacing = deconstruction.pacing;
+    const hook = deconstruction.hook || {
+      hookCategory: 'CURIOSITY_GAP',
+      predictedRetentionScore: 85,
+      whyItStopsTheScroll: 'Creates cognitive curiosity gap.',
+      first3SecondsVisual: 'High-contrast visual pattern interrupt.',
+      firstSentenceSpoken: 'Engaging opening question.',
+      patternInterruptType: 'Visual anomaly',
+    };
+    const pacing = deconstruction.pacing || {
+      sceneCutFrequencySec: 2.8,
+      speakingRateWPM: 150,
+      estimatedDurationSec: 30,
+      narrativeArc: {
+        hook: 'Hook',
+        risingAction: 'Rising action',
+        turningPoint: 'Turning point',
+        resolutionOrPayoff: 'Payoff',
+        callToAction: 'Follow',
+      },
+    };
     const detectedChannel = this.autoDetectChannel(deconstruction, userText);
     const isTech = detectedChannel === 'TECH_MEME_CHANNEL';
     const channelLabel = isTech ? 'Office Se Ghar Tak (@officeseghartak97)' : 'Kahani Ki Duniya (@kahanikiduniya58)';
-    const chosenAdaptation = isTech ? deconstruction.adaptations.tech : deconstruction.adaptations.story;
+    const chosenAdaptation = isTech
+      ? (deconstruction.adaptations?.tech || { conceptHeadline: 'Engineering Breakthrough', hookFormulaToReplicate: 'Mystery' })
+      : (deconstruction.adaptations?.story || { conceptHeadline: 'Sacred Wisdom Story', hookFormulaToReplicate: 'Mystery' });
 
     const inlineKeyboard = {
       inline_keyboard: [

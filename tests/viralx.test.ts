@@ -480,6 +480,20 @@ async function runViralXTests() {
     assert(Boolean(sampleDeconstruction.adaptations.tech.conceptHeadline), 'Contains Tech channel adaptation blueprint');
     assert(Boolean(sampleDeconstruction.adaptations.story.conceptHeadline), 'Contains Story channel adaptation blueprint');
 
+    // Test robustness against incomplete/undefined hook structure
+    const incompleteDeconstruction: any = {
+      sourceUrl: 'https://instagram.com/reel/12345',
+      originalTitle: 'Incomplete Test Reel',
+      deconstructedAt: new Date().toISOString(),
+    };
+    let threwOnMissingHook = false;
+    try {
+      (deconstructor as any).saveDeconstructionReport(incompleteDeconstruction);
+    } catch {
+      threwOnMissingHook = true;
+    }
+    assert(!threwOnMissingHook, 'saveDeconstructionReport gracefully handles undefined hook without throwing TypeError');
+
     // Test Trend Synthesizer Plan Generation
     const synthesizer = new TrendSynthesizer();
     assert(synthesizer !== null, 'TrendSynthesizer successfully instantiated');

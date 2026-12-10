@@ -348,20 +348,68 @@ Return STRICT JSON matching this schema:
           { timeout: 60000 }
         );
 
-        const raw = res.data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        let raw = res.data?.candidates?.[0]?.content?.parts?.[0]?.text;
         if (raw) {
-          parsedResult = JSON.parse(raw);
-          break;
+          raw = raw.replace(/^```json\s*/i, '').replace(/\s*```$/i, '').trim();
+          try {
+            parsedResult = JSON.parse(raw);
+            if (parsedResult?.deconstruction) parsedResult = parsedResult.deconstruction;
+            else if (parsedResult?.data) parsedResult = parsedResult.data;
+            else if (parsedResult?.analysis) parsedResult = parsedResult.analysis;
+            else if (Array.isArray(parsedResult) && parsedResult.length > 0) parsedResult = parsedResult[0];
+
+            if (parsedResult && parsedResult.hook && parsedResult.adaptations) {
+              break;
+            }
+          } catch (pErr: any) {
+            console.warn(`[Reel Deconstructor] Model ${modelName} JSON parse error:`, pErr.message);
+          }
         }
       } catch (err: any) {
         console.warn(`[Reel Deconstructor] Model ${modelName} note:`, err.response?.data?.error?.message || err.message);
       }
     }
 
-    if (!parsedResult) {
-      console.log(`[Reel Deconstructor] Using structured fallback analysis for ${titleHint}`);
-      parsedResult = this.buildFallbackDeconstruction(titleHint, authorHint);
-    }
+    const fallback = this.buildFallbackDeconstruction(titleHint, authorHint);
+
+    const mergedResult = {
+      ...fallback,
+      ...(parsedResult || {}),
+      hook: {
+        ...fallback.hook,
+        ...(parsedResult?.hook || {}),
+      },
+      pacing: {
+        ...fallback.pacing,
+        ...(parsedResult?.pacing || {}),
+        narrativeArc: {
+          ...fallback.pacing.narrativeArc,
+          ...(parsedResult?.pacing?.narrativeArc || {}),
+        },
+      },
+      visualStyle: {
+        ...fallback.visualStyle,
+        ...(parsedResult?.visualStyle || {}),
+        subtitlePacingAndStyle: {
+          ...fallback.visualStyle.subtitlePacingAndStyle,
+          ...(parsedResult?.visualStyle?.subtitlePacingAndStyle || {}),
+        },
+      },
+      adaptations: {
+        ...fallback.adaptations,
+        ...(parsedResult?.adaptations || {}),
+        tech: {
+          ...fallback.adaptations.tech,
+          ...(parsedResult?.adaptations?.tech || {}),
+        },
+        story: {
+          ...fallback.adaptations.story,
+          ...(parsedResult?.adaptations?.story || {}),
+        },
+      },
+      executiveSummary: parsedResult?.executiveSummary || fallback.executiveSummary,
+      viralPsychologyTrigger: parsedResult?.viralPsychologyTrigger || fallback.viralPsychologyTrigger,
+    };
 
     const deconstruction: ReelDeconstruction = {
       sourceUrl: videoPathOrUrl,
@@ -369,12 +417,12 @@ Return STRICT JSON matching this schema:
       originalAuthor: authorHint,
       downloadedVideoPath: localVideoPath,
       deconstructedAt: new Date().toISOString(),
-      hook: parsedResult.hook,
-      pacing: parsedResult.pacing,
-      visualStyle: parsedResult.visualStyle,
-      viralPsychologyTrigger: parsedResult.viralPsychologyTrigger,
-      adaptations: parsedResult.adaptations,
-      executiveSummary: parsedResult.executiveSummary,
+      hook: mergedResult.hook,
+      pacing: mergedResult.pacing,
+      visualStyle: mergedResult.visualStyle,
+      viralPsychologyTrigger: mergedResult.viralPsychologyTrigger,
+      adaptations: mergedResult.adaptations,
+      executiveSummary: mergedResult.executiveSummary,
     };
 
     // Save deconstruction report to disk
@@ -395,6 +443,52 @@ Return STRICT JSON matching this schema:
     const filePath = path.join(reportsDir, `${Date.now()}-${slug}.json`);
     fs.writeFileSync(filePath, JSON.stringify(d, null, 2), 'utf-8');
 
+    const hook = d.hook || {
+      first3SecondsVisual: 'High-contrast visual pattern interrupt.',
+      firstSentenceSpoken: 'Engaging opening question.',
+      hookCategory: 'CURIOSITY_GAP',
+      patternInterruptType: 'Visual anomaly',
+      whyItStopsTheScroll: 'Creates cognitive curiosity gap.',
+      predictedRetentionScore: 85,
+    };
+
+    const pacing = d.pacing || {
+      estimatedDurationSec: 30,
+      sceneCutFrequencySec: 2.8,
+      speakingRateWPM: 150,
+      narrativeArc: {
+        hook: 'Start with high-stakes dilemma.',
+        risingAction: 'Rising conflict and tension.',
+        turningPoint: 'Clever breakthrough.',
+        resolutionOrPayoff: 'Satisfying payoff.',
+        callToAction: 'Follow for more.',
+      },
+    };
+
+    const visualStyle = d.visualStyle || {
+      artStyle: '3D_ANIMATION',
+      cameraDynamics: 'Continuous dynamic push-in',
+      colorGradingAndMood: 'Cinematic volumetric',
+      subtitlePacingAndStyle: { placement: 'Center', highlightColors: ['#FFD700'], wordCadence: '2-3 words' },
+    };
+
+    const adaptations = d.adaptations || {
+      tech: {
+        conceptHeadline: 'Engineering Breakthrough',
+        targetNiche: 'TECH_ENGINEERING',
+        hookFormulaToReplicate: 'Mystery',
+        adaptedScriptPremise: 'Fascinating engineering reality',
+        suggestedVisualScenes: ['Scene 1', 'Scene 2', 'Scene 3', 'Scene 4'],
+      },
+      story: {
+        conceptHeadline: 'Ancient Wisdom Story',
+        targetNiche: 'HINDI_SACRED_STORIES',
+        hookFormulaToReplicate: 'Mystery',
+        adaptedScriptPremise: 'Profound mythological insight',
+        suggestedVisualScenes: ['Scene 1', 'Scene 2', 'Scene 3', 'Scene 4'],
+      },
+    };
+
     // Also update a markdown report
     const mdPath = path.resolve('reports/LATEST_DECONSTRUCTION.md');
     const mdContent = `# 🧬 Viral Reel Deconstruction Report
@@ -404,56 +498,56 @@ Return STRICT JSON matching this schema:
 ---
 
 ## 🎯 Executive Summary
-> "${d.executiveSummary}"
+> "${d.executiveSummary || 'Algorithmic retention analysis'}"
 
 ---
 
 ## ⚡ Hook DNA (First 3 Seconds)
-- **Visual Hook:** ${d.hook.first3SecondsVisual}
-- **Audio Hook:** "${d.hook.firstSentenceSpoken}"
-- **Hook Category:** \`${d.hook.hookCategory}\`
-- **Pattern Interrupt:** ${d.hook.patternInterruptType}
-- **Scroll-Stopping Reason:** ${d.hook.whyItStopsTheScroll}
-- **Predicted Retention Score:** **${d.hook.predictedRetentionScore}/100**
+- **Visual Hook:** ${hook.first3SecondsVisual}
+- **Audio Hook:** "${hook.firstSentenceSpoken}"
+- **Hook Category:** \`${hook.hookCategory}\`
+- **Pattern Interrupt:** ${hook.patternInterruptType}
+- **Scroll-Stopping Reason:** ${hook.whyItStopsTheScroll}
+- **Predicted Retention Score:** **${hook.predictedRetentionScore}/100**
 
 ---
 
 ## ⏱️ Pacing & Narrative Rhythm
-- **Duration:** ${d.pacing.estimatedDurationSec}s
-- **Scene Cut Frequency:** Every ${d.pacing.sceneCutFrequencySec}s
-- **Speaking Speed:** ${d.pacing.speakingRateWPM} Words/Min
+- **Duration:** ${pacing.estimatedDurationSec}s
+- **Scene Cut Frequency:** Every ${pacing.sceneCutFrequencySec}s
+- **Speaking Speed:** ${pacing.speakingRateWPM} Words/Min
 - **Narrative Arc:**
-  1. **Hook:** ${d.pacing.narrativeArc.hook}
-  2. **Rising Action:** ${d.pacing.narrativeArc.risingAction}
-  3. **Climax / Turning Point:** ${d.pacing.narrativeArc.turningPoint}
-  4. **Payoff:** ${d.pacing.narrativeArc.resolutionOrPayoff}
-  5. **CTA:** ${d.pacing.narrativeArc.callToAction}
+  1. **Hook:** ${pacing.narrativeArc?.hook || 'Hook'}
+  2. **Rising Action:** ${pacing.narrativeArc?.risingAction || 'Rising action'}
+  3. **Climax / Turning Point:** ${pacing.narrativeArc?.turningPoint || 'Turning point'}
+  4. **Payoff:** ${pacing.narrativeArc?.resolutionOrPayoff || 'Payoff'}
+  5. **CTA:** ${pacing.narrativeArc?.callToAction || 'Follow'}
 
 ---
 
 ## 🎨 Visual Style & Production
-- **Style:** \`${d.visualStyle.artStyle}\`
-- **Camera Movement:** ${d.visualStyle.cameraDynamics}
-- **Color Grading:** ${d.visualStyle.colorGradingAndMood}
-- **Subtitle Styling:** ${d.visualStyle.subtitlePacingAndStyle.placement} (${d.visualStyle.subtitlePacingAndStyle.wordCadence})
+- **Style:** \`${visualStyle.artStyle}\`
+- **Camera Movement:** ${visualStyle.cameraDynamics}
+- **Color Grading:** ${visualStyle.colorGradingAndMood}
+- **Subtitle Styling:** ${visualStyle.subtitlePacingAndStyle?.placement || 'Center'} (${visualStyle.subtitlePacingAndStyle?.wordCadence || 'Fast'})
 
 ---
 
 ## 🚀 Cloning Blueprints
 
 ### 1. For @officeseghartak97 (Tech / Engineering)
-- **Concept:** **${d.adaptations.tech.conceptHeadline}**
-- **Hook Formula:** ${d.adaptations.tech.hookFormulaToReplicate}
-- **Script Premise:** ${d.adaptations.tech.adaptedScriptPremise}
+- **Concept:** **${adaptations.tech?.conceptHeadline || 'Tech Concept'}**
+- **Hook Formula:** ${adaptations.tech?.hookFormulaToReplicate || 'Mystery'}
+- **Script Premise:** ${adaptations.tech?.adaptedScriptPremise || 'Script premise'}
 - **Scenes:**
-${d.adaptations.tech.suggestedVisualScenes.map((s, idx) => `  ${idx + 1}. ${s}`).join('\n')}
+${(adaptations.tech?.suggestedVisualScenes || []).map((s, idx) => `  ${idx + 1}. ${s}`).join('\n')}
 
 ### 2. For @kahanikiduniya58 (Hindi Sacred Stories)
-- **Concept:** **${d.adaptations.story.conceptHeadline}**
-- **Hook Formula:** ${d.adaptations.story.hookFormulaToReplicate}
-- **Script Premise:** ${d.adaptations.story.adaptedScriptPremise}
+- **Concept:** **${adaptations.story?.conceptHeadline || 'Story Concept'}**
+- **Hook Formula:** ${adaptations.story?.hookFormulaToReplicate || 'Mystery'}
+- **Script Premise:** ${adaptations.story?.adaptedScriptPremise || 'Script premise'}
 - **Scenes:**
-${d.adaptations.story.suggestedVisualScenes.map((s, idx) => `  ${idx + 1}. ${s}`).join('\n')}
+${(adaptations.story?.suggestedVisualScenes || []).map((s, idx) => `  ${idx + 1}. ${s}`).join('\n')}
 `;
 
     fs.writeFileSync(mdPath, mdContent, 'utf-8');
