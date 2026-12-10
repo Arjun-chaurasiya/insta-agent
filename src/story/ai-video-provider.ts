@@ -712,6 +712,7 @@ export class AIVideoProviderRegistry {
         return await this.footageFrom(provider, req, outputDir);
       } catch (err: any) {
         console.error(`[VideoProviderRegistry] CRITICAL: Footage via ${provider.name} failed for Scene ${req.sceneIndex + 1}: ${err.message}`);
+        console.error(err.stack);
         errors.push(`${provider.name}: ${err.message}`);
       }
     }
