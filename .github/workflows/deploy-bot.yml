@@ -94,9 +94,9 @@ jobs:
       - name: Set up gcloud
         uses: google-github-actions/setup-gcloud@v2
 
-      # Only the image changes; env vars, secrets, scaling and service account stay as configured on the service
+      # Image + memory (Remotion's Chrome render needs >2Gi); env vars, secrets, scaling and service account stay as configured on the service
       - name: Deploy to Cloud Run
         run: |
           IMAGE="${REGION}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${REPO}/${SERVICE}:${GITHUB_SHA}"
-          gcloud run deploy "${SERVICE}" --project "${{ secrets.GCP_PROJECT_ID }}" --region "${REGION}" --image "${IMAGE}" --quiet
+          gcloud run deploy "${SERVICE}" --project "${{ secrets.GCP_PROJECT_ID }}" --region "${REGION}" --image "${IMAGE}" --memory 4Gi --quiet
           echo "### ✅ Deployed \`${SERVICE}\` @ \`${GITHUB_SHA::7}\`" >> "$GITHUB_STEP_SUMMARY"

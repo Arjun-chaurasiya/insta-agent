@@ -1,6 +1,7 @@
 FROM node:20-bookworm-slim
 
-# Install system dependencies: ffmpeg, python3, pip, git, curl, ca-certificates, gh CLI
+# Install system dependencies: ffmpeg, python3, pip, git, curl, ca-certificates, gh CLI,
+# plus the shared libs Remotion's Chrome Headless Shell needs (remotion.dev/docs/miscellaneous/linux-dependencies)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg \
     python3 \
@@ -8,6 +9,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
     curl \
     ca-certificates \
+    libnss3 libdbus-1-3 libatk1.0-0 libgbm1 libasound2 libxrandr2 libxkbcommon0 libxfixes3 \
+    libxcomposite1 libxdamage1 libatk-bridge2.0-0 libpango-1.0-0 libcairo2 libcups2 \
     && mkdir -p -m 755 /etc/apt/keyrings \
     && curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | tee /etc/apt/keyrings/githubcli-archive-keyring.gpg > /dev/null \
     && chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg \
@@ -21,6 +24,8 @@ WORKDIR /app
 # Copy package files and install production dependencies
 COPY package*.json tsconfig.json ./
 RUN npm ci
+# Bake Chrome into the image: a runtime download lands in Cloud Run's in-memory filesystem and eats the RAM limit
+RUN node -e "import('@remotion/renderer').then(r => r.ensureBrowser())"
 
 # Copy source code, assets, and tests
 COPY src/ ./src/
