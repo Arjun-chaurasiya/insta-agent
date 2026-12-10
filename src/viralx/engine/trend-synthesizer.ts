@@ -28,6 +28,17 @@ export interface SynthesizedReelPlan {
   headline: string;
   targetChannel: ChannelType;
   voiceoverScript: string;
+  characters?: {
+    name: string;
+    gender?: 'male' | 'female';
+    ageGroup?: 'child' | 'young' | 'adult' | 'elder';
+    skinTone?: string;
+    hairStyle?: string;
+    outfit?: string;
+    primaryColor?: string;
+    secondaryColor?: string;
+    distinctiveFeatures?: string[];
+  }[];
   scenes: {
     badge: string;
     title: string;
@@ -76,63 +87,9 @@ export class TrendSynthesizer {
 
     const topicNoteText = customTopicNotes ? `\nUser's Custom Direction/Topic: "${customTopicNotes}"` : '';
 
-    const prompt = `You are the Executive Director of Cinematic Viral Videos for ${channel === 'TECH_MEME_CHANNEL' ? '@officeseghartak97 (Tech & Megastructures)' : '@kahanikiduniya58 (Hindi Sacred Stories & Ramayana)'}.
-We just reverse-engineered a viral short-form video that has an algorithmic retention score of ${deconstruction.hook.predictedRetentionScore}/100.
-
-VIRAL BLUEPRINT TO MIRROR:
-- Hook Type: ${deconstruction.hook.hookCategory}
-- Opening Pattern Interrupt: ${deconstruction.hook.patternInterruptType}
-- Narrative Arc: Hook (${deconstruction.pacing.narrativeArc.hook}) -> Tension (${deconstruction.pacing.narrativeArc.risingAction}) -> Climax (${deconstruction.pacing.narrativeArc.turningPoint}) -> Payoff (${deconstruction.pacing.narrativeArc.resolutionOrPayoff})
-- Recommended Angle: ${adaptation.conceptHeadline}
-- Hook Formula: ${adaptation.hookFormulaToReplicate}
-${topicNoteText}
-
-CRITICAL VISUAL PROMPTING MANDATES FOR THE 3D AI VIDEO GENERATOR:
-1. "SHOW, DON'T TELL": Absolutely NO slides, NO bullet points, NO PowerPoint cards, NO 2D cartoon drawings. Every scene must be a ${channel === 'TECH_MEME_CHANNEL' ? 'photoreal 3D cinematic CGI' : 'stylised Pixar-like 3D animated'} motion clip.
-2. VISUAL ANOMALY / IMPOSSIBLE HOOK (Scene 1): Create an arresting, mind-bending visual spectacle in the first 3 seconds (e.g. an impossible density of commercial airliners flying through sunset clouds with expanding holographic radar rings, or an underwater camera descending into deep bioluminescent ocean depths showing glowing optic cables).
-3. POV & SCALE: Use cockpit perspectives, macro close-ups of mechanical parts (glowing titanium turbines, robotic submersibles, optical fiber glass strands), and extreme drone aerials.
-4. LIGHTING & ATMOSPHERE: Specify Unreal Engine 5 aesthetic, volumetric fog, Octane ray-traced reflections, golden hour sunset, anamorphic lens flares.
-5. CAMERA CHOREOGRAPHY: Give every scene ONE specific camera move (slow push-in, orbital tracking, high-speed fly-through, crane reveal) and vary it between scenes.
-6. FORMAT: ${VISUAL_PROMPT_RULES}
-
-TASK:
-Craft a 100% ORIGINAL, BRAND NEW viral short-form reel script for our channel that replicates this exact pacing and retention rhythm.
-${channel === 'TECH_MEME_CHANNEL' ? 'Language: Engaging Hindi / Hinglish. Clear, fascinating, fast-paced (25-35 seconds).' : 'Language: Pure, inspiring, emotional Hindi (शुद्ध हिंदी). Satisfying story arc with moral (30-40 seconds).'}
-
-Return STRICT JSON:
-{
-  "headline": "Catchy short headline with emojis (under 60 chars)",
-  "voiceoverScript": "Complete spoken Hindi narration script ready for TTS",
-  "scenes": [
-    {
-      "badge": "✨ शुरुआती मोड़",
-      "title": "Scene 1 Headline",
-      "description": "Short 1-line subtitle for overlay",
-      "visualPrompt": "Photorealistic 3D CGI animation prompt for Google Veo video generator describing visual anomaly and camera movement"
-    },
-    {
-      "badge": "⚡ बड़ी चुनौती",
-      "title": "Scene 2 Headline",
-      "description": "Short 1-line subtitle for overlay",
-      "visualPrompt": "Photorealistic 3D CGI animation prompt for Google Veo video generator describing mechanical obstacle or cockpit POV"
-    },
-    {
-      "badge": "🔥 रोमांचक मोड़",
-      "title": "Scene 3 Headline",
-      "description": "Short 1-line subtitle for overlay",
-      "visualPrompt": "Photorealistic 3D CGI animation prompt for Google Veo video generator describing the technical turning mechanism"
-    },
-    {
-      "badge": "🌟 समाधान व सीख",
-      "title": "Scene 4 Headline",
-      "description": "Short 1-line subtitle for overlay",
-      "visualPrompt": "Photorealistic 3D CGI animation prompt for Google Veo video generator describing triumphant wide cinematic reveal"
-    }
-  ],
-  "caption": "Full body text for Instagram & Facebook caption",
-  "hashtags": "#hashtag1 #hashtag2 ...",
-  "engagementQuestion": "A provocative question to ask the audience in the comments"
-}`;
+    const prompt = channel === 'STORY_CHANNEL'
+      ? this.buildStoryPlanPrompt(deconstruction, adaptation, topicNoteText)
+      : this.buildTechPlanPrompt(deconstruction, adaptation, topicNoteText);
 
     let parsedPlan: any = null;
     try {
@@ -162,6 +119,7 @@ Return STRICT JSON:
       headline: parsedPlan.headline,
       targetChannel: channel,
       voiceoverScript: parsedPlan.voiceoverScript,
+      characters: parsedPlan.characters || [],
       scenes: parsedPlan.scenes,
       caption: parsedPlan.caption,
       hashtags: parsedPlan.hashtags,
@@ -169,18 +127,153 @@ Return STRICT JSON:
     };
   }
 
+  private buildStoryPlanPrompt(deconstruction: ReelDeconstruction, adaptation: any, topicNoteText: string): string {
+    return `You are the Master Storyteller & Creative Director for @kahanikiduniya58 (Hindi Sacred Stories, Indian Mythology, Ramayana & Historical Wisdom).
+We are reverse-engineering a viral short-form video (${deconstruction.hook.predictedRetentionScore}/100 retention) to create an authentic, mesmerizing Hindi wisdom/mythological reel.
+
+VIRAL BLUEPRINT:
+- Hook Type: ${deconstruction.hook.hookCategory}
+- Opening Pattern Interrupt: ${deconstruction.hook.patternInterruptType}
+- Recommended Angle: ${adaptation.conceptHeadline}
+- Hook Formula: ${adaptation.hookFormulaToReplicate}
+${topicNoteText}
+
+MANDATORY AESTHETIC & CHARACTER RULES (STORY CHANNEL):
+1. PURE VEDIC / HISTORICAL / FOLKLORE AESTHETIC:
+   - Absolutely NO modern sci-fi: NO robots, NO robotic hands, NO fiber optics, NO mechanical cockpits, NO airplanes, NO modern gadgets, NO slides or 2D cartoons.
+   - Art Style: High-end 3D Cinematic Pixar/Studio Ghibli aesthetic or Unreal Engine 5 mythological realism with warm volumetric temple lighting, glowing clay diyas, carved sandalwood palace pillars, flowing silk dhotis, ornate golden mukuts (crowns), and sacred atmospheric mist.
+2. CHARACTER CONSISTENCY (MANDATORY):
+   - Define the main 1-2 characters in the "characters" array with precise physical traits (skinTone, hairStyle, outfit, primaryColor, secondaryColor).
+   - In EVERY scene's "visualPrompt", explicitly name and describe the character using these EXACT SAME physical traits so their face, hair, and clothing remain 100% identical and consistent across all scenes!
+3. 4-SCENE NARRATIVE ARC:
+   - Scene 1 (Beginning / Hook): An arresting emotional or mystical dilemma in royal/sacred setting.
+   - Scene 2 (Rising Conflict): Intimate dialogue, high-stakes dispute, or puzzling test.
+   - Scene 3 (Turning Point): The clever realization, profound insight, or moral test.
+   - Scene 4 (Heartwarming Resolution & Moral Payoff): Triumphant resolution with peaceful atmosphere and clear moral lesson ("सीख: ...").
+4. SCRIPT & VOICE:
+   - Pure, emotional Hindi (शुद्ध और भावपूर्ण हिंदी). 30-40 seconds spoken.
+
+Return STRICT JSON:
+{
+  "headline": "Catchy Hindi headline with emojis (under 60 chars)",
+  "voiceoverScript": "Complete spoken Hindi narration script ready for TTS concluding with a clear moral (सीख: ...)",
+  "characters": [
+    {
+      "name": "Character Name (e.g. Birbal / Hanuman / Sage)",
+      "gender": "male" | "female",
+      "ageGroup": "young" | "adult" | "elder",
+      "skinTone": "warm brown" | "golden tan" | "wheatish",
+      "hairStyle": "neat traditional turban / flowing black hair",
+      "outfit": "traditional Indian silk attire description",
+      "primaryColor": "saffron" | "crimson" | "royal blue" | "gold",
+      "secondaryColor": "white" | "gold" | "emerald"
+    }
+  ],
+  "scenes": [
+    {
+      "badge": "✨ शुरुआत",
+      "title": "Scene 1 Headline",
+      "description": "Short subtitle overlay",
+      "visualPrompt": "Detailed 3D Pixar/Unreal Engine 5 cinematic prompt describing character actions, traditional attire, palace/temple setting, warm volumetric lighting, slow dynamic camera push-in, 9:16 vertical format (NO modern tech)"
+    },
+    {
+      "badge": "⚡ चुनौती",
+      "title": "Scene 2 Headline",
+      "description": "Short subtitle overlay",
+      "visualPrompt": "Detailed 3D cinematic prompt describing character confrontation or dilemma, shallow depth of field, dramatic side lighting, 9:16 vertical format"
+    },
+    {
+      "badge": "🔥 समझदारी",
+      "title": "Scene 3 Headline",
+      "description": "Short subtitle overlay",
+      "visualPrompt": "Detailed 3D cinematic prompt describing the turning point / clever demonstration, subtle orbital camera move, glowing warm ambient light, 9:16 vertical format"
+    },
+    {
+      "badge": "🌟 सीख",
+      "title": "Scene 4 Headline",
+      "description": "Short subtitle overlay",
+      "visualPrompt": "Detailed 3D cinematic prompt describing joyful/triumphant resolution, golden hour temple rays, celebratory peaceful mood, wide camera reveal, 9:16 vertical format"
+    }
+  ],
+  "caption": "Full body text for Instagram & Facebook caption",
+  "hashtags": "#KahaniKiDuniya #HindiStories #Mythology #Birbal #MoralStory #AncientWisdom",
+  "engagementQuestion": "A thoughtful question asking viewers their answer or moral takeaway in comments"
+}`;
+  }
+
+  private buildTechPlanPrompt(deconstruction: ReelDeconstruction, adaptation: any, topicNoteText: string): string {
+    return `You are the Executive Director of Cinematic Tech Explainer Videos for @officeseghartak97 (Tech, Megastructures & Engineering).
+We are reverse-engineering a viral short-form video (${deconstruction.hook.predictedRetentionScore}/100 retention) to create a viral engineering explainer.
+
+VIRAL BLUEPRINT:
+- Hook Type: ${deconstruction.hook.hookCategory}
+- Opening Pattern Interrupt: ${deconstruction.hook.patternInterruptType}
+- Recommended Angle: ${adaptation.conceptHeadline}
+- Hook Formula: ${adaptation.hookFormulaToReplicate}
+${topicNoteText}
+
+CRITICAL MANDATES FOR THE 3D AI VIDEO GENERATOR (TECH CHANNEL):
+1. "SHOW, DON'T TELL": Absolutely NO slides, NO bullet points, NO PowerPoint cards, NO 2D cartoon drawings. Every scene must be a photoreal 3D cinematic CGI motion clip (Unreal Engine 5).
+2. VISUAL ANOMALY / IMPOSSIBLE HOOK (Scene 1): Create an arresting visual spectacle in the first 3 seconds (e.g. underwater camera descending into deep river showing cofferdam steel pillars standing against raging currents with aquatic caustics).
+3. POV & SCALE: Use split-level waterline framing, macro cutaways, internal x-ray cross-sections, and extreme drone aerials.
+4. LIGHTING & ATMOSPHERE: Unreal Engine 5 aesthetic, volumetric fog, Octane ray-traced reflections, golden hour sunset, anamorphic lens flares.
+5. CAMERA CHOREOGRAPHY: Give every scene ONE specific dynamic camera move (slow push-in, crane downward tilt, orbital tracking, fly-through).
+6. LANGUAGE: Engaging Hindi / Hinglish. Clear, fascinating, fast-paced (25-35 seconds).
+
+Return STRICT JSON:
+{
+  "headline": "Catchy short headline with emojis (under 60 chars)",
+  "voiceoverScript": "Complete spoken Hindi narration script ready for TTS",
+  "scenes": [
+    {
+      "badge": "✨ शुरुआती मोड़",
+      "title": "Scene 1 Headline",
+      "description": "Short 1-line subtitle for overlay",
+      "visualPrompt": "Photorealistic 3D CGI animation prompt for Google Veo video generator describing visual anomaly, water/mechanical physics, and camera movement"
+    },
+    {
+      "badge": "⚡ बड़ी चुनौती",
+      "title": "Scene 2 Headline",
+      "description": "Short 1-line subtitle for overlay",
+      "visualPrompt": "Photorealistic 3D CGI animation prompt for Google Veo video generator describing engineering obstacle or cross-section cutaway"
+    },
+    {
+      "badge": "🔥 रोमांचक मोड़",
+      "title": "Scene 3 Headline",
+      "description": "Short 1-line subtitle for overlay",
+      "visualPrompt": "Photorealistic 3D CGI animation prompt for Google Veo video generator describing the internal mechanical mechanism or concrete pouring"
+    },
+    {
+      "badge": "🌟 समाधान व सीख",
+      "title": "Scene 4 Headline",
+      "description": "Short 1-line subtitle for overlay",
+      "visualPrompt": "Photorealistic 3D CGI animation prompt for Google Veo video generator describing triumphant wide drone aerial reveal"
+    }
+  ],
+  "caption": "Full body text for Instagram & Facebook caption",
+  "hashtags": "#hashtag1 #hashtag2 ...",
+  "engagementQuestion": "A provocative question to ask the audience in the comments"
+}`;
+  }
+
   /**
    * Generates edge TTS narration audio file.
    */
   public async generateVoiceover(script: string, channel: ChannelType, outputPath: string): Promise<string> {
-    const voice = channel === 'TECH_MEME_CHANNEL'
-      ? (process.env.VOICE_NAME || 'hi-IN-MadhurNeural')
-      : (process.env.HINDI_VOICE || 'hi-IN-SwaraNeural');
+    const isTech = channel === 'TECH_MEME_CHANNEL';
+    const voice = isTech
+      ? (process.env.VOICE_NAME || CONFIG.accounts.tech.voice || 'hi-IN-MadhurNeural')
+      : (process.env.HINDI_VOICE || CONFIG.accounts.story.voice || 'hi-IN-MadhurNeural');
 
-    console.log(`[Audio Engine] Synthesizing high-retention narration using ${voice}...`);
+    // Calibrated prosody: slightly slower with deeper resonance for dramatic storytelling
+    const options = isTech
+      ? { rate: '+2%', pitch: '+0Hz' }
+      : { rate: '-4%', pitch: '-2Hz' };
+
+    console.log(`[Audio Engine] Synthesizing high-retention narration using ${voice} (${JSON.stringify(options)})...`);
     const outDir = path.dirname(outputPath);
     fs.mkdirSync(outDir, { recursive: true });
-    const res = await synthesizeSpeech(voice, outDir, script);
+    const res = await synthesizeSpeech(voice, outDir, script, options);
     if (res?.audioFilePath && res.audioFilePath !== outputPath) {
       if (fs.existsSync(outputPath)) fs.unlinkSync(outputPath);
       fs.renameSync(res.audioFilePath, outputPath);
@@ -213,14 +306,19 @@ Return STRICT JSON:
     const sceneDur = totalDuration / plan.scenes.length;
     const clipPaths: string[] = [];
 
-    const dummyBible: any = {
-      consistentPromptPrefix: plan.targetChannel === 'TECH_MEME_CHANNEL'
+    const isTech = plan.targetChannel === 'TECH_MEME_CHANNEL';
+    const characterBible: any = {
+      consistentPromptPrefix: isTech
         ? VISUAL_STYLES.TECH
-        : `${VISUAL_STYLES.STORY}, Indian mythological setting`,
+        : `${VISUAL_STYLES.STORY}, sacred ancient Indian heritage setting`,
       storyTheme: plan.headline,
-      artStyle: '3D Cinematic CGI Animation',
-      characters: [],
+      artStyle: isTech ? '3D Cinematic CGI Animation' : '3D Animated Cinematic Feature Film',
+      characters: plan.characters || [],
     };
+
+    const negativePrompt = isTech
+      ? 'slideshow, powerpoint, infographic, 2D cartoon, flat, blurry, distorted face, bad anatomy'
+      : 'modern clothing, suits, t-shirt, robot, sci-fi, cockpit, fiber optic, neon, modern technology, 2D cartoon, anime, flat, blurry, distorted face, bad anatomy, extra limbs, slideshow, text, watermark';
 
     for (let i = 0; i < plan.scenes.length; i++) {
       const sc = plan.scenes[i];
@@ -230,8 +328,8 @@ Return STRICT JSON:
       const req: VideoGenerationRequest = {
         sceneIndex: i,
         prompt: sc.visualPrompt,
-        negativePrompt: 'slideshow, powerpoint, infographic',
-        characterBible: dummyBible,
+        negativePrompt,
+        characterBible,
         durationSec: sceneDur,
         aspectRatio: '9:16',
       };

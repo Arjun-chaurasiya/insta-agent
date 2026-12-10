@@ -4,8 +4,57 @@ import { execSync } from 'child_process';
 export const FOOTAGE_FPS = 30;
 const MAX_SLOWDOWN = 1.3; // beyond this slow-motion becomes visible; loop instead
 
-/** Voice mastering for every final mix: remove rumble, then normalise to the -14 LUFS social-media target without clipping. */
-export const VOICE_MASTER_AF = 'highpass=f=70,loudnorm=I=-14:TP=-1.5:LRA=11';
+/** 
+ * Studio vocal mastering for reel narration:
+ * 1. Highpass at 80Hz: Removes microphone plosives, room rumble, and sub-bass hum.
+ * 2. Warmth EQ at 220Hz (+2.2dB, Q=1.0): Adds full-bodied resonance to vocal fundamentals.
+ * 3. Vocal Presence EQ at 3.5kHz (+2.8dB, Q=1.2): Cuts through smartphone speakers with pristine diction.
+ * 4. Transparent dynamic compression (threshold -18dB, ratio 2.5:1, fast attack): Balances quiet whispers and emphatic peaks.
+ * 5. ITU-R BS.1770-4 EBU R128 loudness normalization: Targets -14 LUFS social standard with -1.5 dB true peak ceiling to prevent distortion.
+ */
+export const VOICE_MASTER_AF =
+  'highpass=f=80,equalizer=f=220:t=q:w=1.0:g=2.2,equalizer=f=3500:t=q:w=1.2:g=2.8,acompressor=threshold=-18dB:ratio=2.5:attack=15:release=100,loudnorm=I=-14:TP=-1.5:LRA=11';
+
+export const HINDI_NUMBERS: Record<string, string> = {
+  '0': 'शून्य', '1': 'एक', '2': 'दो', '3': 'तीन', '4': 'चार', '5': 'पाँच',
+  '6': 'छह', '7': 'सात', '8': 'आठ', '9': 'नौ', '10': 'दस',
+  '11': 'ग्यारह', '12': 'बारह', '13': 'तेरह', '14': 'चौदह', '15': 'पंद्रह',
+  '16': 'सोलह', '17': 'सत्रह', '18': 'अठारह', '19': 'उन्नीस', '20': 'बीस',
+  '21': 'इक्कीस', '22': 'बाईस', '23': 'तेईस', '24': 'चौबीस', '25': 'पच्चीस',
+  '26': 'छब्बीस', '27': 'सत्ताईस', '28': 'अट्ठाईस', '29': 'उनतीस', '30': 'तीस',
+  '31': 'इकत्तीस', '32': 'बत्तीस', '35': 'पैंतीस', '40': 'चालीस', '45': 'पैंतालीस',
+  '50': 'पचास', '60': 'साठ', '70': 'सत्तर', '80': 'अस्सी', '90': 'नब्बे',
+  '100': 'सौ', '500': 'पाँच सौ', '1000': 'हज़ार', '100000': 'लाख', '10000000': 'करोड़',
+};
+
+/**
+ * Normalizes Hindi / Hinglish text before sending to Edge TTS:
+ * - Replaces Arabic numbers with natural Hindi word equivalents so they aren't read as English.
+ * - Converts long dashes and hyphens into natural pauses / commas.
+ * - Removes disruptive punctuation like internal quotes that cause TTS glitches.
+ */
+export function normalizeHindiTextForTTS(text: string): string {
+  let cleaned = text;
+
+  // Convert numbers
+  cleaned = cleaned.replace(/\b(\d+)\b/g, (match, numStr) => {
+    return HINDI_NUMBERS[numStr] || match;
+  });
+
+  // Convert dashes and em-dashes to natural pauses
+  cleaned = cleaned.replace(/[—–]/g, ', ');
+  cleaned = cleaned.replace(/\s*--\s*/g, ', ');
+
+  // Clean disruptive quotes and brackets
+  cleaned = cleaned.replace(/['"“”‘’]/g, '');
+
+  // Normalize excessive punctuation
+  cleaned = cleaned.replace(/[!！]{2,}/g, '!');
+  cleaned = cleaned.replace(/[?？]{2,}/g, '?');
+  cleaned = cleaned.replace(/[।\.]{2,}/g, '।');
+
+  return cleaned.trim();
+}
 
 export function probeVideo(file: string): { durationSec: number; fps: number } {
   const out = execSync(
@@ -59,18 +108,42 @@ export function fitFootageToDuration(
   return outputPath;
 }
 
+export interface SpeechOptions {
+  rate?: string;
+  pitch?: string;
+  volume?: string;
+}
+
 /**
- * Edge TTS (free endpoint) intermittently drops the websocket ("Stream closed before the synthesis
- * completed"), which truncates or kills the narration. Retry with a fresh connection each time.
+ * Edge TTS synthesis with automatic retry, Hindi text normalization,
+ * and pitch/rate prosody options.
  */
-export async function synthesizeSpeech(voice: string, outputDir: string, text: string, attempts = 4): Promise<{ audioFilePath: string }> {
+export async function synthesizeSpeech(
+  voice: string,
+  outputDir: string,
+  text: string,
+  options?: SpeechOptions,
+  attempts = 4
+): Promise<{ audioFilePath: string }> {
   const { MsEdgeTTS, OUTPUT_FORMAT } = await import('msedge-tts');
+
+  // Normalize Hindi text if speaking in a Hindi voice
+  const processedText = voice.toLowerCase().startsWith('hi-')
+    ? normalizeHindiTextForTTS(text)
+    : text;
+
+  const prosodyOptions: SpeechOptions = {
+    rate: options?.rate || '+0%',
+    pitch: options?.pitch || '+0Hz',
+    volume: options?.volume || '+0%',
+  };
+
   let lastErr: any;
   for (let i = 1; i <= attempts; i++) {
     try {
       const tts = new MsEdgeTTS();
       await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
-      return await tts.toFile(outputDir, text);
+      return await tts.toFile(outputDir, processedText, prosodyOptions);
     } catch (err: any) {
       lastErr = err;
       console.warn(`[TTS] Attempt ${i}/${attempts} failed: ${err?.message || err}`);

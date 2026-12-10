@@ -26,7 +26,7 @@ const KAHANI_IG_USER_ID = process.env.KAHANI_IG_USER_ID || '17841414057516503';
 const KAHANI_FB_PAGE_ID = process.env.KAHANI_FB_PAGE_ID || '1449002648300034';
 const KAHANI_ACCESS_TOKEN = process.env.KAHANI_ACCESS_TOKEN;
 const MODEL_NAME = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
-const HINDI_VOICE = process.env.HINDI_VOICE || 'hi-IN-SwaraNeural'; // Natural Hindi Female Storyteller
+const HINDI_VOICE = process.env.HINDI_VOICE || 'hi-IN-MadhurNeural'; // Resonant Hindi Katha Storyteller
 
 if (!GEMINI_API_KEY) {
   console.error("Error: GEMINI_API_KEY is not set.");
@@ -648,7 +648,7 @@ Return strictly valid RFC 8259 JSON without markdown formatting or unescaped quo
 // ---------------------------------------------------------
 async function generateHindiVoiceover(narration: string, outputDir: string): Promise<string> {
   console.log(`Generating Hindi voiceover using ${HINDI_VOICE}...`);
-  const result = await synthesizeSpeech(HINDI_VOICE, outputDir, narration);
+  const result = await synthesizeSpeech(HINDI_VOICE, outputDir, narration, { rate: '-4%', pitch: '-2Hz' });
   console.log(`Voiceover saved: ${result.audioFilePath}`);
   return result.audioFilePath;
 }
@@ -794,7 +794,7 @@ Once configured, the agent sends every single character, environmental, and dial
     }
 
     // Generate audio for this exact scene sentence
-    const res = await synthesizeSpeech(HINDI_VOICE, outputDir, spokenSentence);
+    const res = await synthesizeSpeech(HINDI_VOICE, outputDir, spokenSentence, { rate: '-4%', pitch: '-2Hz' });
     const audioPath = path.join(outputDir, `scene-audio-${i}-${Date.now()}.mp3`);
     fs.renameSync(res.audioFilePath, audioPath);
 

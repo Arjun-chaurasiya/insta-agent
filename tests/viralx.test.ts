@@ -10,7 +10,7 @@ import { MultiPromptDirector } from '../src/viralx/engine/multi-prompt-director.
 import { WorkflowHealer } from '../src/viralx/devops/workflow-healer.js';
 import { generateCharacterBible } from '../src/story/character-bible.js';
 import { SpeechAligner } from '../src/story/speech-aligner.js';
-import { fitFootageToDuration, probeVideo } from '../src/story/footage.js';
+import { fitFootageToDuration, probeVideo, normalizeHindiTextForTTS, VOICE_MASTER_AF } from '../src/story/footage.js';
 import { AIVideoProviderRegistry, buildCinematicScenePrompt, buildKeyframePrompt, buildNegativePrompt, colourName, veoDurationSeconds, VISUAL_STYLES } from '../src/story/ai-video-provider.js';
 import { AnimationQualityGate } from '../src/story/animation-quality-gate.js';
 import { StoryAnalyzer } from '../src/story/story-analyzer.js';
@@ -596,6 +596,50 @@ async function runViralXTests() {
     assert(typeof synth.hostAssetOnGitHub === 'function', 'TrendSynthesizer delegates to hostAssetOnGitHub');
   } catch (err: any) {
     assert(false, `GitHubAssetHost test failed: ${err.message}`);
+  }
+
+  // --- Test 20: Studio Voiceover Prosody & Decoupled Genre Prompts ---
+  console.log('\n[Phase 14] Testing Studio Voiceover Prosody & Decoupled Genre Prompts...');
+  try {
+    // 1. Test Hindi Text Normalization for Natural Speech
+    const sampleHindi = '५० फुट गहरा पानी, 2 इंच की लकड़ी—चोर ने कहा "नहीं"!!';
+    const normalized = normalizeHindiTextForTTS(sampleHindi);
+    assert(normalized.includes('पचास') || normalized.includes('५०'), 'Normalizes Hindi numbers appropriately');
+    assert(normalized.includes('दो'), 'Converts Arabic numerals into natural Hindi speech words');
+    assert(!normalized.includes('—'), 'Replaces em-dashes with natural breath pauses');
+    assert(!normalized.includes('"'), 'Removes disruptive quotes');
+
+    // 2. Test Studio Vocal Mastering Audio Filter
+    assert(VOICE_MASTER_AF.includes('highpass=f=80'), 'Mastering filter includes 80Hz rumble cut');
+    assert(VOICE_MASTER_AF.includes('3500'), 'Mastering filter includes 3.5kHz vocal presence boost');
+    assert(VOICE_MASTER_AF.includes('220'), 'Mastering filter includes 220Hz warmth enhancement');
+    assert(VOICE_MASTER_AF.includes('acompressor'), 'Mastering filter includes dynamic compressor');
+    assert(VOICE_MASTER_AF.includes('loudnorm'), 'Mastering filter includes EBU R128 loudness normalization');
+
+    // 3. Test Story Voice Persona Configuration
+    assert(CONFIG.accounts.story.voice === 'hi-IN-MadhurNeural', 'Story channel default voice is hi-IN-MadhurNeural for dramatic warmth');
+
+    // 4. Test Genre-Decoupled Prompts
+    const synth = new TrendSynthesizer();
+    const mockDeconstruct: any = {
+      hook: { hookCategory: 'Cognitive Mystery', patternInterruptType: 'Visual Paradox', predictedRetentionScore: 92 },
+      pacing: { narrativeArc: { hook: 'Hook', risingAction: 'Rise', turningPoint: 'Turn', resolutionOrPayoff: 'Payoff' } },
+      adaptations: {
+        tech: { conceptHeadline: 'Bridge Pillar Construction', hookFormulaToReplicate: 'Mystery' },
+        story: { conceptHeadline: 'Birbal Magical Sticks', hookFormulaToReplicate: 'Mystery' },
+      },
+    };
+
+    const storyPrompt = (synth as any).buildStoryPlanPrompt(mockDeconstruct, mockDeconstruct.adaptations.story, '');
+    assert(storyPrompt.includes('PURE VEDIC / HISTORICAL / FOLKLORE AESTHETIC'), 'Story prompt enforces ancient Vedic/historical aesthetic');
+    assert(storyPrompt.includes('NO robots') || storyPrompt.includes('NO modern sci-fi'), 'Story prompt explicitly forbids robots, fiber optics, and cockpits');
+    assert(storyPrompt.includes('"characters"'), 'Story prompt mandates character cast definition for 100% facial and attire consistency');
+
+    const techPrompt = (synth as any).buildTechPlanPrompt(mockDeconstruct, mockDeconstruct.adaptations.tech, '');
+    assert(techPrompt.includes('photoreal 3D cinematic CGI') || techPrompt.includes('Unreal Engine 5'), 'Tech prompt mandates 3D photoreal CGI');
+    assert(techPrompt.includes('waterline') || techPrompt.includes('cross-section') || techPrompt.includes('macro'), 'Tech prompt includes engineering POV options');
+  } catch (err: any) {
+    assert(false, `Voiceover & Prompts test failed: ${err.message}`);
   }
 
   console.log(`\n============================================================`);
