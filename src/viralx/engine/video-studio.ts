@@ -176,16 +176,9 @@ export class VideoStudio {
         if (fs.existsSync(concatFile)) fs.unlinkSync(concatFile);
       }
     } else {
-      console.error('[VideoStudio] WARNING: AI video generation failed. Falling back to FFmpeg slideshow.');
-      const concatFile = path.join(draftsDir, `${draftId}-concat.txt`);
-      const frameList = pkg.scenes.map((_, i) => `file 'placeholder-scene-${i}.mp4'`).join('\n');
-      fs.writeFileSync(concatFile, frameList);
-
-      execSync(
-        `ffmpeg -y -f concat -safe 0 -i "${concatFile}" -i "${audioPath}" -map 0:v:0 -map 1:a:0 -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p -r 30 -shortest -movflags +faststart "${finalVideoPath}"`,
-        { stdio: 'inherit' }
-      );
-      if (fs.existsSync(concatFile)) fs.unlinkSync(concatFile);
+      // Prevent accidental publishing of failed generations
+      console.error('[VideoStudio] ERROR: AI video generation failed for all scenes. Aborting publish.');
+      throw new Error('AI video generation failed for this reel, so nothing was published (slideshow fallback is disabled). Check the AI video provider logs and retry.');
     }
 
     const draftItem: DraftItem = {
