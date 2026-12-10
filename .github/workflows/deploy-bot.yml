@@ -11,6 +11,7 @@ on:
       - 'package-lock.json'
       - 'tsconfig.json'
       - 'Dockerfile'
+      - 'cloudbuild.yaml'
       - '.github/workflows/deploy-bot.yml'
   workflow_dispatch: # Allows manual deploy from GitHub Actions tab
 
@@ -25,7 +26,8 @@ env:
   REPO: viralx-repo
 
 jobs:
-  test-and-deploy:
+  # Quality gate: a broken build or failing test never reaches the live bot
+  test:
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -51,11 +53,19 @@ jobs:
       - name: Build
         run: npm run build
 
-      # Quality gate: a broken build or failing test never reaches the live bot
       - name: Run Test Suite
         run: npm test
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }} # story-agent exits at import without it
+
+  # Runs in parallel with the tests; the image is only deployed if the tests pass
+  build-image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
 
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
@@ -65,14 +75,28 @@ jobs:
       - name: Set up gcloud
         uses: google-github-actions/setup-gcloud@v2
 
-      - name: Build & Push Image (Cloud Build)
+      - name: Build & Push Image (Cloud Build, layer-cached)
         run: |
-          IMAGE="${REGION}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${REPO}/${SERVICE}:${GITHUB_SHA}"
-          gcloud builds submit --project "${{ secrets.GCP_PROJECT_ID }}" --tag "${IMAGE}" --quiet
-          echo "IMAGE=${IMAGE}" >> "$GITHUB_ENV"
+          gcloud builds submit --project "${{ secrets.GCP_PROJECT_ID }}" --config cloudbuild.yaml --quiet \
+            --substitutions "_IMAGE=${REGION}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${REPO}/${SERVICE},_TAG=${GITHUB_SHA}"
+
+  deploy:
+    needs: [test, build-image]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@v2
 
       # Only the image changes; env vars, secrets, scaling and service account stay as configured on the service
       - name: Deploy to Cloud Run
         run: |
+          IMAGE="${REGION}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${REPO}/${SERVICE}:${GITHUB_SHA}"
           gcloud run deploy "${SERVICE}" --project "${{ secrets.GCP_PROJECT_ID }}" --region "${REGION}" --image "${IMAGE}" --quiet
           echo "### ✅ Deployed \`${SERVICE}\` @ \`${GITHUB_SHA::7}\`" >> "$GITHUB_STEP_SUMMARY"
