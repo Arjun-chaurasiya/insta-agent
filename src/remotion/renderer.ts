@@ -72,7 +72,9 @@ export class RemotionReelRenderer {
         },
         crf: 18,
         audioBitrate: '192k',
-        concurrency: null, // Auto-detect CPUs
+        // Cloud Run's disk is RAM: one Chrome tab and a capped OffthreadVideo cache keep the render under the 4Gi limit
+        concurrency: 1,
+        offthreadVideoCacheSizeInBytes: 512 * 1024 * 1024,
       });
 
       console.log(`[Remotion Renderer] ✓ Remotion render complete: ${outputPath}`);
