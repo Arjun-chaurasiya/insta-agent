@@ -32,7 +32,7 @@ export class CustomVideoPublisher {
    */
   public static async hostAssetOnGitHub(filePath: string, title: string): Promise<string> {
     console.log(`[Asset Host] Preparing to host video asset on GitHub Releases...`);
-    const cleanFileName = 'bridge_pillar_construction.mp4';
+    const cleanFileName = path.basename(filePath);
     const tmpCopyPath = path.join('/tmp', cleanFileName);
 
     if (filePath !== tmpCopyPath) {
