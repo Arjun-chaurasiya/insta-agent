@@ -1,38 +1,37 @@
 # ⚡ Latest Tech & Meme Run (@officeseghartak97)
-*Generated: 12/10/2026, 6:46:05 PM*
+*Generated: 12/11/2026, 6:42:29 AM*
 
 ---
 
 ## 🚀 Post Overview
-- **Headline**: AWS Launches AI Office Suite! 🤖🏢
-- **Format**: `REEL_NEWS`
-- **Engine Mode**: 100% Prompt-based AI Video (Google Veo 3.1 Lite (Vertex AI))
-- **Summary**: Amazon is directly challenging Microsoft and Google by launching an AI-native productivity suite built for autonomous agents. Corporate office life will never be the same again.
-- **Live Instagram Post**: [Watch on Instagram](https://www.instagram.com/reel/Dgx1BjzBuKM/)
-- **Media CDN Link**: [Download Asset](https://github.com/Arjun-chaurasiya/insta-agent/releases/download/post-1796928319845/tech-animated-reel-1796928082877.mp4)
+- **Headline**: When the 5-Minute Meeting With a Developer Actually Starts 💀
+- **Format**: `IMAGE_MEME`
+- **Engine Mode**: High-Res Portrait Meme Card (1080x1350)
+- **Summary**: We asked for a quick sync before the weekend release, but suddenly we are rewriting the entire database schema from scratch.
+- **Live Instagram Post**: [Watch on Instagram](https://www.instagram.com/p/DgzHDb-mnBA/)
+- **Media CDN Link**: [Download Asset](https://github.com/Arjun-chaurasiya/insta-agent/releases/download/post-1796971328432/meme-1796971325503.png)
 
 ---
 
 ## 📝 Script / Narration
-> "Amazon just dropped an AI office suite built entirely for software agents! Say goodbye to manual spreadsheets. But wait... does this mean our AI agents will start attending standups while we just sleep? What a time to be alive!"
+> "We asked for a quick sync before the weekend release, but suddenly we are rewriting the entire database schema from scratch."
 
 ---
 
-## 💡 Key Bullet Points & Scene Takeaways
-1. AWS launches AI office suite
-2. Challenging Microsoft and Google dominance
-3. Built entirely for AI agents
+## 🎭 Meme Details
+- **Setup**: "🧑‍💻 Manager: 'Let's just have a quick 5-minute alignment call before lunch 🥪'"
+- **Punchline**: "💀 3 hours later: Debating the philosophical meaning of null pointers while crying in dark mode 😭🔥"
 
 
 ---
 
 ## 🏷️ Caption & Hashtags
 ```
-AWS Launches AI Office Suite! 🤖🏢
+When the 5-Minute Meeting With a Developer Actually Starts 💀
 
-• AWS launches AI office suite
-• Challenging Microsoft and Google dominance
-• Built entirely for AI agents
+• Just a quick 5-min chat
+• Accidentally rewrote legacy microservices
+• Production deploy cancelled forever
 
 #OfficeSeGharTak #ProgrammerHumor #DeveloperMemes #CorporateLife #TechNews #AI #CodingLife
 ```
