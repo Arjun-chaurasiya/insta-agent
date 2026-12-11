@@ -43,30 +43,48 @@ function sensitive(req: AuthedRequest, res: express.Response, next: express.Next
  */
 export function createAutopilotRouter(): express.Router {
   const r = express.Router();
-  r.use('/auth', authRoutes());
   r.use(requireAuth);
-  r.use((_req, res, next) => {
-    if (!AUTOPILOT.databaseUrl) return void res.status(503).json({ error: 'TREND_DATABASE_URL is not configured on the server' });
-    next();
-  });
   r.use(async (_req, _res, next) => {
     await refreshSettings().catch(() => undefined);
     next();
   });
 
   // ---- Overview & autopilot ----
-  r.get('/dashboard/overview', handle(async () => ({ status: await autopilot.status(), ...(await q.overview()) })));
+  r.get('/dashboard/overview', handle(async () => {
+    if (!AUTOPILOT.databaseUrl) {
+      return {
+        channels: [],
+        spendTodayUsd: {},
+        spendMonthUsd: 0,
+        budgetUsd: AUTOPILOT.dailyBudgetUsd,
+        monthlyBudgetUsd: AUTOPILOT.monthlyBudgetUsd,
+        status: await autopilot.status(),
+      };
+    }
+    return { status: await autopilot.status(), ...(await q.overview()) };
+  }));
   r.get('/autopilot/status', handle(async () => ({
     ...(await autopilot.status()),
-    emergencyStop: await getState<boolean>('emergency_stop', false),
+    emergencyStop: AUTOPILOT.databaseUrl ? await getState<boolean>('emergency_stop', false) : false,
     engines: await engines(),
   })));
-  r.post('/autopilot/pause', handle(async req => {
-    await autopilot.setPaused(true);
-    await logActivity('audit', `Autopilot paused by ${req.actor}`, { actor: req.actor, level: 'warning' });
-    return { paused: true };
+  r.get('/trends', handle(async req => {
+    if (!AUTOPILOT.databaseUrl) return { items: [], total: 0, limit: 30, offset: 0 };
+    return q.trends(req.query);
   }));
-  r.post('/autopilot/resume', handle(async req => {
+  r.get('/studio/jobs', handle(async req => {
+    if (!AUTOPILOT.databaseUrl) return [];
+    return q.studioJobs(req.query);
+  }));
+  r.get('/studio/drafts', handle(async req => {
+    if (!AUTOPILOT.databaseUrl) return [];
+    return q.drafts(req.query);
+  }));
+  r.get('/studio/published', handle(async req => {
+    if (!AUTOPILOT.databaseUrl) return [];
+    return q.published(req.query);
+  }));
+  r.post('/autopilot/pause', handle(async req => {
     await autopilot.setEmergencyStop(false);
     await autopilot.setPaused(false);
     await logActivity('audit', `Autopilot resumed by ${req.actor}`, { actor: req.actor });
