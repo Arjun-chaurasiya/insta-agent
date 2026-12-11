@@ -9,6 +9,9 @@ import { TrendSynthesizer } from '../engine/trend-synthesizer.js';
 import { ChannelType } from '../types.js';
 import { CodeEngineer } from './code-engineer.js';
 import { AIVideoProviderRegistry } from '../../story/ai-video-provider.js';
+import { handleAutopilotCommand } from '../autopilot/telegram-commands.js';
+import { createAutopilotRouter } from '../autopilot/api.js';
+import { scheduler } from '../autopilot/autopilot-scheduler.js';
 
 const TELEGRAM_MAX_MESSAGE = 4000; // API hard limit is 4096
 const PUBLIC_MEDIA_EXT = /\.(mp4|mov|jpe?g|png|webp)$/i;
@@ -218,6 +221,19 @@ export class TelegramViralBot {
     console.log(`[Telegram Bot] Received from chat ${chatId}: "${text.slice(0, 50)}..."`);
 
     // Check commands
+    if (text.startsWith('/')) {
+      try {
+        const reply = await handleAutopilotCommand(text);
+        if (reply !== null) {
+          await this.sendMessage(chatId, reply);
+          return;
+        }
+      } catch (err: any) {
+        await this.sendMessage(chatId, `❌ <b>Autopilot error:</b> ${escapeHtml(err.message)}`);
+        return;
+      }
+    }
+
     if (text === '/start' || text === '/help') {
       await this.sendWelcomeMessage(chatId);
       return;
@@ -298,7 +314,13 @@ export class TelegramViralBot {
 • Send any Reel link directly to queue for auto-production
 • <code>/code [@repo] &lt;instruction&gt;</code> - Mobile AI Engineer: edits any of your repos, runs its build &amp; tests; insta-agent pushes to master (auto-deploys), other repos get a pull request
 • <code>/status</code> - Studio health & queue status
-• <code>/help</code> - Display instructions`;
+• <code>/help</code> - Display instructions
+
+<b>Autopilot:</b>
+• <code>/autopilot_status</code> · <code>/autopilot_report</code> · <code>/trends</code> · <code>/top_trends</code>
+• <code>/production_queue</code> · <code>/published_today</code>
+• <code>/autopilot_pause</code> · <code>/autopilot_resume</code> · <code>/autopilot_dry_run</code> · <code>/autopilot_live</code>
+• <code>/approve &lt;id&gt;</code> · <code>/reject &lt;id&gt;</code>`;
 
     await this.sendMessage(chatId, msg);
   }
@@ -617,9 +639,13 @@ ${escapeHtml(errorDetails)}
       }
     });
 
+    app.use('/api', createAutopilotRouter());
+
     const server = app.listen(port, '0.0.0.0', () => {
       console.log(`[Telegram Bot] 🚀 Cloud Server listening on http://0.0.0.0:${port}...`);
     });
+
+    scheduler.start(); // no-op unless AUTOPILOT_ENABLED=true
 
     const webhookUrl = process.env.WEBHOOK_URL;
     if (webhookUrl && this.botToken) {

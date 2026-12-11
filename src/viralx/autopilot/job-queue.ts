@@ -1,0 +1,102 @@
+import * as os from 'os';
+import { query } from '../trends/trend-database.js';
+
+export type JobKind = 'produce' | 'publish';
+
+export interface QueueJob<P = any> {
+  id: string;
+  kind: JobKind;
+  dedupe_key: string;
+  payload: P;
+  priority: number;
+  status: 'queued' | 'running' | 'done' | 'dead';
+  attempts: number;
+  max_attempts: number;
+  run_after: Date;
+  locked_until: Date | null;
+  last_error: string | null;
+}
+
+/** Thrown by a handler to push a job back without spending an attempt (daily limit, budget, min interval). */
+export class DeferJob extends Error {
+  constructor(public readonly until: Date, reason: string) {
+    super(reason);
+  }
+}
+
+export const WORKER_ID = `${os.hostname()}:${process.pid}`;
+
+/**
+ * Persistent job queue on PostgreSQL. Claims use FOR UPDATE SKIP LOCKED so any number of workers
+ * (or Cloud Run instances) can poll safely; a job whose lock expired (crash, redeploy) is reclaimed.
+ */
+export class JobQueue {
+  /** Idempotent: the same dedupe_key never creates a second job. Returns false if it already existed. */
+  async enqueue(kind: JobKind, dedupeKey: string, payload: unknown, opts: { priority?: number; maxAttempts?: number; runAfter?: Date } = {}): Promise<boolean> {
+    const rows = await query(
+      `INSERT INTO job_queue (kind, dedupe_key, payload, priority, max_attempts, run_after)
+       VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (dedupe_key) DO NOTHING RETURNING id`,
+      [kind, dedupeKey, JSON.stringify(payload), opts.priority ?? 0, opts.maxAttempts ?? 3, opts.runAfter ?? new Date()]
+    );
+    return rows.length > 0;
+  }
+
+  async claim<P>(kind: JobKind, lockMinutes: number): Promise<QueueJob<P> | null> {
+    const rows = await query<QueueJob<P>>(
+      `UPDATE job_queue SET status = 'running', attempts = attempts + 1, locked_by = $2,
+              locked_until = now() + make_interval(mins => $3), updated_at = now()
+       WHERE id = (
+         SELECT id FROM job_queue
+         WHERE kind = $1 AND (
+           (status = 'queued' AND run_after <= now()) OR (status = 'running' AND locked_until < now())
+         )
+         ORDER BY priority DESC, run_after, id
+         LIMIT 1 FOR UPDATE SKIP LOCKED
+       ) RETURNING *`,
+      [kind, WORKER_ID, lockMinutes]
+    );
+    return rows[0] || null;
+  }
+
+  async countRunning(kind: JobKind): Promise<number> {
+    const rows = await query<{ n: number }>(
+      `SELECT COUNT(*)::int AS n FROM job_queue WHERE kind = $1 AND status = 'running' AND locked_until >= now()`,
+      [kind]
+    );
+    return rows[0].n;
+  }
+
+  async complete(job: QueueJob): Promise<void> {
+    await query(`UPDATE job_queue SET status = 'done', locked_until = NULL, updated_at = now() WHERE id = $1`, [job.id]);
+  }
+
+  /** Puts the job back without counting this attempt (graceful shutdown, deferral). */
+  async release(job: QueueJob, runAfter = new Date(), note?: string): Promise<void> {
+    await query(
+      `UPDATE job_queue SET status = 'queued', attempts = GREATEST(attempts - 1, 0), run_after = $2,
+              locked_until = NULL, last_error = COALESCE($3, last_error), updated_at = now() WHERE id = $1`,
+      [job.id, runAfter, note || null]
+    );
+  }
+
+  /** Retries with exponential backoff (2, 4, 8… minutes, capped at 2h), or dead-letters after max_attempts. Returns true if dead. */
+  async fail(job: QueueJob, error: string): Promise<boolean> {
+    if (job.attempts >= job.max_attempts) {
+      await query(`UPDATE job_queue SET status = 'dead', locked_until = NULL, last_error = $2, updated_at = now() WHERE id = $1`, [job.id, error]);
+      await query(
+        `INSERT INTO failed_jobs (job_id, kind, payload, error, attempts) VALUES ($1, $2, $3, $4, $5)`,
+        [job.id, job.kind, JSON.stringify(job.payload), error, job.attempts]
+      );
+      return true;
+    }
+    const backoffMin = Math.min(2 ** job.attempts, 120);
+    await query(
+      `UPDATE job_queue SET status = 'queued', run_after = now() + make_interval(mins => $2),
+              locked_until = NULL, last_error = $3, updated_at = now() WHERE id = $1`,
+      [job.id, backoffMin, error]
+    );
+    return false;
+  }
+}
+
+export const jobQueue = new JobQueue();
