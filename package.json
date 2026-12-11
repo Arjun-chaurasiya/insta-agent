@@ -18,7 +18,9 @@
     "agent:heal-run": "node dist/src/viralx/devops/workflow-healer.js --run",
     "start:bot": "node dist/src/viralx/bot/telegram-bot.js",
     "viralx:clone": "node dist/src/viralx/cli/clone-runner.js",
-    "test": "node dist/tests/viralx.test.js",
+    "autopilot": "node dist/src/viralx/autopilot/autopilot-scheduler.js",
+    "autopilot:once": "node dist/src/viralx/autopilot/autopilot-scheduler.js --once",
+    "test": "node dist/tests/viralx.test.js && node dist/tests/autopilot.test.js",
     "build": "tsc"
   },
   "dependencies": {
@@ -31,6 +33,7 @@
     "express": "^5.3.0",
     "google-auth-library": "^11.3.4",
     "msedge-tts": "^2.1.1",
+    "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "remotion": "^4.0.549"
@@ -38,6 +41,7 @@
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@types/node": "^22.10.1",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "typescript": "^5.7.2"

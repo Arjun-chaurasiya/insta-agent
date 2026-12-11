@@ -64,6 +64,25 @@ Analytics Engine        Hook Matrix                 Studio                Self-I
 * Real-time dark-mode glassmorphic dashboard on port 3000.
 * Live metrics, trend discovery, A/B hook matrix, studio queue, learning matrix, and 1-click action triggers.
 
+### 6. Autopilot (`src/viralx/autopilot/`, `src/viralx/trends/`, `src/viralx/learning/`)
+Discovers trends, picks opportunities, produces original reels and publishes them without Telegram input. State lives in PostgreSQL, so restarts and redeploys lose nothing.
+
+| Stage | When | What |
+| :--- | :--- | :--- |
+| Discovery | every `TREND_DISCOVERY_INTERVAL_MINUTES` (10) | Instagram Graph API hashtag search (`top_media` + `recent_media`) and Business Discovery of `REFERENCE_ACCOUNTS_*`, plus YouTube Data API, Hacker News, Google Trends (IN) and Reddit (OAuth). Each source is paced to its own quota. Reels found in the last 24h are re-polled to measure growth. |
+| Analysis | every `TREND_ANALYSIS_INTERVAL_MINUTES` (60) | Free pre-score (velocity, engagement, freshness, niche keywords) → Gemini multimodal analysis of the best `MAX_TRENDS_PER_ANALYSIS_CYCLE` (video attached when Meta returns `media_url`, YouTube by URL, else labelled metadata-only) → weighted 0-100 score with a confidence value → strategist turns qualified trends into original concepts and production jobs. |
+| Production | queue worker | `TrendSynthesizer.produceClone` (same Veo + Remotion pipeline as `/clone`) → `AnimationQualityGate` → asset hosted → approval (channels in `AUTOPILOT_APPROVAL_CHANNELS`) or publish queue. |
+| Publishing | queue worker | One at a time across instances. Dry run records a simulation. Live mode enforces daily limits, minimum interval, duplicate-headline check and Meta's publishing quota; Instagram, Facebook and YouTube are recorded per platform so a retry never double-posts. |
+| Learning | every 6h + daily report at `AUTOPILOT_DAILY_REPORT_HOUR` | Instagram insights for our posts → what styles, hooks, durations and hours work → fed into the next strategist prompts. Never edits code. |
+
+Run it inside the bot (`AUTOPILOT_ENABLED=true`, Cloud Run needs CPU always allocated and min instances 1), or standalone with `npm run autopilot` / `npm run autopilot:once`. Cloud Scheduler can also `POST /api/autopilot/tick` with the bearer token.
+
+Telegram: `/autopilot_status` `/autopilot_report` `/trends` `/top_trends` `/production_queue` `/published_today` `/autopilot_pause` `/autopilot_resume` `/autopilot_dry_run` `/autopilot_live` `/approve <id>` `/reject <id>`.
+
+HTTP (all need `Authorization: Bearer $AUTOPILOT_API_TOKEN`): `GET /api/autopilot/status`, `/api/trends`, `/api/trends/:id`, `/api/content/ideas`, `/api/production/jobs`, `/api/published`, `/api/analytics`; `POST /api/autopilot/pause|resume|mode|tick`, `/api/production/jobs/:id/approve|reject`.
+
+Tests: `npm test` runs the pure autopilot tests; set `TREND_DATABASE_URL` to a throwaway database to also run the queue, dedupe, lease and publishing tests (they drop the autopilot tables).
+
 ---
 
 ## 📝 Automated Markdown Documentation Logs
@@ -141,3 +160,14 @@ npm run agent:heal-run -- story
 | `REPLICATE_API_TOKEN` | *(Recommended)* Replicate API token for AI Video Generation (Wan 2.1 / Minimax / Kling AI) |
 | `LUMA_API_KEY` | *(Optional)* Luma Dream Machine Ray API Key for AI Video Generation |
 | `KLING_ACCESS_KEY` & `KLING_SECRET_KEY` | *(Optional)* Kling AI API credentials for character video generation |
+| `AUTOPILOT_ENABLED` / `AUTOPILOT_DRY_RUN` | Autopilot on/off (default off) and dry run (default true; Telegram `/autopilot_live` overrides at runtime) |
+| `TREND_DATABASE_URL` | PostgreSQL connection string (required when the autopilot is enabled). `TREND_QUEUE_PROVIDER` only supports `postgres` |
+| `AUTOPILOT_API_TOKEN` | Bearer token for `/api/*`; the API is off without it |
+| `YOUTUBE_API_KEY` | *(Optional)* YouTube Data API v3 key for YouTube discovery |
+| `REDDIT_CLIENT_ID` / `REDDIT_CLIENT_SECRET` | *(Optional)* Reddit script-app credentials for Reddit discovery |
+| `REFERENCE_ACCOUNTS_TECH` / `REFERENCE_ACCOUNTS_STORY` | *(Optional)* Comma-separated Business/Creator usernames to monitor |
+| `TREND_HASHTAGS_TECH` / `TREND_HASHTAGS_STORY` | *(Optional)* Hashtags to search (Meta allows 30 unique per account per week) |
+| `TREND_DISCOVERY_INTERVAL_MINUTES` (10), `TREND_ANALYSIS_INTERVAL_MINUTES` (60), `PERFORMANCE_COLLECTION_INTERVAL_MINUTES` (360), `AUTOPILOT_DAILY_REPORT_HOUR` (8), `AUTOPILOT_TIMEZONE` (Asia/Kolkata) | Schedule |
+| `MAX_DISCOVERY_RESULTS_PER_CYCLE` (50), `MAX_TRENDS_PER_ANALYSIS_CYCLE` (20), `TREND_MINIMUM_SCORE` (75), `TREND_MINIMUM_CONFIDENCE` (50), `TREND_SCORE_WEIGHTS` (`velocity=25,engagement=20,relevance=25,quality=15,feasibility=10,freshness=5`) | Selection |
+| `MAX_DAILY_POSTS_TECH` / `_STORY` (2), `MIN_POST_INTERVAL_MINUTES` (180), `AUTOPILOT_APPROVAL_CHANNELS` | Publishing limits; approval list takes `TECH_MEME_CHANNEL`, `STORY_CHANNEL` |
+| `MAX_DAILY_PRODUCTIONS_TECH` / `_STORY` (3), `DAILY_BUDGET_USD_TECH` / `_STORY` (10), `COST_PER_VIDEO_USD` (3), `COST_PER_ANALYSIS_USD` (0.01), `MAX_VIDEO_GENERATION_ATTEMPTS` (2), `MAX_CONCURRENT_PRODUCTIONS` (1) | Cost controls; production is deferred to the next day once a budget is spent |

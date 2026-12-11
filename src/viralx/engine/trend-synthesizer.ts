@@ -506,11 +506,14 @@ Return STRICT JSON:
   /**
    * End-to-End Orchestrator: Formulates, Renders, and Publishes a cloned reel.
    */
-  public async produceAndSyndicateClone(
+  /**
+   * Formulates and renders a clone without publishing it (used by the autopilot, which publishes separately).
+   */
+  public async produceClone(
     deconstruction: ReelDeconstruction,
     channel: ChannelType,
     customTopicNotes?: string
-  ): Promise<ClonedVideoResult> {
+  ): Promise<{ plan: SynthesizedReelPlan; videoPath: string; engineUsed: string }> {
     const workDir = path.resolve('data/clones/workspace');
     fs.mkdirSync(workDir, { recursive: true });
 
@@ -550,7 +553,7 @@ Return STRICT JSON:
 
     // 3. Attempt 100% True 3D AI Video Generation (Google Veo 3.1 Lite)
     const aiProviderName = new AIVideoProviderRegistry().getPrimaryProvider()?.name || 'no AI provider';
-    let engineUsed = `100% True 3D AI Video Generation (${aiProviderName}) + Whisper Kinetic Subtitles`;
+    const engineUsed = `100% True 3D AI Video Generation (${aiProviderName}) + Whisper Kinetic Subtitles`;
     const aiClips = await this.renderAIVideoScenes(plan, totalDur, workDir);
 
     if (aiClips && aiClips.length > 0) {
@@ -575,6 +578,18 @@ Return STRICT JSON:
       // Never publish a slideshow of static cards
       throw new Error('AI video generation failed for this reel, so nothing was published (slideshow fallback is disabled). Check the AI video provider logs and retry.');
     }
+
+
+    return { plan, videoPath, engineUsed };
+  }
+
+  public async produceAndSyndicateClone(
+    deconstruction: ReelDeconstruction,
+    channel: ChannelType,
+    customTopicNotes?: string
+  ): Promise<ClonedVideoResult> {
+    const { plan, videoPath, engineUsed } = await this.produceClone(deconstruction, channel, customTopicNotes);
+    const isTech = channel === 'TECH_MEME_CHANNEL';
 
     // 4. Host on CDN
     const publicAssetUrl = await this.hostAssetOnGitHub(videoPath, plan.headline);
