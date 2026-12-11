@@ -43,6 +43,7 @@ function sensitive(req: AuthedRequest, res: express.Response, next: express.Next
  */
 export function createAutopilotRouter(): express.Router {
   const r = express.Router();
+  r.use('/auth', authRoutes());
   r.use(requireAuth);
   r.use(async (_req, _res, next) => {
     await refreshSettings().catch(() => undefined);
