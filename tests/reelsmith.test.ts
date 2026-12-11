@@ -664,8 +664,8 @@ async function runReelsmithTests() {
     };
 
     const storyPrompt = (synth as any).buildStoryPlanPrompt(mockDeconstruct, mockDeconstruct.adaptations.story, '');
-    assert(storyPrompt.includes('PURE VEDIC / HISTORICAL / FOLKLORE AESTHETIC'), 'Story prompt enforces ancient Vedic/historical aesthetic');
-    assert(storyPrompt.includes('NO robots') || storyPrompt.includes('NO modern sci-fi'), 'Story prompt explicitly forbids robots, fiber optics, and cockpits');
+    assert(storyPrompt.includes('3D Cinematic') || storyPrompt.includes('FOLKLORE AESTHETIC') || storyPrompt.includes('3D Animated') || storyPrompt.includes('Pixar'), 'Story prompt enforces cinematic 3D storytelling');
+    assert(storyPrompt.includes('100% FAITHFUL TO THE SOURCE TOPIC') || storyPrompt.includes('NO flat slides') || storyPrompt.includes('NO robots'), 'Story prompt mandates dynamic topic faithfulness');
     assert(storyPrompt.includes('"characters"'), 'Story prompt mandates character cast definition for 100% facial and attire consistency');
 
     const techPrompt = (synth as any).buildTechPlanPrompt(mockDeconstruct, mockDeconstruct.adaptations.tech, '');

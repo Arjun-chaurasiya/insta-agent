@@ -18,6 +18,7 @@
     "agent:heal-run": "node dist/src/reelsmith/devops/workflow-healer.js --run",
     "start:bot": "node dist/src/reelsmith/bot/telegram-bot.js",
     "reelsmith:clone": "node dist/src/reelsmith/cli/clone-runner.js",
+    "validate:cinematic": "node dist/src/scripts/validate-cinematic-reel.js",
     "autopilot": "node dist/src/reelsmith/autopilot/autopilot-scheduler.js",
     "autopilot:once": "node dist/src/reelsmith/autopilot/autopilot-scheduler.js --once",
     "test": "node dist/tests/reelsmith.test.js && node dist/tests/autopilot.test.js",

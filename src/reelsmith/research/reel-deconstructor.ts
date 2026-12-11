@@ -344,7 +344,7 @@ export class ReelDeconstructor {
     const prompt = `You are the world's #1 Short-Form Viral Algorithm Retention Scientist and Executive Creative Director.
 Your task: Deeply reverse-engineer this viral video to extract its exact algorithmic DNA and provide an actionable replication blueprint for our two media brands:
 1. "Office Se Ghar Tak" (@officeseghartak97) - Tech breakthroughs, engineering marvels, corporate/developer commute humor.
-2. "Kahani Ki Duniya" (@kahanikiduniya58) - Sacred Indian Ramayana stories, moral folktales, 3D animated storytelling.
+2. "Kahani Ki Duniya" (@kahanikiduniya58) - Hindi 3D animated storytelling, animal fables, folklore, and wisdom tales.
 
 Known Context of this exact video:
 - Reference Title / Hook: "${titleHint}"
@@ -722,7 +722,7 @@ ${(adaptations.story?.suggestedVisualScenes || []).map((s, idx) => `  ${idx + 1}
           wordCadence: '2-3 words synchronized with punchlines',
         },
       },
-      viralPsychologyTrigger: isTech ? 'Awe, curiosity, and rapid technical payoff.' : 'Emotional resonance, filial love, and timeless life wisdom.',
+      viralPsychologyTrigger: isTech ? 'Technical awe, curious mechanism reveal, and rapid engineering payoff.' : 'Relatable humor, emotional engagement, and satisfying narrative resolution.',
       adaptations: {
         tech: {
           conceptHeadline: cleanHeadline,
@@ -739,13 +739,13 @@ ${(adaptations.story?.suggestedVisualScenes || []).map((s, idx) => `  ${idx + 1}
         story: {
           conceptHeadline: cleanHeadline,
           targetNiche: 'HINDI_SACRED_STORIES',
-          hookFormulaToReplicate: `Emotional moral hook opening on "${cleanHeadline.slice(0, 40)}"`,
+          hookFormulaToReplicate: `Engaging storytelling hook opening on "${cleanHeadline.slice(0, 40)}"`,
           adaptedScriptPremise: premise,
           suggestedVisualScenes: [
-            `Scene 1 establishing emotional dilemma for ${cleanHeadline.slice(0, 40)}`,
-            `Scene 2 showing the rising conflict and emotional stakes`,
-            `Scene 3 revealing the profound realization or moral turning point`,
-            `Scene 4 demonstrating the peaceful resolution and inspiring moral lesson`,
+            `Scene 1 introducing characters and situation for ${cleanHeadline.slice(0, 40)}`,
+            `Scene 2 showing the rising conflict or unexpected dilemma`,
+            `Scene 3 revealing the clever realization or breakthrough`,
+            `Scene 4 demonstrating the heartwarming resolution and moral lesson`,
           ],
         },
       },

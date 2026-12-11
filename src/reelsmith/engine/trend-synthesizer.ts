@@ -96,7 +96,8 @@ export class TrendSynthesizer {
       this.model,
       'gemini-3.5-flash-lite',
       'gemini-3.8-flash',
-      'gemini-3-flash-preview',
+      'gemini-2.5-flash',
+      'gemini-2.5-pro',
       'gemini-3.1-flash-lite',
     ];
 
@@ -125,8 +126,47 @@ export class TrendSynthesizer {
       }
     }
 
+    // Secondary Dynamic Cascade: If the complex schema failed across all models, prompt with a lightweight direct query
     if (!parsedPlan || !parsedPlan.headline) {
-      console.log(`[Trend Synthesizer] Using structured fallback synthesis`);
+      console.log(`[Trend Synthesizer] Comprehensive prompt unparsed, attempting direct streamlined prompt via Gemini...`);
+      const isTech = channel === 'TECH_MEME_CHANNEL';
+      const cleanTitle = adaptation.conceptHeadline || deconstruction.originalTitle || 'Viral Reel';
+      const cleanPremise = adaptation.adaptedScriptPremise || deconstruction.hook?.whyItStopsTheScroll || cleanTitle;
+      const directPrompt = `Write a viral 4-scene ${isTech ? 'technology/engineering' : 'Hindi storytelling'} video script for Instagram Reels about this EXACT topic: "${cleanTitle}".
+Context & Premise: ${cleanPremise}
+Rules:
+1. Spoken script in engaging ${isTech ? 'Hindi/Hinglish' : 'pure Hindi'} (30-40 seconds).
+2. Exactly 4 scenes with badges ("✨ शुरुआत", "⚡ चुनौती", "🔥 मोड़", "🌟 सीख/समाधान"), short titles, 1-line subtitle descriptions, and detailed 3D cinematic visual prompts.
+Return ONLY valid JSON with keys: headline, voiceoverScript, scenes, caption, hashtags, engagementQuestion.`;
+
+      for (const m of ['gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-3.8-flash']) {
+        try {
+          const res = await axios.post(
+            `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${this.apiKey}`,
+            {
+              contents: [{ parts: [{ text: directPrompt }] }],
+              generationConfig: { responseMimeType: 'application/json' },
+            },
+            { timeout: 35000 }
+          );
+          let raw = res.data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (raw) {
+            raw = raw.replace(/^```json\s*/i, '').replace(/\s*```$/i, '').trim();
+            const directParsed = JSON.parse(raw);
+            if (directParsed?.headline && directParsed?.voiceoverScript && Array.isArray(directParsed?.scenes)) {
+              parsedPlan = directParsed;
+              console.log(`[Trend Synthesizer] ✓ Dynamic direct plan successfully formulated via ${m}!`);
+              break;
+            }
+          }
+        } catch (e: any) {
+          console.warn(`[Trend Synthesizer] Direct prompt with ${m} note:`, e.message);
+        }
+      }
+    }
+
+    if (!parsedPlan || !parsedPlan.headline) {
+      console.log(`[Trend Synthesizer] Using dynamically constructed fallback synthesis from reel metadata`);
       parsedPlan = this.buildFallbackPlan(adaptation, channel);
     }
 
@@ -143,8 +183,8 @@ export class TrendSynthesizer {
   }
 
   private buildStoryPlanPrompt(deconstruction: ReelDeconstruction, adaptation: any, topicNoteText: string): string {
-    return `You are the Master Storyteller & Creative Director for @kahanikiduniya58 (Hindi Sacred Stories, Indian Mythology, Ramayana & Historical Wisdom).
-We are reverse-engineering a viral short-form video (${deconstruction.hook.predictedRetentionScore}/100 retention) to create an authentic, mesmerizing Hindi wisdom/mythological reel.
+    return `You are the Master Storyteller & Creative Director for @kahanikiduniya58 (Hindi Animated Stories, Fables, Folklore & Wisdom Tales).
+We are reverse-engineering a viral short-form video (${deconstruction.hook.predictedRetentionScore}/100 retention) to create an authentic, mesmerizing Hindi animated reel.
 
 VIRAL BLUEPRINT:
 - Hook Type: ${deconstruction.hook.hookCategory}
@@ -153,35 +193,41 @@ VIRAL BLUEPRINT:
 - Hook Formula: ${adaptation.hookFormulaToReplicate}
 ${topicNoteText}
 
-MANDATORY AESTHETIC & CHARACTER RULES (STORY CHANNEL):
-1. PURE VEDIC / HISTORICAL / FOLKLORE AESTHETIC:
-   - Absolutely NO modern sci-fi: NO robots, NO robotic hands, NO fiber optics, NO mechanical cockpits, NO airplanes, NO modern gadgets, NO slides or 2D cartoons.
-   - Art Style: High-end 3D Cinematic Pixar/Studio Ghibli aesthetic or Unreal Engine 5 mythological realism with warm volumetric temple lighting, glowing clay diyas, carved sandalwood palace pillars, flowing silk dhotis, ornate golden mukuts (crowns), and sacred atmospheric mist.
-2. CHARACTER CONSISTENCY (MANDATORY):
-   - Define the main 1-2 characters in the "characters" array with precise physical traits (skinTone, hairStyle, outfit, primaryColor, secondaryColor).
-   - In EVERY scene's "visualPrompt", explicitly name and describe the character using these EXACT SAME physical traits so their face, hair, and clothing remain 100% identical and consistent across all scenes!
-3. 4-SCENE NARRATIVE ARC:
-   - Scene 1 (Beginning / Hook): An arresting emotional or mystical dilemma in royal/sacred setting.
-   - Scene 2 (Rising Conflict): Intimate dialogue, high-stakes dispute, or puzzling test.
-   - Scene 3 (Turning Point): The clever realization, profound insight, or moral test.
-   - Scene 4 (Heartwarming Resolution & Moral Payoff): Triumphant resolution with peaceful atmosphere and clear moral lesson ("सीख: ...").
-4. SCRIPT & VOICE:
-   - Pure, emotional Hindi (शुद्ध और भावपूर्ण हिंदी). 30-40 seconds spoken.
+MANDATORY DYNAMIC STORY & VISUAL DIRECTIVES:
+1. 100% FAITHFUL TO THE SOURCE TOPIC & CHARACTERS:
+   - Base the characters, premise, and narrative DIRECTLY on the source video.
+   - For Animal Fables / Cartoons (e.g. donkey, monkey, cat, dog, birds): create a charming 3D animated animal story with those EXACT animals as the expressive protagonists!
+   - For Heritage / Sacred Wisdom: use authentic 3D cinematic Indian heritage or Vedic realism with warm volumetric temple lighting and traditional attire.
+   - For Folk Tales / Everyday Morals: use warm, vibrant Indian village, home, or outdoor settings with relatable characters.
+   - NEVER force unrelated mythological characters or ancient royal courts onto funny animal, cartoon, or everyday human stories!
+2. 3D CINEMATIC ANIMATION AESTHETIC:
+   - Art Style: High-end 3D Cinematic Pixar/Studio Ghibli aesthetic with rich volumetric lighting, shallow depth of field, and expressive character acting.
+   - Absolutely NO flat slides, NO bullet points, NO PowerPoint cards, NO 2D comic doodles.
+3. CHARACTER CONSISTENCY:
+   - Define the main 1-2 characters in the "characters" array with precise physical traits (name, species/role, skinTone/furColor, style/outfit, primaryColor, secondaryColor).
+   - In EVERY scene's "visualPrompt", explicitly name and describe the character using these EXACT SAME traits so their appearance remains 100% consistent across all scenes.
+4. 4-SCENE COMPLETE NARRATIVE ARC:
+   - Scene 1 (Beginning / Hook): Dynamic visual hook introducing the characters and the core dilemma.
+   - Scene 2 (Rising Conflict): Confrontation, unexpected hurdle, or comedic/emotional dispute.
+   - Scene 3 (Turning Point): The clever trick, heartwarming realization, or unexpected breakthrough.
+   - Scene 4 (Heartwarming Resolution & Moral Payoff): Joyful resolution with a clear, memorable moral lesson ("सीख: ...").
+5. SCRIPT & VOICE:
+   - Pure, lively, conversational Hindi (शुद्ध और स्वाभाविक हिंदी). 30-40 seconds spoken.
 
 Return STRICT JSON:
 {
-  "headline": "Catchy Hindi headline with emojis (under 60 chars)",
+  "headline": "Catchy Hindi headline with emojis matching this exact story (under 60 chars)",
   "voiceoverScript": "Complete spoken Hindi narration script ready for TTS concluding with a clear moral (सीख: ...)",
   "characters": [
     {
-      "name": "Character Name (e.g. Birbal / Hanuman / Sage)",
+      "name": "Character Name or Species matching this story",
       "gender": "male" | "female",
       "ageGroup": "young" | "adult" | "elder",
-      "skinTone": "warm brown" | "golden tan" | "wheatish",
-      "hairStyle": "neat traditional turban / flowing black hair",
-      "outfit": "traditional Indian silk attire description",
-      "primaryColor": "saffron" | "crimson" | "royal blue" | "gold",
-      "secondaryColor": "white" | "gold" | "emerald"
+      "skinTone": "physical description or fur/skin tone",
+      "hairStyle": "hair, fur, or headgear style",
+      "outfit": "outfit or accessories description",
+      "primaryColor": "main color",
+      "secondaryColor": "secondary color"
     }
   ],
   "scenes": [
@@ -189,13 +235,13 @@ Return STRICT JSON:
       "badge": "✨ शुरुआत",
       "title": "Scene 1 Headline",
       "description": "Short subtitle overlay",
-      "visualPrompt": "Detailed 3D Pixar/Unreal Engine 5 cinematic prompt describing character actions, traditional attire, palace/temple setting, warm volumetric lighting, slow dynamic camera push-in, 9:16 vertical format (NO modern tech)"
+      "visualPrompt": "Detailed 3D Pixar-style cinematic prompt describing character actions, environment, lighting, slow dynamic camera push-in, 9:16 vertical format"
     },
     {
       "badge": "⚡ चुनौती",
       "title": "Scene 2 Headline",
       "description": "Short subtitle overlay",
-      "visualPrompt": "Detailed 3D cinematic prompt describing character confrontation or dilemma, shallow depth of field, dramatic side lighting, 9:16 vertical format"
+      "visualPrompt": "Detailed 3D cinematic prompt describing character dilemma or dispute, shallow depth of field, dramatic side lighting, 9:16 vertical format"
     },
     {
       "badge": "🔥 समझदारी",
@@ -207,12 +253,12 @@ Return STRICT JSON:
       "badge": "🌟 सीख",
       "title": "Scene 4 Headline",
       "description": "Short subtitle overlay",
-      "visualPrompt": "Detailed 3D cinematic prompt describing joyful/triumphant resolution, golden hour temple rays, celebratory peaceful mood, wide camera reveal, 9:16 vertical format"
+      "visualPrompt": "Detailed 3D cinematic prompt describing joyful/triumphant resolution, golden sunbeams, celebratory peaceful mood, wide camera reveal, 9:16 vertical format"
     }
   ],
-  "caption": "Full body text for Instagram & Facebook caption",
-  "hashtags": "#KahaniKiDuniya #HindiStories #Mythology #Birbal #MoralStory #AncientWisdom",
-  "engagementQuestion": "A thoughtful question asking viewers their answer or moral takeaway in comments"
+  "caption": "Full body text for Instagram & Facebook caption tailored to this specific story",
+  "hashtags": "#KahaniKiDuniya #HindiStories #MoralStories #HindiKahaniya #3DAnimation #DesiStories",
+  "engagementQuestion": "A thoughtful question asking viewers their takeaway from this specific story in the comments"
 }`;
   }
 
@@ -229,8 +275,8 @@ ${topicNoteText}
 
 CRITICAL MANDATES FOR THE 3D AI VIDEO GENERATOR (TECH CHANNEL):
 1. "SHOW, DON'T TELL": Absolutely NO slides, NO bullet points, NO PowerPoint cards, NO 2D cartoon drawings. Every scene must be a photoreal 3D cinematic CGI motion clip (Unreal Engine 5).
-2. VISUAL ANOMALY / IMPOSSIBLE HOOK (Scene 1): Create an arresting visual spectacle in the first 3 seconds (e.g. underwater camera descending into deep river showing cofferdam steel pillars standing against raging currents with aquatic caustics).
-3. POV & SCALE: Use split-level waterline framing, macro cutaways, internal x-ray cross-sections, and extreme drone aerials.
+2. VISUAL ANOMALY / IMPOSSIBLE HOOK (Scene 1): Create an arresting visual spectacle in the first 3 seconds visualizing the impossible scale, physics, or inner mechanism of the subject.
+3. POV & SCALE: Use split-level framing, macro cutaways, internal x-ray cross-sections, and extreme drone aerials.
 4. LIGHTING & ATMOSPHERE: Unreal Engine 5 aesthetic, volumetric fog, Octane ray-traced reflections, golden hour sunset, anamorphic lens flares.
 5. CAMERA CHOREOGRAPHY: Give every scene ONE specific dynamic camera move (slow push-in, crane downward tilt, orbital tracking, fly-through).
 6. LANGUAGE: Engaging Hindi / Hinglish. Clear, fascinating, fast-paced (25-35 seconds).
@@ -244,19 +290,19 @@ Return STRICT JSON:
       "badge": "✨ शुरुआती मोड़",
       "title": "Scene 1 Headline",
       "description": "Short 1-line subtitle for overlay",
-      "visualPrompt": "Photorealistic 3D CGI animation prompt for Google Veo video generator describing visual anomaly, water/mechanical physics, and camera movement"
+      "visualPrompt": "Photorealistic 3D CGI animation prompt for Google Veo video generator describing visual anomaly, mechanical physics, and camera movement"
     },
     {
       "badge": "⚡ बड़ी चुनौती",
       "title": "Scene 2 Headline",
       "description": "Short 1-line subtitle for overlay",
-      "visualPrompt": "Photorealistic 3D CGI animation prompt for Google Veo video generator describing engineering obstacle or cross-section cutaway"
+      "visualPrompt": "Photorealistic 3D CGI animation prompt for Google Veo video generator describing the core challenge, tension, or cross-section cutaway"
     },
     {
       "badge": "🔥 रोमांचक मोड़",
       "title": "Scene 3 Headline",
       "description": "Short 1-line subtitle for overlay",
-      "visualPrompt": "Photorealistic 3D CGI animation prompt for Google Veo video generator describing the internal mechanical mechanism or concrete pouring"
+      "visualPrompt": "Photorealistic 3D CGI animation prompt for Google Veo video generator demonstrating the breakthrough mechanism, scientific solution, or unexpected physics"
     },
     {
       "badge": "🌟 समाधान व सीख",
@@ -266,7 +312,7 @@ Return STRICT JSON:
     }
   ],
   "caption": "Full body text for Instagram & Facebook caption",
-  "hashtags": "#hashtag1 #hashtag2 ...",
+  "hashtags": "#TechNews #ViralReels #Engineering #OfficeSeGharTak #Innovation #ScienceFacts",
   "engagementQuestion": "A provocative question to ask the audience in the comments"
 }`;
   }
@@ -735,15 +781,13 @@ ${fullCaption}
 
   private buildFallbackPlan(adaptation: any, channel: ChannelType): SynthesizedReelPlan {
     const isTech = channel === 'TECH_MEME_CHANNEL';
-    const dynamicTitle = adaptation?.conceptHeadline || 'वायरल सीख और जीवन का रहस्य 🌟';
+    const dynamicTitle = adaptation?.conceptHeadline || (isTech ? 'अनोखा इंजीनियरिंग चमत्कार 🚀' : 'रोचक और प्रेरणादायक कहानी 🌟');
     const dynamicPremise = adaptation?.adaptedScriptPremise || (Array.isArray(adaptation?.suggestedVisualScenes) ? adaptation.suggestedVisualScenes.join('. ') : dynamicTitle);
 
     return {
       headline: dynamicTitle,
       targetChannel: channel,
-      voiceoverScript: isTech
-        ? `${dynamicTitle}। ${dynamicPremise}। यह तकनीक हमारी सोच से कहीं अधिक उन्नत और महत्वपूर्ण है!`
-        : `${dynamicTitle}। ${dynamicPremise}। सीख: जीवन में प्रेम, सत्य और धैर्य से हर असंभव कार्य भी संभव हो जाता है।`,
+      voiceoverScript: `${dynamicTitle}। ${dynamicPremise}`,
       scenes: [
         {
           badge: '✨ शुरुआत',
@@ -751,15 +795,15 @@ ${fullCaption}
           description: dynamicTitle.slice(0, 40),
           visualPrompt: isTech
             ? `3D photoreal CGI animation establishing the visual hook for ${dynamicTitle.slice(0, 50)}, volumetric lighting, slow continuous camera push-in, 9:16 vertical format`
-            : `3D Pixar-style cinematic rendering depicting the beginning of ${dynamicTitle.slice(0, 50)}, warm volumetric temple lighting, expressive character acting, 9:16 vertical format`,
+            : `3D Pixar-style cinematic rendering depicting the characters and beginning of ${dynamicTitle.slice(0, 50)}, warm lighting, expressive character acting, 9:16 vertical format`,
         },
         {
           badge: '⚡ चुनौती',
           title: 'बड़ी चुनौती',
           description: 'गहरी समस्या या बाधा',
           visualPrompt: isTech
-            ? `3D photoreal CGI animation showing the complex engineering challenge of ${dynamicTitle.slice(0, 50)}, macro cutaway, high contrast, 9:16 vertical format`
-            : `3D Pixar-style cinematic rendering showing the emotional conflict and high stakes of ${dynamicTitle.slice(0, 50)}, dramatic side lighting, shallow depth of field, 9:16 vertical format`,
+            ? `3D photoreal CGI animation showing the complex technical challenge of ${dynamicTitle.slice(0, 50)}, macro cutaway, high contrast, 9:16 vertical format`
+            : `3D Pixar-style cinematic rendering showing the emotional conflict and high stakes of ${dynamicTitle.slice(0, 50)}, dramatic lighting, shallow depth of field, 9:16 vertical format`,
         },
         {
           badge: '🔥 मोड़',
@@ -767,24 +811,24 @@ ${fullCaption}
           description: 'सूझबूझ और नया मोड़',
           visualPrompt: isTech
             ? `3D photoreal CGI animation demonstrating the technical breakthrough of ${dynamicTitle.slice(0, 50)}, dynamic camera tracking, 9:16 vertical format`
-            : `3D Pixar-style cinematic rendering depicting the heartwarming turning point of ${dynamicTitle.slice(0, 50)}, soft glowing ambient light, 9:16 vertical format`,
+            : `3D Pixar-style cinematic rendering depicting the clever turning point of ${dynamicTitle.slice(0, 50)}, soft glowing ambient light, 9:16 vertical format`,
         },
         {
           badge: '🌟 सीख व अंत',
           title: 'सच्ची सीख',
           description: 'सुखद अंत व सीख',
           visualPrompt: isTech
-            ? `3D photoreal CGI animation showing triumphant wide aerial reveal for ${dynamicTitle.slice(0, 50)}, golden sunset rays, cinematic atmosphere, 9:16 vertical format`
-            : `3D Pixar-style cinematic rendering showing joyful resolution and moral victory for ${dynamicTitle.slice(0, 50)}, warm golden sunbeams, peaceful celebratory atmosphere, 9:16 vertical format`,
+            ? `3D photoreal CGI animation showing triumphant wide aerial reveal for ${dynamicTitle.slice(0, 50)}, cinematic atmosphere, 9:16 vertical format`
+            : `3D Pixar-style cinematic rendering showing joyful resolution and triumphant outcome for ${dynamicTitle.slice(0, 50)}, warm celebratory atmosphere, 9:16 vertical format`,
         },
       ],
       caption: `${dynamicTitle}\n\n${dynamicPremise}`,
       hashtags: isTech
         ? '#TechNews #ViralReels #Engineering #OfficeSeGharTak #Innovation #ScienceFacts'
-        : '#KahaniKiDuniya #HindiStories #Maa #MoralStories #Inspirational #LifeLessons',
+        : '#KahaniKiDuniya #HindiStories #MoralStories #HindiKahaniya #3DAnimation #DesiStories',
       engagementQuestion: isTech
         ? 'इस बारे में आपकी क्या राय है? कमेंट्स में जरूर बताएं!'
-        : 'क्या आप इस बात से सहमत हैं? अपने विचार कमेंट्स में लिखें!',
+        : 'इस कहानी के बारे में आपके क्या विचार हैं? कमेंट्स में बताएं!',
     };
   }
 }

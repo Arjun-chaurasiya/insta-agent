@@ -125,8 +125,25 @@ export class TelegramViralBot {
       .replace(/https?:\/\/\S+/gi, ' ')
       .toLowerCase();
 
-    const storyKeywords = /\b(shri ram|ram|rama|ramayan|ramayana|krishna|hanuman|shiva|mahadev|mandir|kahani|story|katha|moral|mythology|dharma|bhagwan|sanatan|valmiki|purana|god|gods|spiritual|temple|avatar|maa|bhakti|mother|parents|emotional|pyaar|sanskar|gyan)\b|राम|कृष्ण|हनुमान|शिव|कहानी|कथा|भगवान|माँ|भक्ति|माता|पिता|संस्कार|सीख|ज्ञान|प्यार/;
-    return storyKeywords.test(text) ? 'STORY_CHANNEL' : 'TECH_MEME_CHANNEL';
+    const techSignals = /\b(tech|code|coding|software|developer|programming|gadget|iphone|android|computer|gpu|cpu|chip|robot|robotics|ai|model|server|cloud|github|python|javascript|engineer|engineering|bridge|construction|megastructure|tunnel|infrastructure|dam|skyscraper|machine|physics|space|quantum|science|bug|deploy|linux|docker)\b|तकनीक|सॉफ्टवेयर|इंजीनियर|कंप्यूटर|रोबोट|कोडिंग|मशीन|विज्ञान/;
+
+    const storySignals = /\b(cartoon|animation|animated|anime|pixar|disney|animal|animals|monkey|gadha|donkey|horse|tiger|lion|cat|dog|bird|kid|kids|child|children|funny|comedy|joke|chutkule|kahani|story|katha|moral|fable|tale|panchatantra|mythology|ram|ramayan|krishna|hanuman|shiva|mahadev|mandir|temple|dharma|bhagwan|sanatan|god|spiritual|maa|mother|father|parents|family|emotional|pyaar|seekh|sanskar|gyan|wisdom)\b|कहानी|कथा|किस्सा|कार्टून|एनिमेशन|जानवर|बंदर|गधा|घोड़ा|शेर|बच्चे|सीख|ज्ञान|मजाकिया|हंसी|भगवान|राम|कृष्ण|हनुमान|माँ|माता|पिता|संस्कार|प्यार/;
+
+    const hasTech = techSignals.test(text);
+    const hasStory = storySignals.test(text);
+
+    if (hasStory && !hasTech) return 'STORY_CHANNEL';
+    if (hasTech && !hasStory) return 'TECH_MEME_CHANNEL';
+
+    // If both or neither match, check counts
+    const techMatches = (text.match(new RegExp(techSignals, 'g')) || []).length;
+    const storyMatches = (text.match(new RegExp(storySignals, 'g')) || []).length;
+
+    if (storyMatches > techMatches) return 'STORY_CHANNEL';
+    if (techMatches > storyMatches) return 'TECH_MEME_CHANNEL';
+
+    // Default to story channel for animated content, tech for others
+    return deconstruction.visualStyle?.artStyle === '3D_ANIMATION' ? 'STORY_CHANNEL' : 'TECH_MEME_CHANNEL';
   }
 
   /**

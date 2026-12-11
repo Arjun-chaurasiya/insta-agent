@@ -13,6 +13,9 @@ import { AnimationQualityGate, QualityValidationResult } from './story/animation
 import { VideoComposer, SceneCompositionInput } from './story/video-composer.js';
 import { StoryAnalyzer, AnalyzedStoryPackage } from './story/story-analyzer.js';
 import { MultiCharacterRenderer } from './story/multi-character-renderer.js';
+import { CinematicSceneDirector, CinematicProductionPlan } from './story/cinematic-scene-director.js';
+import { AVSyncEngine, MasterTimelinePlan } from './story/av-sync-engine.js';
+import { RemotionReelRenderer } from './remotion/renderer.js';
 import { YouTubeShortsPublisher } from './reelsmith/syndication/youtube-publisher.js';
 import { FacebookPagePublisher } from './reelsmith/syndication/facebook-publisher.js';
 import { MonetizationTracker } from './reelsmith/growth/monetization-tracker.js';
@@ -456,17 +459,23 @@ export function createFallbackStoryScript(story: StoryItem, targetPart: number =
   // Clean story title and description
   const cleanTitle = (story.title || 'प्यारी सीख').replace(/[^\u0900-\u097F\s\w]/g, '').trim() || 'सुंदर कहानी';
   const desc = story.description || story.title;
+  const sentences = desc.split(/[।\.!\?]+/).map(s => s.trim()).filter(s => s.length > 5);
+
+  const scene1Text = sentences[0] || `${cleanTitle} की शुरुआत होती है।`;
+  const scene2Text = sentences[1] || `${cleanTitle} में एक नया मोड़ आता है।`;
+  const scene3Text = sentences[2] || `${cleanTitle} में सभी मिलकर समाधान निकालते हैं।`;
+  const scene4Text = sentences[3] || `कहानी का सुखद अंत होता है।`;
 
   const scenes: StoryScene[] = isPart2 ? [
-    { badge: "⚡ बड़ा मोड़", headline: "नया रास्ता", captionText: "दोनों ने मिलकर कठिनाइयों का डटकर सामना किया।" },
-    { badge: "🔍 राज़ खुला", headline: "सच्चाई सामने", captionText: "सबने देखा कि मिलकर काम करने में ही सच्ची शक्ति है।" },
-    { badge: "🎉 सुखद अंत", headline: "शानदार विजय", captionText: "उनकी समझदारी से सब कुछ ठीक हो गया।" },
-    { badge: "🌟 अंतिम सीख", headline: "सच्ची सीख", captionText: "एकता और सच्चाई से हर मुश्किल आसान हो जाती है।" }
+    { badge: "⚡ बड़ा मोड़", headline: "नया रास्ता", captionText: scene1Text.slice(0, 50) },
+    { badge: "🔍 राज़ खुला", headline: "सच्चाई सामने", captionText: scene2Text.slice(0, 50) },
+    { badge: "🎉 सुखद अंत", headline: "शानदार विजय", captionText: scene3Text.slice(0, 50) },
+    { badge: "🌟 अंतिम सीख", headline: "सच्ची सीख", captionText: scene4Text.slice(0, 50) }
   ] : [
-    { badge: "✨ शुरुआत", headline: cleanTitle.slice(0, 16), captionText: `${cleanTitle} की यह सुंदर कहानी हमें बहुत कुछ सिखाती है।` },
-    { badge: "📖 बातचीत", headline: "बड़ा मोड़", captionText: desc.slice(0, 36) || "जब अचानक मुश्किल आई, तो सबने मिलकर समाधान निकाला।" },
-    { badge: "⚡ समझदारी", headline: "सच्ची सूझबूझ", captionText: "अपनी हिम्मत और समझदारी से उन्होंने हर अड़चन को आसानी से पार कर लिया!" },
-    { badge: "🌟 सच्ची सीख", headline: "सुखद अंत", captionText: "उनकी मेहनत रंग लाई और सब ठीक हो गया। सीख: सच्ची लगन में ही जीत है।" }
+    { badge: "✨ शुरुआत", headline: cleanTitle.slice(0, 16), captionText: scene1Text.slice(0, 50) },
+    { badge: "📖 बातचीत", headline: "बड़ा मोड़", captionText: scene2Text.slice(0, 50) },
+    { badge: "⚡ समझदारी", headline: "सच्ची सूझबूझ", captionText: scene3Text.slice(0, 50) },
+    { badge: "🌟 सच्ची सीख", headline: "सुखद अंत", captionText: scene4Text.slice(0, 50) }
   ];
 
   return {
@@ -474,9 +483,9 @@ export function createFallbackStoryScript(story: StoryItem, targetPart: number =
     partNumber: targetPart,
     partLabel,
     hindiTitle: cleanTitle,
-    fullNarration: `${cleanTitle} की यह प्यारी कहानी दिखाती है कि जब कोई भी मुश्किल सामने आए, तो घबराना नहीं चाहिए। अपनी समझदारी, प्यार और एकता से उन्होंने हर मुश्किल को आसानी से सुलझा लिया। यही इस कहानी की सबसे बड़ी सीख है!`,
+    fullNarration: `${cleanTitle}। ${desc}`,
     scenes,
-    moral: "सच्ची लगन, समझदारी और आपसी एकता से हर मुश्किल आसान हो जाती है।",
+    moral: scene4Text.slice(0, 60),
     ctaMessage: "रोज़ाना ऐसी ही प्यारी और संपूर्ण कहानियों के लिए अभी फॉलो करें: @kahanikiduniya58",
     caption: `${cleanTitle} [${partLabel}]\n\n${desc}\n\nरोज़ाना नई प्रेरक और संपूर्ण हिंदी कहानियों के लिए फॉलो करें: @kahanikiduniya58`,
     hashtags: "#KahaniKiDuniya #HindiStories #MoralStories #BalKahani #StoryWeaver #HindiKahaniya"
@@ -603,21 +612,43 @@ Return strictly valid RFC 8259 JSON without markdown formatting or unescaped quo
 }`;
   }
 
-  try {
-    const response = await axios.post(
-      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${GEMINI_API_KEY}`,
-      {
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { responseMimeType: 'application/json' }
-      },
-      { timeout: 25000 }
-    );
+  const candidateModels = [
+    MODEL_NAME,
+    'gemini-3.5-flash-lite',
+    'gemini-3.8-flash',
+    'gemini-2.5-flash',
+    'gemini-2.5-pro'
+  ];
 
-    const rawText = response.data?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) throw new Error("Empty response from Gemini.");
+  let parsedResponse: any = null;
 
-    const p = sanitizeAndParseJson<any>(rawText);
+  for (const model of candidateModels) {
+    try {
+      const response = await axios.post(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`,
+        {
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: 'application/json' }
+        },
+        { timeout: 35000 }
+      );
 
+      const rawText = response.data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (rawText) {
+        const p = sanitizeAndParseJson<any>(rawText);
+        if (p?.fullNarration && Array.isArray(p?.scenes) && p.scenes.length >= 4) {
+          parsedResponse = p;
+          console.log(`[StoryAgent] ✓ Story adaptation successfully formulated via ${model}!`);
+          break;
+        }
+      }
+    } catch (err: any) {
+      console.warn(`[StoryAgent] Model ${model} note:`, err.response?.data?.error?.message || err.message);
+    }
+  }
+
+  if (parsedResponse) {
+    const p = parsedResponse;
     const defaultScenes: StoryScene[] = [
       { badge: "✨ शुरुआत", headline: story.title.slice(0, 16), captionText: "कहानी शुरू होती है..." },
       { badge: "📖 सफर", headline: "रोमांचक सफर", captionText: story.description.slice(0, 40) },
@@ -637,10 +668,10 @@ Return strictly valid RFC 8259 JSON without markdown formatting or unescaped quo
       caption: p.caption || `${story.title}\n\n${story.description}`,
       hashtags: p.hashtags || "#KahaniKiDuniya #HindiStories #BalKahani"
     };
-  } catch (err: any) {
-    console.warn(`[StoryAgent] Gemini adaptation note, using structured fallback:`, err.message);
-    return createFallbackStoryScript(story, targetPart);
   }
+
+  console.warn(`[StoryAgent] Gemini models unparsed, using dynamically derived story fallback.`);
+  return createFallbackStoryScript(story, targetPart);
 }
 
 // ---------------------------------------------------------
@@ -747,147 +778,135 @@ export function distributeNarrationIntoScenes(fullNarration: string, sceneCount 
 }
 
 /**
- * Prepares and renders all synchronized animated character scene clips.
- * MANDATE: Every single scene video is 100% GENERATED BY AI (Wan2.1 / Minimax / Kling / Luma / Fal.ai).
- * No programmatic canvas shapes or scripted drawing.
- * All details (characters, outfits, actions, lighting, camera angles, speech) are passed into the AI prompt.
- * Once all AI video clips are generated and assembled, quality gate validation is executed.
+ * Co-directed cinematic production:
+ * 1. CinematicSceneDirector co-directs visual actions together with spoken Hindi narration.
+ * 2. AVSyncEngine measures exact speech durations and builds master timeline via Whisper.
+ * 3. AIVideoProviderRegistry generates genuine moving AI video footage per scene.
+ * 4. Remotion renders 1080x1920 30fps vertical video with kinetic word-level subtitles.
+ * 5. AnimationQualityGate validates motion, technical streams, and multimodal semantic consistency.
  */
-async function prepareAnimatedSceneAssets(
+async function produceCinematicStoryReel(
   story: StoryItem,
   script: StoryScript,
-  storyPackage: AnalyzedStoryPackage,
   characterBible: CharacterBible,
-  primaryProvider: AIVideoProvider | null,
-  outputDir: string
-): Promise<SceneAsset[]> {
-  console.log(`🎬 Generating Complete AI Video Scenes with ${primaryProvider ? primaryProvider.name : 'AI Video Engine'}...`);
+  primaryProvider: AIVideoProvider,
+  outputDir: string,
+  finalVideoPath: string
+): Promise<{ timeline: MasterTimelinePlan; qualityResult: QualityValidationResult; productionPlan: CinematicProductionPlan }> {
+  console.log(`🎬 Co-Directing Cinematic AI Story Reel with ${primaryProvider.name}...`);
 
-  if (!primaryProvider || !primaryProvider.isConfigured()) {
-    throw new Error(`
-🚨 100% COMPLETE AI VIDEO GENERATION MANDATE:
-Programmatic canvas/scripted drawing is strictly disabled per user directive.
-Every scene must be 100% generated by AI video models (Wan2.1 / Minimax / Kling / Luma Dream Machine).
+  // 1. Plan Co-Directed Production
+  const director = new CinematicSceneDirector();
+  const productionPlan = await director.planProduction(story, characterBible);
+  console.log(`✓ Co-Directed Production Plan formulated: ${productionPlan.scenes.length} cinematic scenes.`);
 
-Please configure at least ONE AI Video Generation Provider in your environment or GitHub Secrets:
-1. REPLICATE_API_TOKEN (Recommended for Wan2.1 14B / Minimax / Kling text-to-video)
-   Sign up: https://replicate.com
-2. LUMA_API_KEY (Luma Dream Machine Ray API)
-   Sign up: https://lumalabs.ai
-3. FAL_KEY (Fal.ai Wan2.1 / Minimax / Kling)
-   Sign up: https://fal.ai
-4. KLING_ACCESS_KEY & KLING_SECRET_KEY
-   Sign up: https://klingai.com
+  // 2. Synthesize Audio for each scene's synchronized narration
+  const sceneAudioTracks: { sceneIndex: number; sceneId: string; spokenText: string; audioPath: string }[] = [];
+  const sceneAudioFilesToClean: string[] = [];
 
-Once configured, the agent sends every single character, environmental, and dialogue detail in the prompt to let AI generate the complete video!
-`);
-  }
-
-  const assets: SceneAsset[] = [];
-  const sceneTexts = distributeNarrationIntoScenes(script.fullNarration, storyPackage.scenes.length);
-
-  for (let i = 0; i < storyPackage.scenes.length; i++) {
-    const scene = storyPackage.scenes[i];
-    let spokenSentence = sceneTexts[i] || scene.captionText;
-    if (i === storyPackage.scenes.length - 1) {
-      spokenSentence = `${spokenSentence} जीवन की सच्ची सीख: ${script.moral || storyPackage.moral}। रोज़ाना संपूर्ण रामायण कथाओं के लिए अभी फॉलो करें!`;
+  for (let i = 0; i < productionPlan.scenes.length; i++) {
+    const sc = productionPlan.scenes[i];
+    let spokenSentence = sc.spokenHindiNarration;
+    if (i === productionPlan.scenes.length - 1 && !spokenSentence.includes('सीख')) {
+      spokenSentence = `${spokenSentence} जीवन की सच्ची सीख: ${productionPlan.moralLesson || script.moral}।`;
     }
 
-    // Generate audio for this exact scene sentence
-    const res = await synthesizeSpeech(HINDI_VOICE, outputDir, spokenSentence, { rate: '-4%', pitch: '-2Hz' });
-    const audioPath = path.join(outputDir, `scene-audio-${i}-${Date.now()}.mp3`);
+    const res = await synthesizeSpeech(HINDI_VOICE, outputDir, spokenSentence, { rate: '-3%', pitch: '-2Hz' });
+    const audioPath = path.join(outputDir, `scene_audio_${i}_${Date.now()}.mp3`);
     fs.renameSync(res.audioFilePath, audioPath);
+    sceneAudioFilesToClean.push(audioPath);
 
-    const rawAudioDuration = getAudioDuration(audioPath, 5.0);
-    // Add 0.8s breathing room so the last word is never cut off and transition is comfortable
-    const duration = rawAudioDuration + 0.8;
-    console.log(`✓ Scene ${i + 1} Spoken Audio: ${rawAudioDuration.toFixed(2)}s (Total with 0.8s breath: ${duration.toFixed(2)}s) | "${spokenSentence.slice(0, 36)}..."`);
+    sceneAudioTracks.push({
+      sceneIndex: i,
+      sceneId: sc.sceneId,
+      spokenText: spokenSentence,
+      audioPath,
+    });
+  }
 
-    const clipPath = path.join(outputDir, `scene-clip-${i}-${Date.now()}.mp4`);
+  // 3. Assemble Audio-Video Synchronized Master Timeline via Whisper
+  const avSync = new AVSyncEngine(30);
+  const masterTimeline = await avSync.assembleMasterAudioTimeline(sceneAudioTracks, outputDir);
+  console.log(`✓ Master Audio-Video Timeline assembled: ${masterTimeline.totalDurationSec.toFixed(2)}s across ${masterTimeline.scenes.length} scenes.`);
 
-    // Scene content only: buildCinematicScenePrompt adds style, cast appearance, aspect ratio and the no-text rule once
-    const presentIds = new Set(scene.charactersPresent.map(cp => cp.characterId));
-    const sceneBible: CharacterBible = {
-      ...characterBible,
-      characters: characterBible.characters.filter(c => presentIds.has(c.id)),
-    };
-    const staging = scene.charactersPresent.map(cp => {
-      const charDef = characterBible.characters.find(c => c.id === cp.characterId);
-      return `${charDef?.name || 'Indian character'} ${cp.position}, ${cp.action}, ${cp.expression.toLowerCase()} expression, looking ${cp.gazeTarget.toLowerCase().replace(/_/g, ' ')}`;
-    }).join('; ');
+  // 4. Generate 100% Moving AI Video Clips for Each Scene
+  const adaptedClips: string[] = [];
+  const rawClipsToClean: string[] = [];
 
-    const cameraMotion = scene.cameraChoreography || 'Slow continuous camera push-in with subtle orbital parallax';
-    const fullAIPrompt = [
-      `Setting: ${scene.locationType} during ${scene.timeOfDay}, volumetric atmospheric light`,
-      `Action: ${scene.sceneAtmosphere}`,
-      staging ? `Staging: ${staging}` : '',
-      scene.visualAnalogy ? `Visual metaphor: ${scene.visualAnalogy}` : '',
-      `Camera: ${cameraMotion}, ${scene.cameraShot} framing`,
-    ].filter(Boolean).join('.\n');
+  for (let i = 0; i < productionPlan.scenes.length; i++) {
+    const sc = productionPlan.scenes[i];
+    const sceneTiming = masterTimeline.scenes[i];
+    const targetDur = sceneTiming.sceneDurationSec;
 
-    console.log(`[AI Video Studio] Generating 100% AI Scene ${i + 1} with ${primaryProvider.name}...`);
-    console.log(`[AI Video Studio] Full Prompt: "${fullAIPrompt.slice(0, 140)}..."`);
+    console.log(`[AI Video Studio] Generating Scene ${i + 1}/${productionPlan.scenes.length} (${targetDur.toFixed(2)}s) with ${primaryProvider.name}...`);
+    console.log(`[AI Video Studio] Action: "${sc.primaryPhysicalAction}"`);
+    console.log(`[AI Video Studio] Motion Prompt: "${sc.videoMotionPrompt.slice(0, 120)}..."`);
 
-    // Footage covers the full spoken duration with real motion (multi-shot if needed), never a looped/frozen clip
     const aiResult = await new AIVideoProviderRegistry().generateSceneFootage(
       {
         sceneIndex: i,
-        prompt: fullAIPrompt,
-        characterBible: sceneBible,
-        durationSec: duration,
+        prompt: sc.videoMotionPrompt,
+        characterBible,
+        durationSec: targetDur,
         aspectRatio: '9:16',
       },
       outputDir
     );
 
-    // Overlay spoken audio and subtitle HUD onto the AI-generated video
-    await MultiCharacterRenderer.burnSubtitlesAndAudioOnAIVideo(
-      aiResult.localPath,
-      scene,
-      script,
-      audioPath,
-      duration,
-      clipPath,
-      outputDir,
-      spokenSentence
-    );
+    rawClipsToClean.push(aiResult.localPath);
 
-    console.log(`✓ Scene ${i + 1} Complete AI Video generated and assembled (${duration.toFixed(2)}s)!`);
-    assets.push({ clipPath, duration });
-
-    try {
-      if (fs.existsSync(audioPath)) fs.unlinkSync(audioPath);
-      if (fs.existsSync(aiResult.localPath)) fs.unlinkSync(aiResult.localPath);
-    } catch (_) {}
+    // Adapt footage duration with motion interpolation (no frozen frames)
+    const adaptedClip = path.join(outputDir, `scene_clip_${i}_${Date.now()}.mp4`);
+    avSync.adaptVideoToSceneDuration(aiResult.localPath, targetDur, adaptedClip, '9:16');
+    adaptedClips.push(adaptedClip);
   }
 
-  return assets;
-}
+  // 5. Compose Final Video via Remotion (Kinetic Subtitles + Progress Bar + Scene Timings)
+  console.log(`[Remotion] Composing 1080x1920 30fps Cinematic Story Reel...`);
+  const remotion = new RemotionReelRenderer();
+  const sceneTimings = masterTimeline.scenes.map((s, idx) => ({
+    clipUrl: adaptedClips[idx],
+    startFrame: s.startFrame,
+    durationFrames: s.durationFrames,
+  }));
 
-// ---------------------------------------------------------
-// 5. Concatenate All Animated Character Scenes into Final Reel
-// ---------------------------------------------------------
-async function renderAnimatedStoryVideo(assets: SceneAsset[], outputVideoPath: string, storyTitle = 'रामायण अमर कथा'): Promise<void> {
-  console.log("Stitching all animated character scenes into the final high-def Reel...");
-  const tmpDir = '/tmp';
+  await remotion.renderReel({
+    videoClips: adaptedClips,
+    audioPath: masterTimeline.masterAudioPath,
+    words: masterTimeline.allWords,
+    headline: productionPlan.hindiTitle || script.hindiTitle,
+    channelName: '@kahanikiduniya58',
+    accentColor: '#F59E0B',
+    sceneTimings,
+  }, finalVideoPath, masterTimeline.totalDurationSec);
 
-  const totalDuration = assets.reduce((sum, a) => sum + a.duration, 0);
-  console.log(`Total synchronized duration: ${totalDuration.toFixed(2)}s across ${assets.length} scenes`);
+  // 6. Multimodal Quality Gate Validation (Technical + Motion + Semantic Speech-to-Visual check)
+  const semanticInputs = masterTimeline.scenes.map((s, idx) => ({
+    sceneIndex: idx,
+    spokenNarration: s.spokenText,
+    intendedAction: productionPlan.scenes[idx].primaryPhysicalAction,
+    timestampSec: s.startSec + (s.sceneDurationSec / 2),
+  }));
 
-  const finalConcatFile = path.join(tmpDir, `final-concat-${Date.now()}.txt`);
-  fs.writeFileSync(finalConcatFile, assets.map(a => `file '${a.clipPath}'`).join('\n'));
+  const qualityResult = await AnimationQualityGate.validateVideo(
+    finalVideoPath,
+    outputDir,
+    characterBible.characters.length,
+    semanticInputs,
+    {
+      storyId: String(story.id),
+      videoProvider: primaryProvider.name,
+      modelName: 'veo-3.1-lite-generate-001',
+    }
+  );
 
-  // Scene clips already carry the burned-in Hindi subtitle HUD, so no Remotion kinetic-subtitle pass here (it would double the subtitles)
-  const finalCmd = `ffmpeg -y -f concat -safe 0 -i "${finalConcatFile}" -vf "drawbox=x=0:y=1912:w=iw:h=8:color=0x0f172a@0.55:t=fill,drawbox=x=0:y=1912:w='max(1,min(iw,iw*t/${totalDuration.toFixed(2)}))':h=8:color=0xf59e0b@0.95:t=fill" -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p -r 30 -c:a aac -b:a 192k -ar 48000 -ac 2 -af "${VOICE_MASTER_AF}" -movflags +faststart "${outputVideoPath}"`;
-  execSync(finalCmd, { stdio: 'inherit' });
+  // Clean temporary media
+  sceneAudioFilesToClean.forEach(p => fs.existsSync(p) && fs.unlinkSync(p));
+  rawClipsToClean.forEach(p => fs.existsSync(p) && fs.unlinkSync(p));
+  adaptedClips.forEach(p => fs.existsSync(p) && fs.unlinkSync(p));
+  if (fs.existsSync(masterTimeline.masterAudioPath)) fs.unlinkSync(masterTimeline.masterAudioPath);
 
-  try {
-    assets.forEach(a => fs.existsSync(a.clipPath) && fs.unlinkSync(a.clipPath));
-    if (fs.existsSync(finalConcatFile)) fs.unlinkSync(finalConcatFile);
-  } catch (_) {}
-
-  const stats = fs.statSync(outputVideoPath);
-  console.log(`✓ 100% Synchronized Story Reel produced (${(stats.size / 1024 / 1024).toFixed(2)} MB): ${outputVideoPath}`);
+  return { timeline: masterTimeline, qualityResult, productionPlan };
 }
 
 // ---------------------------------------------------------
@@ -1192,6 +1211,8 @@ async function runStoryAgent() {
             accessories: c.clothing.distinctiveFeatures,
           },
           animationArchetype: 'Expressive talking, blinking, walking',
+          appearanceSummary: `${c.appearance.skinTone} complexion, ${c.appearance.hairColor} ${c.appearance.hairStyle}, ${c.appearance.bodyBuild} build`,
+          clothingSummary: `${c.clothing.outfit} in ${c.clothing.primaryColor} and ${c.clothing.secondaryColor} with ${c.clothing.distinctiveFeatures}`,
         })),
       };
     } else {
@@ -1239,6 +1260,8 @@ async function runStoryAgent() {
           personality: c.personality,
           voiceStyle: 'Hindi clear',
           animationArchetype: 'Expressive talking, blinking, walking',
+          appearanceSummary: `${c.appearance.skinTone} complexion, ${c.appearance.hairColor} ${c.appearance.hairStyle}, ${c.appearance.bodyBuild} build`,
+          clothingSummary: `${c.clothing.outfit} in ${c.clothing.primaryColor} and ${c.clothing.secondaryColor} with ${c.clothing.distinctiveFeatures}`,
         }));
       }
     }
@@ -1268,18 +1291,20 @@ Once configured, the agent sends every single character, environmental, and dial
 `);
     }
 
-    const engineMode = `100% Complete AI Video Generation (${primaryProvider.name})`;
+    const engineMode = `100% Complete AI Video Generation (${primaryProvider.name}) + Co-Directed Remotion Engine`;
     console.log(`Using AI Video Generation Provider: ${primaryProvider.name}`);
 
-    // 4. Generate Synchronized Multi-Character AI Video Scenes
-    sceneAssets = await prepareAnimatedSceneAssets(story, script, storyPackage, characterBible, primaryProvider, tmpDir);
-    await renderAnimatedStoryVideo(sceneAssets, videoPath, script.hindiTitle);
+    // 4. Co-Direct & Produce 100% Moving AI Video Scenes via Remotion & AVSyncEngine
+    const { timeline, qualityResult, productionPlan } = await produceCinematicStoryReel(
+      story,
+      script,
+      characterBible,
+      primaryProvider,
+      tmpDir,
+      videoPath
+    );
 
-    // 5. Animation Quality Gate Validation
-    console.log("\n[QualityGate] Running Automated Video & Animation Quality Gate...");
-    const qualityResult = await AnimationQualityGate.validateVideo(videoPath, tmpDir, storyPackage.characters.length);
-
-    console.log(`[QualityGate] Valid: ${qualityResult.isValid} | Real Motion: ${qualityResult.isRealAnimation} | Motion Score: ${(qualityResult.motionScore * 100).toFixed(1)}% | Characters: ${qualityResult.detectedCharacterRegions}/${qualityResult.expectedCharacterCount}`);
+    console.log(`[QualityGate] Valid: ${qualityResult.isValid} | Real Motion: ${qualityResult.isRealAnimation} | Motion Score: ${(qualityResult.motionScore * 100).toFixed(1)}% | Semantic Alignment: ${qualityResult.semanticConsistencyScore}/100`);
 
     if (!qualityResult.isValid) {
       console.error(`🚨 ANIMATION QUALITY GATE FAILED! Video rejected from publication:`);

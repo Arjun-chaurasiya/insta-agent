@@ -42,7 +42,8 @@ Return strictly valid JSON:
       {
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: { responseMimeType: 'application/json' },
-      }
+      },
+      { timeout: 15000 }
     );
 
     const text = res.data.candidates?.[0]?.content?.parts?.[0]?.text;

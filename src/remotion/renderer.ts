@@ -32,9 +32,22 @@ export class RemotionReelRenderer {
       fs.copyFileSync(clip, path.join(publicDir, name));
       return name;
     });
+
+    let remappedSceneTimings = props.sceneTimings;
+    if (props.sceneTimings && props.sceneTimings.length > 0) {
+      remappedSceneTimings = props.sceneTimings.map((st, i) => {
+        const matchingIndex = props.videoClips.indexOf(st.clipUrl);
+        const name = matchingIndex >= 0 ? clipNames[matchingIndex] : clipNames[i] || `clip_${i}.mp4`;
+        return {
+          ...st,
+          clipUrl: name,
+        };
+      });
+    }
+
     const voiceName = 'voice.m4a';
     execSync(`ffmpeg -y -i "${props.audioPath}" -af "${VOICE_MASTER_AF}" -ar 48000 -ac 2 -c:a aac -b:a 192k "${path.join(publicDir, voiceName)}"`, { stdio: 'pipe' });
-    props = { ...props, videoClips: clipNames, audioPath: voiceName };
+    props = { ...props, videoClips: clipNames, audioPath: voiceName, sceneTimings: remappedSceneTimings };
 
     try {
       const bundleLocation = await bundle({
