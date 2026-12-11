@@ -1,0 +1,96 @@
+@import 'tailwindcss';
+
+/*
+ * ViralX Command Center tokens. The two channel hues are the accents already burned into the rendered
+ * reels (tech cyan, story saffron), so a job's colour on screen matches the video it produces.
+ * Chart variants are stepped down to pass the dark-surface lightness band (validated with the dataviz checker).
+ */
+@theme {
+  --font-sans: 'IBM Plex Sans', 'IBM Plex Sans Devanagari', system-ui, sans-serif;
+
+  --color-ink: #0f1521;
+  --color-surface: #151d2b;
+  --color-raised: #1c2636;
+  --color-line: #27324a;
+  --color-line-strong: #34415c;
+  --color-text: #e7ebf3;
+  --color-muted: #93a0b6;
+  --color-faint: #67748b;
+
+  --color-tech: #38bdf8;
+  --color-tech-chart: #1e9fd8;
+  --color-story: #f5a524;
+  --color-story-chart: #c9820f;
+
+  --color-good: #43b98c;
+  --color-warn: #f08a4b;
+  --color-bad: #ee5d6c;
+  --color-info: #8fa3c7;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: var(--color-ink);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-feature-settings: 'tnum' 1;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Hindi captions read better with a little more leading */
+:lang(hi),
+.devanagari {
+  line-height: 1.7;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-tech);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+dialog::backdrop {
+  background: rgb(5 8 14 / 0.72);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, var(--color-raised) 0%, var(--color-line) 50%, var(--color-raised) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+  border-radius: 6px;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* The live pipeline: the one moving element. A job in an active stage breathes. */
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 currentColor; }
+  70% { box-shadow: 0 0 0 6px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+.live-dot {
+  animation: pulse-ring 1.8s ease-out infinite;
+}
+
+@media print {
+  body { background: #fff; color: #000; }
+  .no-print { display: none !important; }
+  .print-plain { background: transparent !important; border-color: #ccc !important; color: #000 !important; }
+}

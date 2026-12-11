@@ -1,7 +1,5 @@
 import axios from 'axios';
 import * as fs from 'fs';
-import * as os from 'os';
-import * as path from 'path';
 import { CONFIG } from '../config.js';
 import { escapeHtml } from '../bot/telegram-bot.js';
 import { CustomVideoPublisher } from '../syndication/custom-video-publisher.js';
@@ -14,6 +12,7 @@ import { AUTOPILOT } from './config.js';
 import { DeferJob, jobQueue, QueueJob } from './job-queue.js';
 import { notify } from './notifier.js';
 import { activeJobs } from './production-worker.js';
+import { downloadVideo } from './video-store.js';
 
 const PUBLISH_LOCK_KEY = 724002;
 
@@ -68,7 +67,9 @@ export class PublishingWorker {
         await query(`UPDATE production_jobs SET status = $2, error = $3, updated_at = now() WHERE id = $1`, [
           job.payload.productionJobId, dead ? 'publish_failed' : 'ready', err.message,
         ]);
-        await notify(`❌ <b>Publishing #${job.payload.productionJobId} ${dead ? 'failed permanently' : 'failed, will retry'}</b>\n${escapeHtml(err.message.slice(0, 500))}`);
+        await notify(`❌ <b>Publishing #${job.payload.productionJobId} ${dead ? 'failed permanently' : 'failed, will retry'}</b>\n${escapeHtml(err.message.slice(0, 500))}`, 'publishing', {
+          level: 'error', refType: 'job', refId: job.payload.productionJobId,
+        });
       }
       return false;
     } finally {
@@ -78,17 +79,18 @@ export class PublishingWorker {
 
   private async process(job: QueueJob<{ productionJobId: string }>): Promise<boolean> {
     const id = job.payload.productionJobId;
-    const [row] = await query<{ status: string; channel: ChannelType; payload: ProductionPayload; video_url: string | null; quality: any }>(
-      'SELECT status, channel, payload, video_url, quality FROM production_jobs WHERE id = $1',
+    const [row] = await query<{ status: string; channel: ChannelType; payload: ProductionPayload; video_ref: string | null; public_url: string | null; quality: any; scheduled_at: Date | null }>(
+      'SELECT status, channel, payload, video_ref, public_url, quality, scheduled_at FROM production_jobs WHERE id = $1',
       [id]
     );
     if (!row) throw new Error(`production job ${id} not found`);
     if (row.status === 'published') return false;
     // Hard safety rail: only a video that passed the quality gate and was approved (or needs no approval) goes out
-    if (!['ready', 'publishing'].includes(row.status) || !row.quality?.isValid || !row.video_url || !row.payload.plan) {
+    if (!['ready', 'publishing'].includes(row.status) || !row.quality?.isValid || !row.video_ref || !row.payload.plan) {
       throw new Error(`job ${id} is not publishable (status ${row.status}, quality ${row.quality?.isValid})`);
     }
     if (await getState<boolean>('paused', false)) throw new DeferJob(new Date(Date.now() + 10 * 60_000), 'autopilot paused');
+    if (row.scheduled_at && new Date(row.scheduled_at) > new Date()) throw new DeferJob(new Date(row.scheduled_at), 'scheduled for later');
 
     const { channel, payload } = row;
     const plan = payload.plan!;
@@ -101,7 +103,7 @@ export class PublishingWorker {
         [id, channel]
       );
       await query(`UPDATE production_jobs SET status = 'published_dry_run', updated_at = now() WHERE id = $1`, [id]);
-      await notify(`🧪 <b>DRY RUN</b>: would publish #${id} to ${escapeHtml(account(channel).handle)}\n<b>${escapeHtml(plan.headline)}</b>\n${escapeHtml(row.video_url)}`);
+      await notify(`🧪 <b>DRY RUN</b>: would publish #${id} to ${escapeHtml(account(channel).handle)}\n<b>${escapeHtml(plan.headline)}</b>`, 'publishing', { refType: 'job', refId: id });
       return true;
     }
 
@@ -128,17 +130,32 @@ export class PublishingWorker {
         [id, channel, platform, postId, url]
       );
 
+    // Public copy only now, after approval: Instagram and Facebook fetch the video from a public URL
+    let publicUrl = row.public_url;
+    if (!publicUrl) {
+      if (/^https:\/\//.test(row.video_ref!)) publicUrl = row.video_ref!;
+      else {
+        const local = await downloadVideo(row.video_ref!);
+        try {
+          publicUrl = await CustomVideoPublisher.hostAssetOnGitHub(local, plan.headline);
+        } finally {
+          fs.rmSync(local, { force: true });
+        }
+      }
+      await query(`UPDATE production_jobs SET public_url = $2 WHERE id = $1`, [id, publicUrl]);
+    }
+
     let igUrl = '';
     if (!done.has('instagram')) {
       if (!acc.igUserId || !acc.accessToken) throw new Error(`Instagram credentials missing for ${channel}`);
       await this.checkInstagramQuota(acc.igUserId, acc.accessToken);
-      const ig = await CustomVideoPublisher.publishInstagramReel(acc.igUserId, acc.accessToken, row.video_url, fullCaption, acc.handle);
+      const ig = await CustomVideoPublisher.publishInstagramReel(acc.igUserId, acc.accessToken, publicUrl, fullCaption, acc.handle);
       igUrl = ig.permalink;
       await record('instagram', ig.postId, ig.permalink || null);
     }
     if (!done.has('facebook') && acc.fbPageId && acc.accessToken) {
       try {
-        const fbId = await FacebookPagePublisher.publishVideo(acc.fbPageId, acc.accessToken, row.video_url, plan.headline, fullCaption);
+        const fbId = await FacebookPagePublisher.publishVideo(acc.fbPageId, acc.accessToken, publicUrl, plan.headline, fullCaption);
         if (fbId) await record('facebook', fbId, null);
       } catch (err: any) {
         // Cross-posts are best effort: Instagram already went out, so don't fail (and retry) the whole job
@@ -147,10 +164,9 @@ export class PublishingWorker {
     }
     const yt = new YouTubeShortsPublisher();
     if (!done.has('youtube') && yt.isConfigured()) {
-      const local = path.join(os.tmpdir(), `publish-${id}.mp4`);
+      let local = '';
       try {
-        const res = await axios.get(row.video_url, { responseType: 'arraybuffer', timeout: 120000 });
-        fs.writeFileSync(local, Buffer.from(res.data));
+        local = await downloadVideo(row.video_ref!);
         const ytRes = await yt.uploadShort({
           videoPath: local,
           title: plan.headline,
@@ -162,12 +178,12 @@ export class PublishingWorker {
       } catch (err: any) {
         console.warn(`[Publishing Worker] YouTube upload failed for #${id}:`, err.message);
       } finally {
-        if (fs.existsSync(local)) fs.unlinkSync(local);
+        if (local) fs.rmSync(local, { force: true });
       }
     }
 
     await query(`UPDATE production_jobs SET status = 'published', updated_at = now() WHERE id = $1`, [id]);
-    await notify(`🚀 <b>Published</b> #${id} on ${escapeHtml(acc.handle)}\n<b>${escapeHtml(plan.headline)}</b>\n${escapeHtml(igUrl)}`);
+    await notify(`🚀 <b>Published</b> #${id} on ${escapeHtml(acc.handle)}\n<b>${escapeHtml(plan.headline)}</b>\n${escapeHtml(igUrl)}`, 'publishing', { level: 'success', refType: 'job', refId: id });
     return true;
   }
 

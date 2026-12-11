@@ -2,6 +2,7 @@ import { escapeHtml } from '../bot/telegram-bot.js';
 import { ChannelType } from '../types.js';
 import { autopilot } from './autopilot-orchestrator.js';
 import { AUTOPILOT } from './config.js';
+import * as drafts from './drafts.js';
 
 const SHORT: Record<string, string> = { TECH_MEME_CHANNEL: 'tech', STORY_CHANNEL: 'story' };
 
@@ -55,6 +56,7 @@ export async function handleAutopilotCommand(text: string): Promise<string | nul
       await autopilot.setPaused(true);
       return '⏸ Autopilot paused: no new analysis, production or publishing. Discovery keeps collecting. /autopilot_resume to continue.';
     case '/autopilot_resume':
+      await autopilot.setEmergencyStop(false);
       await autopilot.setPaused(false);
       return '▶️ Autopilot resumed.';
     case '/autopilot_dry_run':
@@ -68,8 +70,13 @@ export async function handleAutopilotCommand(text: string): Promise<string | nul
     case '/approve':
     case '/reject': {
       if (!arg || !/^\d+$/.test(arg)) return `Usage: ${command} &lt;production job id&gt;`;
-      const ok = command === '/approve' ? await autopilot.approve(arg) : await autopilot.reject(arg);
-      return ok ? `${command === '/approve' ? '✅ Approved' : '🗑 Rejected'} job #${arg}.` : `Job #${arg} is not waiting for a decision.`;
+      try {
+        await (command === '/approve' ? drafts.approve(arg, 'telegram') : drafts.reject(arg, 'telegram'));
+        return `${command === '/approve' ? '✅ Approved' : '🗑 Rejected'} job #${arg}.`;
+      } catch (err: any) {
+        if (err instanceof drafts.DraftActionError) return `Job #${arg}: ${escapeHtml(err.message)}`;
+        throw err;
+      }
     }
   }
   return null;

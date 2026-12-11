@@ -60,9 +60,10 @@ Analytics Engine        Hook Matrix                 Studio                Self-I
 * Automatically commits and pushes verified improvements directly to `master` so the next scheduled run immediately uses the latest code.
 * Logs all improvements to `reports/VIRALX_IMPROVEMENTS.md`.
 
-### 5. Interactive Web Dashboard (`src/viralx/dashboard/`)
-* Real-time dark-mode glassmorphic dashboard on port 3000.
-* Live metrics, trend discovery, A/B hook matrix, studio queue, learning matrix, and 1-click action triggers.
+### 5. ViralX Command Center (`web/`, served by `src/viralx/dashboard/server.ts`)
+* React dashboard over the autopilot's Postgres data: overview, trends, content studio, draft reels (watch, edit caption, approve, schedule, publish, regenerate), published reels, calendar (IST), analytics, reports (CSV/JSON/print-to-PDF), autopilot controls, activity log and settings.
+* Served by the Cloud Run bot at `/` (built into the Docker image). Locally: `npm run build && npm run web:build && npm run dashboard`, or `npm run web:dev` against `npm run dashboard` for hot reload.
+* Sign-in: set `ADMIN_PASSWORD_HASH` from `npm run dashboard:hash-password -- '<password>'`. Draft videos stream from a private bucket (`VIDEO_BUCKET`) through the signed-in API; a public copy is made only when a reel is published.
 
 ### 6. Autopilot (`src/viralx/autopilot/`, `src/viralx/trends/`, `src/viralx/learning/`)
 Discovers trends, picks opportunities, produces original reels and publishes them without Telegram input. State lives in PostgreSQL, so restarts and redeploys lose nothing.
@@ -170,4 +171,6 @@ npm run agent:heal-run -- story
 | `TREND_DISCOVERY_INTERVAL_MINUTES` (10), `TREND_ANALYSIS_INTERVAL_MINUTES` (60), `PERFORMANCE_COLLECTION_INTERVAL_MINUTES` (360), `AUTOPILOT_DAILY_REPORT_HOUR` (8), `AUTOPILOT_TIMEZONE` (Asia/Kolkata) | Schedule |
 | `MAX_DISCOVERY_RESULTS_PER_CYCLE` (50), `MAX_TRENDS_PER_ANALYSIS_CYCLE` (20), `TREND_MINIMUM_SCORE` (75), `TREND_MINIMUM_CONFIDENCE` (50), `TREND_SCORE_WEIGHTS` (`velocity=25,engagement=20,relevance=25,quality=15,feasibility=10,freshness=5`) | Selection |
 | `MAX_DAILY_POSTS_TECH` / `_STORY` (2), `MIN_POST_INTERVAL_MINUTES` (180), `AUTOPILOT_APPROVAL_CHANNELS` | Publishing limits; approval list takes `TECH_MEME_CHANNEL`, `STORY_CHANNEL` |
-| `MAX_DAILY_PRODUCTIONS_TECH` / `_STORY` (3), `DAILY_BUDGET_USD_TECH` / `_STORY` (10), `COST_PER_VIDEO_USD` (3), `COST_PER_ANALYSIS_USD` (0.01), `MAX_VIDEO_GENERATION_ATTEMPTS` (2), `MAX_CONCURRENT_PRODUCTIONS` (1) | Cost controls; production is deferred to the next day once a budget is spent |
+| `MAX_DAILY_PRODUCTIONS_TECH` / `_STORY` (3), `DAILY_BUDGET_USD_TECH` / `_STORY` (10), `MONTHLY_BUDGET_USD` (0 = none), `COST_PER_VIDEO_USD` (3), `COST_PER_ANALYSIS_USD` (0.01), `MAX_VIDEO_GENERATION_ATTEMPTS` (2), `MAX_CONCURRENT_PRODUCTIONS` (1) | Cost controls; production is deferred to the next day once a budget is spent. Most of these can also be changed in Command Center → Settings |
+| `ADMIN_PASSWORD_HASH`, `ADMIN_USERNAME` (admin), `SESSION_SECRET` *(optional)* | Command Center sign-in |
+| `VIDEO_BUCKET` | Private Google Cloud Storage bucket for draft videos (the Cloud Run service account needs object read/write). Without it drafts live on local disk and are lost on redeploy |

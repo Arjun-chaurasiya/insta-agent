@@ -21,7 +21,11 @@
     "autopilot": "node dist/src/viralx/autopilot/autopilot-scheduler.js",
     "autopilot:once": "node dist/src/viralx/autopilot/autopilot-scheduler.js --once",
     "test": "node dist/tests/viralx.test.js && node dist/tests/autopilot.test.js",
-    "build": "tsc"
+    "build": "tsc",
+    "dashboard": "node dist/src/viralx/dashboard/server.js",
+    "dashboard:hash-password": "node dist/src/viralx/autopilot/auth.js",
+    "web:dev": "npm --prefix web run dev",
+    "web:build": "npm --prefix web ci && npm --prefix web run build"
   },
   "dependencies": {
     "@napi-rs/canvas": "^1.2.1",

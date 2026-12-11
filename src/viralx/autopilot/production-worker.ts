@@ -1,15 +1,26 @@
 import * as os from 'os';
 import { AnimationQualityGate } from '../../story/animation-quality-gate.js';
 import { TrendSynthesizer } from '../engine/trend-synthesizer.js';
-import { CustomVideoPublisher } from '../syndication/custom-video-publisher.js';
 import { escapeHtml } from '../bot/telegram-bot.js';
 import type { ProductionPayload } from '../trends/content-strategist.js';
-import { query, recordCost, spentToday } from '../trends/trend-database.js';
+import { query, recordCost, spentThisMonth, spentToday } from '../trends/trend-database.js';
 import { AUTOPILOT } from './config.js';
 import { DeferJob, jobQueue, QueueJob } from './job-queue.js';
 import { notify } from './notifier.js';
+import { saveVideo } from './video-store.js';
 
 const PRODUCTION_LOCK_MIN = 60;
+
+export type ProductionStage =
+  | 'queued' | 'script' | 'voiceover' | 'audio_sync' | 'video_generation' | 'rendering' | 'quality_check' | 'saving' | 'draft_ready';
+
+/** Records the stage the job is really in; there is no percentage because no provider reports one. */
+export async function setStage(id: string, stage: ProductionStage): Promise<void> {
+  await query(
+    `UPDATE production_jobs SET stage = $2, stage_history = stage_history || $3::jsonb, updated_at = now() WHERE id = $1`,
+    [id, stage, JSON.stringify([{ stage, at: new Date().toISOString() }])]
+  );
+}
 
 function tomorrow(): Date {
   return new Date(Date.now() + 24 * 3600_000);
@@ -18,7 +29,7 @@ function tomorrow(): Date {
 /**
  * Takes one queued production job and runs it through the existing clone pipeline
  * (TrendSynthesizer.produceClone: Gemini plan -> voiceover -> Veo clips -> Remotion), then the
- * existing AnimationQualityGate. Only a video that passes the gate moves on to approval/publishing.
+ * existing AnimationQualityGate. Only a video that passes the gate becomes a draft.
  */
 export class ProductionWorker {
   constructor(private readonly synthesizer = new TrendSynthesizer()) {}
@@ -36,11 +47,14 @@ export class ProductionWorker {
       if (err instanceof DeferJob) {
         await jobQueue.release(job, err.until, err.message);
       } else {
+        const id = job.payload.productionJobId;
         const dead = await jobQueue.fail(job, err.message);
-        await query(`UPDATE production_jobs SET status = $2, error = $3, updated_at = now() WHERE id = $1`, [
-          job.payload.productionJobId, dead ? 'failed' : 'queued', err.message,
-        ]);
-        await notify(`❌ <b>Production job #${job.payload.productionJobId} ${dead ? 'failed permanently' : `failed (attempt ${job.attempts}/${job.max_attempts}), will retry`}</b>\n${escapeHtml(err.message.slice(0, 500))}`);
+        await query(`UPDATE production_jobs SET status = $2, error = $3, updated_at = now() WHERE id = $1`, [id, dead ? 'failed' : 'queued', err.message]);
+        await notify(
+          `❌ <b>Production job #${id} ${dead ? 'failed permanently' : `failed (attempt ${job.attempts}/${job.max_attempts}), will retry`}</b>\n${escapeHtml(err.message.slice(0, 500))}`,
+          'production',
+          { level: 'error', refType: 'job', refId: id }
+        );
       }
     } finally {
       activeJobs.delete(job);
@@ -61,12 +75,17 @@ export class ProductionWorker {
     const { channel, payload } = row;
     const spent = await spentToday(channel);
     if (spent + AUTOPILOT.costPerVideoUsd > AUTOPILOT.dailyBudgetUsd[channel]) {
-      await notify(`💸 <b>Budget reached for ${channel}</b>: $${spent.toFixed(2)} of $${AUTOPILOT.dailyBudgetUsd[channel]} spent today. Job #${id} deferred to tomorrow.`);
+      await notify(`💸 <b>Budget reached for ${channel}</b>: $${spent.toFixed(2)} of $${AUTOPILOT.dailyBudgetUsd[channel]} spent today. Job #${id} deferred to tomorrow.`, 'production', { level: 'warning', refType: 'job', refId: id });
       throw new DeferJob(tomorrow(), 'daily budget exhausted');
     }
+    const month = await spentThisMonth();
+    if (AUTOPILOT.monthlyBudgetUsd > 0 && month + AUTOPILOT.costPerVideoUsd > AUTOPILOT.monthlyBudgetUsd) {
+      await notify(`💸 <b>Monthly budget reached</b>: $${month.toFixed(2)} of $${AUTOPILOT.monthlyBudgetUsd}. Job #${id} deferred.`, 'production', { level: 'warning', refType: 'job', refId: id });
+      throw new DeferJob(tomorrow(), 'monthly budget exhausted');
+    }
 
-    await query(`UPDATE production_jobs SET status = 'producing', updated_at = now() WHERE id = $1`, [id]);
-    await notify(`🎬 <b>Production started</b> #${id} (${channel})\n${escapeHtml(payload.concept)}`);
+    await query(`UPDATE production_jobs SET status = 'producing', error = NULL, updated_at = now() WHERE id = $1`, [id]);
+    await notify(`🎬 <b>Production started</b> #${id} (${channel})\n${escapeHtml(payload.concept)}`, 'production', { refType: 'job', refId: id });
 
     const notes = [
       `ORIGINAL CONCEPT (use this, not the reference's content): ${payload.concept}`,
@@ -78,30 +97,43 @@ export class ProductionWorker {
 
     // Charged before rendering: a crash mid-render still spent the provider credits
     await recordCost(channel, 'video_generation', AUTOPILOT.costPerVideoUsd, id);
-    const { plan, videoPath, engineUsed } = await this.synthesizer.produceClone(
+    const out = await this.synthesizer.produceClone(
       { ...payload.deconstruction, sourceUrl: payload.sourceUrl, deconstructedAt: new Date().toISOString() },
       channel,
-      notes
+      notes,
+      stage => setStage(id, stage)
     );
 
-    const quality = await AnimationQualityGate.validateVideo(videoPath, os.tmpdir(), 1);
+    await setStage(id, 'quality_check');
+    const quality = await AnimationQualityGate.validateVideo(out.videoPath, os.tmpdir(), 1);
     await query(`UPDATE production_jobs SET quality = $2, updated_at = now() WHERE id = $1`, [id, JSON.stringify(quality)]);
     if (!quality.isValid) throw new Error(`Quality gate rejected the video: ${quality.failureReasons.join('; ')}`);
 
-    // Hosted now so the video survives this Cloud Run instance; publishing may run elsewhere later
-    const videoUrl = await CustomVideoPublisher.hostAssetOnGitHub(videoPath, plan.headline);
+    // Private storage: the draft must survive this instance but must not be public before approval
+    await setStage(id, 'saving');
+    const videoRef = await saveVideo(out.videoPath, `drafts/job-${id}-${Date.now()}.mp4`);
     const needsApproval = AUTOPILOT.approvalChannels.includes(channel);
-    const newPayload: ProductionPayload = { ...payload, engineUsed, plan };
+    const newPayload: ProductionPayload = {
+      ...payload,
+      engineUsed: out.engineUsed,
+      videoProvider: out.videoProvider,
+      plan: out.plan,
+      words: out.words,
+      renderedDurationSec: out.durationSec,
+    };
     await query(
-      `UPDATE production_jobs SET status = $2, video_url = $3, payload = $4, error = NULL, updated_at = now() WHERE id = $1`,
-      [id, needsApproval ? 'awaiting_approval' : 'ready', videoUrl, JSON.stringify(newPayload)]
+      `UPDATE production_jobs SET status = $2, video_ref = $3, payload = $4, error = NULL, updated_at = now() WHERE id = $1`,
+      [id, needsApproval ? 'awaiting_approval' : 'ready', videoRef, JSON.stringify(newPayload)]
     );
+    await setStage(id, 'draft_ready');
     if (!needsApproval) await jobQueue.enqueue('publish', `publish:${id}`, { productionJobId: id }, { maxAttempts: 4 });
 
     await notify(
-      `✅ <b>Video passed quality gate</b> #${id} (${channel})\n<b>${escapeHtml(plan.headline)}</b>\n` +
-      `${quality.videoDurationSec.toFixed(1)}s, motion ${quality.motionScore.toFixed(2)}\n${escapeHtml(videoUrl)}` +
-      (needsApproval ? `\n\nApprove with /approve ${id} or reject with /reject ${id}` : '')
+      `✅ <b>Video passed quality gate</b> #${id} (${channel})\n<b>${escapeHtml(out.plan.headline)}</b>\n` +
+      `${quality.videoDurationSec.toFixed(1)}s, motion ${quality.motionScore.toFixed(2)}` +
+      (needsApproval ? `\n\nReview it in the dashboard, or /approve ${id} · /reject ${id}` : ''),
+      'production',
+      { level: 'success', refType: 'job', refId: id }
     );
   }
 }

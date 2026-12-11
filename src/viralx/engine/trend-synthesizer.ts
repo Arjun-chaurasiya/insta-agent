@@ -512,8 +512,9 @@ Return STRICT JSON:
   public async produceClone(
     deconstruction: ReelDeconstruction,
     channel: ChannelType,
-    customTopicNotes?: string
-  ): Promise<{ plan: SynthesizedReelPlan; videoPath: string; engineUsed: string }> {
+    customTopicNotes?: string,
+    onStage: (stage: 'script' | 'voiceover' | 'audio_sync' | 'video_generation' | 'rendering') => unknown = () => undefined
+  ): Promise<{ plan: SynthesizedReelPlan; videoPath: string; engineUsed: string; words: WhisperWordTiming[]; durationSec: number; videoProvider: string }> {
     const workDir = path.resolve('data/clones/workspace');
     fs.mkdirSync(workDir, { recursive: true });
 
@@ -522,9 +523,11 @@ Return STRICT JSON:
     const videoPath = path.join(workDir, `clone-${timestamp}-reel.mp4`);
 
     // 1. Formulate Plan with 3D Cinematic Visual Prompts
+    await onStage('script');
     const plan = await this.formulateClonedPlan(deconstruction, channel, customTopicNotes);
 
     // 2. Generate Voiceover Audio
+    await onStage('voiceover');
     await this.generateVoiceover(plan.voiceoverScript, channel, audioPath);
 
     const isTech = channel === 'TECH_MEME_CHANNEL';
@@ -542,6 +545,7 @@ Return STRICT JSON:
     } catch {}
 
     // 2b. Transcribe Audio with Whisper for Exact Word-Level Timestamps
+    await onStage('audio_sync');
     const whisper = new WhisperAligner();
     let words: WhisperWordTiming[] = [];
     try {
@@ -554,10 +558,12 @@ Return STRICT JSON:
     // 3. Attempt 100% True 3D AI Video Generation (Google Veo 3.1 Lite)
     const aiProviderName = new AIVideoProviderRegistry().getPrimaryProvider()?.name || 'no AI provider';
     const engineUsed = `100% True 3D AI Video Generation (${aiProviderName}) + Whisper Kinetic Subtitles`;
+    await onStage('video_generation');
     const aiClips = await this.renderAIVideoScenes(plan, totalDur, workDir);
 
     if (aiClips && aiClips.length > 0) {
       console.log(`[Trend Synthesizer] ✓ Successfully generated ${aiClips.length} 3D AI video clips via ${aiProviderName}!`);
+      await onStage('rendering');
       // Try Remotion Declarative Render with Kinetic Hormozi Subtitles
       try {
         const remotion = new RemotionReelRenderer();
@@ -580,7 +586,7 @@ Return STRICT JSON:
     }
 
 
-    return { plan, videoPath, engineUsed };
+    return { plan, videoPath, engineUsed, words, durationSec: totalDur, videoProvider: aiProviderName };
   }
 
   public async produceAndSyndicateClone(

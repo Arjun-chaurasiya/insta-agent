@@ -75,6 +75,7 @@ export class PerformanceLearningEngine {
     for (const channel of CHANNELS) {
       const acc = account(channel);
       if (!acc.igUserId || !acc.accessToken) continue;
+      await this.syncAccountMedia(channel).catch(err => console.warn(`[Learning] Account media sync failed for ${channel}:`, err.response?.data?.error?.message || err.message));
       try {
         const res = await axios.get(`${GRAPH}/${acc.igUserId}`, { params: { fields: 'followers_count', access_token: acc.accessToken }, timeout: 15000 });
         if (typeof res.data?.followers_count === 'number') {
@@ -85,6 +86,41 @@ export class PerformanceLearningEngine {
       }
     }
     return collected;
+  }
+
+  /**
+   * Mirrors the account's latest 50 posts with their insights, so analytics also cover reels published
+   * before the autopilot (story-agent, daily tech agent). Reels get the full reel metric set.
+   */
+  async syncAccountMedia(channel: ChannelType): Promise<number> {
+    const acc = account(channel);
+    const res = await axios.get(`${GRAPH}/${acc.igUserId}/media`, {
+      params: { fields: 'id,caption,media_type,media_product_type,permalink,thumbnail_url,media_url,timestamp,like_count,comments_count', limit: 50, access_token: acc.accessToken },
+      timeout: 20000,
+    });
+    let n = 0;
+    let insightsError: string | null = null;
+    let insightsOk = false;
+    for (const m of res.data?.data || []) {
+      let metrics: Record<string, number> = { likes: m.like_count ?? 0, comments: m.comments_count ?? 0 };
+      try {
+        metrics = { ...metrics, ...(await this.insights(m.id, acc.accessToken)) };
+        insightsOk = true;
+      } catch (err: any) {
+        // Older or non-reel media may not support insights; keep the counts the media object gave us
+        insightsError = err.response?.data?.error?.message || err.message;
+      }
+      await query(
+        `INSERT INTO account_media (media_id, channel, permalink, caption, media_product_type, thumbnail_url, published_at, metrics)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         ON CONFLICT (media_id) DO UPDATE SET metrics = EXCLUDED.metrics, thumbnail_url = EXCLUDED.thumbnail_url, caption = EXCLUDED.caption, updated_at = now()`,
+        [m.id, channel, m.permalink, m.caption || null, m.media_product_type || m.media_type, m.thumbnail_url || (m.media_type === 'IMAGE' ? m.media_url : null) || null, m.timestamp, JSON.stringify(metrics)]
+      );
+      n++;
+    }
+    // Shown on the analytics page: e.g. a token without instagram_manage_insights gets likes/comments only
+    await setState(`insights_error:${channel}`, insightsOk ? null : insightsError);
+    return n;
   }
 
   private async insights(mediaId: string, token: string): Promise<Record<string, number>> {

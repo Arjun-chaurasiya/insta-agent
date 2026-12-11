@@ -8,7 +8,7 @@ import { PerformanceLearningEngine } from '../learning/performance-learning-engi
 import { ChannelType } from '../types.js';
 import { AUTOPILOT, CHANNELS } from './config.js';
 import { jobQueue } from './job-queue.js';
-import { notify } from './notifier.js';
+import { logActivity, notify } from './notifier.js';
 import { isDryRun } from './publishing-worker.js';
 
 interface VideoRow {
@@ -60,6 +60,15 @@ export class AutopilotOrchestrator {
   async runDiscovery() {
     const summaries = await this.discovery.runCycle();
     await setState('last_discovery', { at: new Date().toISOString(), summaries });
+    for (const s of summaries) {
+      await logActivity(
+        'discovery',
+        s.error
+          ? `${s.source} discovery for ${CHANNEL_LABEL[s.channel]} failed: ${s.error}`
+          : `${s.source} found ${s.found} items for ${CHANNEL_LABEL[s.channel]} (${s.inserted} new${s.requeued ? `, ${s.requeued} gaining traction again` : ''})`,
+        { level: s.error ? 'error' : 'info' }
+      );
+    }
     return summaries;
   }
 
@@ -132,8 +141,9 @@ export class AutopilotOrchestrator {
         console.warn(`[Autopilot] Analysis failed for ${v.id}:`, err.response?.data?.error?.message || err.message);
       }
     }
-    if (exceptional.length) await notify(`🔥 <b>Exceptional trend${exceptional.length > 1 ? 's' : ''} found</b>\n${exceptional.join('\n')}`);
+    if (exceptional.length) await notify(`🔥 <b>Exceptional trend${exceptional.length > 1 ? 's' : ''} found</b>\n${exceptional.join('\n')}`, 'analysis', { level: 'success' });
 
+    if (ranked.length) await logActivity('analysis', `Gemini analysed ${analyzed} of ${ranked.length} shortlisted trends${failed ? ` (${failed} failed)` : ''}`, { level: failed ? 'warning' : 'info' });
     const selected = await this.selectOpportunities();
     await setState('last_analysis', { at: new Date().toISOString(), analyzed, failed, selected, candidates: ranked.length });
     return { analyzed, failed, selected };
@@ -164,6 +174,11 @@ export class AutopilotOrchestrator {
         try {
           const decision = await this.strategist.decide(candidate, learnings);
           const jobId = await this.strategist.commit(candidate, decision, decision.relevant && decision.worthPublishing);
+          await logActivity(
+            'analysis',
+            jobId ? `Selected for ${CHANNEL_LABEL[channel]}: ${decision.originalConcept}` : `Passed on trend for ${CHANNEL_LABEL[channel]}: ${decision.reason}`,
+            { level: jobId ? 'success' : 'info', refType: jobId ? 'job' : 'trend', refId: jobId || r.video_id }
+          );
           if (jobId) {
             selected++;
             capacity--;
@@ -180,7 +195,7 @@ export class AutopilotOrchestrator {
   async runDailyAudit(): Promise<void> {
     await this.learning.collect();
     await this.learning.updateStrategy();
-    await notify(await this.report(24));
+    await notify(await this.report(24), 'learning');
   }
 
   // ---- Controls shared by Telegram and the HTTP API ----
@@ -193,24 +208,48 @@ export class AutopilotOrchestrator {
     await setState('dry_run', dryRun);
   }
 
-  /** Moves a video held for approval to publishing. Returns false if the job is not awaiting approval. */
-  async approve(productionJobId: string): Promise<boolean> {
-    const rows = await query(
-      `UPDATE production_jobs SET status = 'ready', updated_at = now() WHERE id = $1 AND status = 'awaiting_approval' RETURNING id`,
-      [productionJobId]
-    );
-    if (!rows.length) return false;
-    await jobQueue.enqueue('publish', `publish:${productionJobId}`, { productionJobId }, { maxAttempts: 4 });
-    return true;
+  /** Emergency stop: halts every scheduled task and worker, discovery included. Stored jobs are untouched. */
+  async setEmergencyStop(stopped: boolean): Promise<void> {
+    await setState('emergency_stop', stopped);
+    if (stopped) await setState('paused', true);
   }
 
-  async reject(productionJobId: string): Promise<boolean> {
-    const rows = await query(
-      `UPDATE production_jobs SET status = 'rejected', updated_at = now() WHERE id = $1 AND status IN ('awaiting_approval', 'ready', 'queued') RETURNING id`,
-      [productionJobId]
+  /** Dashboard "Generate original content from this trend": analyses on demand if needed, then runs the strategist. */
+  async createContentFromTrend(videoId: string, actor: string, channelOverride?: ChannelType): Promise<{ jobId: string | null; decision: unknown; existing?: boolean }> {
+    const [v] = await query<VideoRow>('SELECT * FROM discovered_videos WHERE id = $1', [videoId]);
+    if (!v) throw new Error('trend not found');
+    let [row] = await query<{ analysis: TrendAnalysis }>('SELECT analysis FROM trend_analysis WHERE video_id = $1', [videoId]);
+    if (!row) {
+      const { analysis, basis, model } = await this.intelligence.analyze(
+        {
+          id: v.id, source: v.source, mediaKind: v.media_kind, url: v.url, title: v.title, caption: v.caption, hashtags: v.hashtags,
+          creatorUsername: v.creator_username, mediaUrl: v.media_url, durationSec: v.duration_sec,
+          metrics: { views: toNum(v.view_count), likes: toNum(v.like_count), comments: toNum(v.comment_count) },
+        },
+        await this.learning.learningsFor(v.channel)
+      );
+      await recordCost(v.channel, 'analysis', AUTOPILOT.costPerAnalysisUsd, v.id);
+      await query(`INSERT INTO trend_analysis (video_id, basis, model, analysis) VALUES ($1, $2, $3, $4) ON CONFLICT (video_id) DO NOTHING`, [v.id, basis, model, JSON.stringify(analysis)]);
+      row = { analysis };
+    }
+    const analysis = row.analysis;
+    const rel = analysis.scores.relevance;
+    const channel: ChannelType = channelOverride || (rel.STORY_CHANNEL > rel.TECH_MEME_CHANNEL ? 'STORY_CHANNEL' : 'TECH_MEME_CHANNEL');
+
+    const [existing] = await query<{ id: string; status: string; job_id: string | null }>(
+      `SELECT ci.id, ci.status, pj.id AS job_id FROM content_ideas ci LEFT JOIN production_jobs pj ON pj.idea_id = ci.id WHERE ci.video_id = $1 AND ci.channel = $2`,
+      [videoId, channel]
     );
-    // A queued produce/publish job for it finds the 'rejected' status and does nothing
-    return rows.length > 0;
+    if (existing?.job_id) return { jobId: existing.job_id, decision: null, existing: true };
+    if (existing) await query('DELETE FROM content_ideas WHERE id = $1', [existing.id]); // a passed-on idea, now explicitly requested
+
+    const score = scoreTrend(scoringInput(v, channel, { relevance: rel[channel], quality: analysis.scores.contentQuality, feasibility: analysis.scores.productionFeasibility }));
+    const candidate: TrendCandidate = { videoId, url: v.url, title: v.title || v.caption, analysis, score, channel };
+    const decision = await this.strategist.decide(candidate, await this.learning.learningsFor(channel));
+    // The owner asked for it explicitly, so the strategist shapes the concept but does not veto it
+    const jobId = await this.strategist.commit(candidate, decision, true);
+    await logActivity('audit', `${actor} requested original content from trend ${videoId}: ${decision.originalConcept}`, { actor, refType: 'job', refId: jobId || undefined, level: 'success' });
+    return { jobId, decision };
   }
 
   // ---- Read models shared by Telegram and the HTTP API ----
@@ -285,7 +324,7 @@ export class AutopilotOrchestrator {
 
   async productionJobs(limit = 20) {
     return query(
-      `SELECT pj.id, pj.channel, pj.status, pj.video_url, pj.error, pj.created_at, pj.updated_at,
+      `SELECT pj.id, pj.channel, pj.status, pj.stage, pj.video_ref IS NOT NULL AS has_video, pj.scheduled_at, pj.error, pj.created_at, pj.updated_at,
               pj.payload->>'concept' AS concept, pj.payload->'plan'->>'headline' AS headline, (pj.quality->>'isValid')::boolean AS quality_passed
        FROM production_jobs pj ORDER BY pj.created_at DESC LIMIT $1`,
       [Math.min(limit, 200)]

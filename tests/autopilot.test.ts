@@ -171,13 +171,13 @@ async function dbTests(assert: (c: boolean, n: string) => void) {
   // Renderer stub returns a file that does not exist, so the real AnimationQualityGate must reject it
   const fakeSynth: any = { produceClone: async () => ({ plan: { headline: 'x' }, videoPath: '/nonexistent.mp4', engineUsed: 'stub' }) };
   await new ProductionWorker(fakeSynth).runOnce();
-  const [bad] = await query(`SELECT status, video_url, quality FROM production_jobs WHERE id = $1`, [badJob]);
+  const [bad] = await query(`SELECT status, video_ref, quality FROM production_jobs WHERE id = $1`, [badJob]);
   const publishQueued = await query(`SELECT 1 FROM job_queue WHERE dedupe_key = $1`, [`publish:${badJob}`]);
-  assert(bad.status === 'failed' && !bad.video_url && bad.quality?.isValid === false && !publishQueued.length, 'video failing the quality gate is never queued for publishing');
+  assert(bad.status === 'failed' && !bad.video_ref && bad.quality?.isValid === false && !publishQueued.length, 'video failing the quality gate is never queued for publishing');
 
   console.log('\n[Autopilot DB] Publishing (dry run) and guards');
   const prodId = ids.find(Boolean)!;
-  await query(`UPDATE production_jobs SET status = 'ready', video_url = 'https://example.com/v.mp4', quality = '{"isValid": true}',
+  await query(`UPDATE production_jobs SET status = 'ready', video_ref = 'https://example.com/v.mp4', quality = '{"isValid": true}',
     payload = payload || '{"plan": {"headline": "Monday AI", "voiceoverScript": "", "scenes": [], "caption": "c", "hashtags": "#ai", "engagementQuestion": "?"}}' WHERE id = $1`, [prodId]);
   await jobQueue.enqueue('publish', `publish:${prodId}`, { productionJobId: prodId });
   const worker = new PublishingWorker();
@@ -200,7 +200,122 @@ async function dbTests(assert: (c: boolean, n: string) => void) {
   const st = await autopilot.status();
   assert(st.dryRun === true && typeof st.today.discovered === 'number', 'status is readable');
   assert((await autopilot.report(24)).includes('ViralX Autopilot report'), 'morning report renders');
+
+  await commandCenterTests(assert, query);
   await closeDb();
+}
+
+/** Command Center: auth, draft workflow, video streaming, settings, reports, emergency stop, over real HTTP. */
+async function commandCenterTests(assert: (c: boolean, n: string) => void, query: (sql: string, p?: unknown[]) => Promise<any[]>) {
+  const fs = await import('fs');
+  const os = await import('os');
+  const path = await import('path');
+  const { execSync } = await import('child_process');
+  const auth = await import('../src/viralx/autopilot/auth.js');
+  const { createDashboardServer } = await import('../src/viralx/dashboard/server.js');
+  const { AUTOPILOT } = await import('../src/viralx/autopilot/config.js');
+  const { scheduler } = await import('../src/viralx/autopilot/autopilot-scheduler.js');
+
+  console.log('\n[Command Center] Auth');
+  const hash = auth.hashPassword('correct horse battery staple');
+  process.env.ADMIN_PASSWORD_HASH = hash;
+  process.env.ADMIN_USERNAME = 'owner';
+  assert(auth.verifyPassword('correct horse battery staple', hash) && !auth.verifyPassword('wrong', hash), 'password hash verifies only the right password');
+  const token = auth.createSession('owner');
+  assert(auth.readSession(token) === 'owner', 'session round-trips');
+  assert(auth.readSession(token.slice(0, -2) + 'xx') === null, 'tampered session is rejected');
+  assert(auth.readSession(auth.createSession('owner', Date.now() - 8 * 24 * 3600_000)) === null, 'expired session is rejected');
+
+  const server = createDashboardServer().listen(0);
+  const base = `http://127.0.0.1:${(server.address() as any).port}/api`;
+  try {
+    const call = (p: string, init: RequestInit = {}) => fetch(base + p, init);
+    assert((await call('/dashboard/overview')).status === 401, 'API refuses requests without a session');
+    assert((await call('/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'owner', password: 'nope' }) })).status === 401, 'wrong password is refused');
+    const login = await call('/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'owner', password: 'correct horse battery staple' }) });
+    const cookie = (login.headers.get('set-cookie') || '').split(';')[0];
+    assert(login.status === 200 && /HttpOnly/i.test(login.headers.get('set-cookie') || '') && /SameSite=Strict/i.test(login.headers.get('set-cookie') || ''), 'login sets an httpOnly SameSite=Strict cookie');
+    const get = (p: string) => call(p, { headers: { cookie } });
+    const post = (p: string, body: unknown = {}, csrf = true) =>
+      call(p, { method: 'POST', headers: { cookie, 'Content-Type': 'application/json', ...(csrf ? { 'X-ViralX-CSRF': '1' } : {}) }, body: JSON.stringify(body) });
+    const ov = await get('/dashboard/overview');
+    assert(ov.status === 200 && Array.isArray((await ov.json()).channels), 'overview loads with a session');
+    assert((await post('/autopilot/pause', {}, false)).status === 403, 'write without the CSRF header is refused');
+
+    console.log('\n[Command Center] Draft workflow');
+    const video = path.join(os.tmpdir(), `vx-test-${Date.now()}.mp4`);
+    execSync(`ffmpeg -y -f lavfi -i color=c=blue:s=360x640:d=2 -f lavfi -i sine=d=2 -shortest -pix_fmt yuv420p "${video}"`, { stdio: 'ignore' });
+    const [{ id: idea }] = await query(`INSERT INTO content_ideas (video_id, channel, decision, status) VALUES ('youtube:abc', 'TECH_MEME_CHANNEL', '{}', 'selected')
+      ON CONFLICT (video_id, channel) DO UPDATE SET status = 'selected' RETURNING id`);
+    await query(`DELETE FROM published_content WHERE production_job_id IN (SELECT id FROM production_jobs WHERE idea_id = $1)`, [idea]);
+    await query(`DELETE FROM production_jobs WHERE idea_id = $1`, [idea]);
+    const plan = { headline: 'Test draft', voiceoverScript: 'x', scenes: [{ title: 'one' }], caption: 'caption', hashtags: '#ai', engagementQuestion: '?' };
+    const [{ id: draft }] = await query(
+      `INSERT INTO production_jobs (idea_id, channel, payload, status, video_ref, quality) VALUES ($1, 'TECH_MEME_CHANNEL', $2, 'awaiting_approval', $3, '{"isValid": true}') RETURNING id`,
+      [idea, JSON.stringify({ concept: 'c', hook: 'h', approach: 'a', style: 'MEME_REEL', avoidCopying: [], deconstruction: {}, sourceUrl: 'x', plan }), `file:${video}`]
+    );
+
+    const media = await call(`/media/jobs/${draft}/video`, { headers: { cookie, Range: 'bytes=0-99' } });
+    assert(media.status === 206 && media.headers.get('content-length') === '100', 'video streams from storage with Range support');
+    assert((await fetch(`${base}/media/jobs/${draft}/video`)).status === 401, 'video is not reachable without a session');
+
+    const long = await call(`/drafts/${draft}`, { method: 'PATCH', headers: { cookie, 'Content-Type': 'application/json', 'X-ViralX-CSRF': '1' }, body: JSON.stringify({ caption: 'x'.repeat(2300) }) });
+    assert(long.status === 400, 'caption over Instagram’s limit is refused');
+    const edit = await call(`/drafts/${draft}`, { method: 'PATCH', headers: { cookie, 'Content-Type': 'application/json', 'X-ViralX-CSRF': '1' }, body: JSON.stringify({ caption: 'Edited caption', hashtags: '#ai #tech' }) });
+    assert(edit.status === 200 && (await edit.json()).payload.plan.caption === 'Edited caption', 'caption edit is saved');
+
+    assert((await post(`/drafts/${draft}/regenerate`, { mode: 'scene' })).status === 501, 'partial regeneration is reported as unsupported');
+
+    await query(`DELETE FROM published_content WHERE channel = 'TECH_MEME_CHANNEL'`);
+    const at = new Date(Date.now() + 2 * 3600_000);
+    await query(`INSERT INTO published_content (production_job_id, channel, platform, dry_run, published_at) VALUES ($1, 'TECH_MEME_CHANNEL', 'instagram', false, $2)`, [draft, new Date(at.getTime() - 30 * 60_000)]);
+    const clash = await post(`/drafts/${draft}/schedule`, { at: at.toISOString() });
+    assert(clash.status === 409, 'schedule within the minimum post interval is refused');
+    await query(`DELETE FROM published_content WHERE production_job_id = $1`, [draft]);
+    const sched = await post(`/drafts/${draft}/schedule`, { at: at.toISOString() });
+    const [afterSched] = await query(`SELECT status, scheduled_at, approved_by FROM production_jobs WHERE id = $1`, [draft]);
+    const [pubJob] = await query(`SELECT run_after FROM job_queue WHERE dedupe_key = $1`, [`publish:${draft}`]);
+    assert(sched.status === 200 && afterSched.status === 'ready' && afterSched.approved_by === 'owner' && Math.abs(new Date(pubJob.run_after).getTime() - at.getTime()) < 1000, 'scheduling approves the draft and queues publishing at that time');
+
+    assert((await post(`/drafts/${draft}/schedule`, { at: null })).status === 200, 'schedule can be cancelled');
+    const [cancelled] = await query(`SELECT status FROM production_jobs WHERE id = $1`, [draft]);
+    const leftover = await query(`SELECT 1 FROM job_queue WHERE dedupe_key = $1`, [`publish:${draft}`]);
+    assert(cancelled.status === 'awaiting_approval' && leftover.length === 0, 'cancelled schedule goes back to review and drops the publish job');
+
+    assert((await post(`/drafts/${draft}/approve`)).status === 200, 'draft can be approved');
+    assert((await post(`/drafts/${draft}/approve`)).status === 409, 'an approved draft cannot be approved twice');
+    assert((await post(`/drafts/${draft}/regenerate`, { mode: 'full', channel: 'STORY_CHANNEL' })).status === 200, 'full regeneration is accepted');
+    const [regen] = await query(`SELECT status, channel, video_ref, payload->>'style' AS style, regenerations FROM production_jobs WHERE id = $1`, [draft]);
+    const regenQueued = await query(`SELECT 1 FROM job_queue WHERE dedupe_key = $1`, [`produce:${draft}:r1`]);
+    assert(regen.status === 'queued' && regen.channel === 'STORY_CHANNEL' && regen.style === 'FOUR_SCENE_STORY' && !regen.video_ref && regenQueued.length === 1, 'channel change re-queues production with the story format');
+    const audit = await query(`SELECT COUNT(*)::int AS n FROM activity_events WHERE category = 'audit' AND actor = 'owner'`);
+    assert(audit[0].n >= 4, 'approvals, schedules and regenerations are audit-logged with the actor');
+
+    console.log('\n[Command Center] Settings, reports, emergency stop');
+    const bad = await call('/settings', { method: 'PUT', headers: { cookie, 'Content-Type': 'application/json', 'X-ViralX-CSRF': '1' }, body: JSON.stringify({ MIN_POST_INTERVAL_MINUTES: 'abc' }) });
+    assert(bad.status === 400, 'invalid setting is refused');
+    const notEditable = await call('/settings', { method: 'PUT', headers: { cookie, 'Content-Type': 'application/json', 'X-ViralX-CSRF': '1' }, body: JSON.stringify({ TREND_DATABASE_URL: 'x' }) });
+    assert(notEditable.status === 400, 'secrets and connection settings are not editable');
+    const ok = await call('/settings', { method: 'PUT', headers: { cookie, 'Content-Type': 'application/json', 'X-ViralX-CSRF': '1' }, body: JSON.stringify({ MIN_POST_INTERVAL_MINUTES: 45 }) });
+    const settingsBody = await ok.json();
+    assert(ok.status === 200 && AUTOPILOT.minPostIntervalMin === 45 && !JSON.stringify(settingsBody).includes(process.env.IG_ACCESS_TOKEN || 'no-token-set-xyz'), 'valid setting applies at runtime and no token is returned');
+
+    const daily = await (await get('/reports?type=daily')).json();
+    assert(typeof daily.summary?.discovered === 'number', 'daily report is built from stored records');
+    const weekly = await (await get('/reports?type=weekly')).json();
+    assert(weekly.production && 'avgCostPerVideoUsd' in weekly.production, 'weekly report includes production stats');
+    const csv = await (await get('/reports?type=daily&format=csv')).text();
+    assert(csv.startsWith('section,key,value'), 'report exports as CSV');
+
+    assert((await post('/autopilot/emergency-stop')).status === 200, 'emergency stop accepted');
+    assert((await scheduler.tick()).length === 0, 'nothing runs during an emergency stop');
+    await post('/autopilot/resume');
+    const [{ value: stopped }] = await query(`SELECT value FROM autopilot_state WHERE key = 'emergency_stop'`);
+    assert(stopped === false, 'resume clears the emergency stop');
+    fs.rmSync(video, { force: true });
+  } finally {
+    server.close();
+  }
 }
 
 main().catch(err => {

@@ -83,7 +83,7 @@ CREATE TABLE IF NOT EXISTS production_jobs (
   channel TEXT NOT NULL,
   payload JSONB NOT NULL,
   status TEXT NOT NULL DEFAULT 'queued',
-  video_url TEXT,
+  video_ref TEXT,
   quality JSONB,
   error TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -144,6 +144,38 @@ CREATE TABLE IF NOT EXISTS cost_ledger (
   ref TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS activity_events (
+  id BIGSERIAL PRIMARY KEY,
+  category TEXT NOT NULL,
+  level TEXT NOT NULL DEFAULT 'info',
+  message TEXT NOT NULL,
+  actor TEXT,
+  ref_type TEXT,
+  ref_id TEXT,
+  status TEXT NOT NULL DEFAULT 'logged',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS activity_events_created_idx ON activity_events (created_at DESC);
+CREATE TABLE IF NOT EXISTS account_media (
+  media_id TEXT PRIMARY KEY,
+  channel TEXT NOT NULL,
+  permalink TEXT,
+  caption TEXT,
+  media_product_type TEXT,
+  thumbnail_url TEXT,
+  published_at TIMESTAMPTZ,
+  metrics JSONB NOT NULL DEFAULT '{}',
+  status TEXT NOT NULL DEFAULT 'synced',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE production_jobs ADD COLUMN IF NOT EXISTS stage TEXT;
+ALTER TABLE production_jobs ADD COLUMN IF NOT EXISTS stage_history JSONB NOT NULL DEFAULT '[]';
+ALTER TABLE production_jobs ADD COLUMN IF NOT EXISTS public_url TEXT;
+ALTER TABLE production_jobs ADD COLUMN IF NOT EXISTS scheduled_at TIMESTAMPTZ;
+ALTER TABLE production_jobs ADD COLUMN IF NOT EXISTS approved_by TEXT;
+ALTER TABLE production_jobs ADD COLUMN IF NOT EXISTS approved_at TIMESTAMPTZ;
+ALTER TABLE production_jobs ADD COLUMN IF NOT EXISTS regenerations INT NOT NULL DEFAULT 0;
 CREATE TABLE IF NOT EXISTS autopilot_state (
   key TEXT PRIMARY KEY,
   value JSONB NOT NULL,
@@ -239,5 +271,13 @@ export async function spentToday(channel: ChannelType): Promise<number> {
     'SELECT SUM(usd)::float AS total FROM cost_ledger WHERE channel = $1 AND created_at >= $2',
     [channel, startOfLocalDay()]
   );
+  return rows[0]?.total || 0;
+}
+
+export async function spentThisMonth(now = new Date()): Promise<number> {
+  const day = startOfLocalDay(now);
+  const localDayOfMonth = Number(new Intl.DateTimeFormat('en-US', { timeZone: AUTOPILOT.timezone, day: 'numeric' }).format(now));
+  const monthStart = new Date(day.getTime() - (localDayOfMonth - 1) * 24 * 3600_000);
+  const rows = await query<{ total: number | null }>('SELECT SUM(usd)::float AS total FROM cost_ledger WHERE created_at >= $1', [monthStart]);
   return rows[0]?.total || 0;
 }

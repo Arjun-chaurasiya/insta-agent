@@ -31,6 +31,8 @@ export interface AutopilotConfig {
   maxDailyPosts: Record<ChannelType, number>;
   maxDailyProductions: Record<ChannelType, number>;
   dailyBudgetUsd: Record<ChannelType, number>;
+  /** 0 = no monthly cap */
+  monthlyBudgetUsd: number;
   minPostIntervalMin: number;
   trendMinimumScore: number;
   trendMinimumConfidence: number;
@@ -128,6 +130,7 @@ export function loadAutopilotConfig(env: NodeJS.ProcessEnv = process.env): Autop
       TECH_MEME_CHANNEL: num('DAILY_BUDGET_USD_TECH', 10, 0, 10000),
       STORY_CHANNEL: num('DAILY_BUDGET_USD_STORY', 10, 0, 10000),
     },
+    monthlyBudgetUsd: num('MONTHLY_BUDGET_USD', 0, 0, 100000),
     minPostIntervalMin: int('MIN_POST_INTERVAL_MINUTES', 180, 0, 10080),
     trendMinimumScore: int('TREND_MINIMUM_SCORE', 75, 0, 100),
     trendMinimumConfidence: int('TREND_MINIMUM_CONFIDENCE', 50, 0, 100) / 100,

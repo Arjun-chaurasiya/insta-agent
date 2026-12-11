@@ -10,7 +10,7 @@ import { ChannelType } from '../types.js';
 import { CodeEngineer } from './code-engineer.js';
 import { AIVideoProviderRegistry } from '../../story/ai-video-provider.js';
 import { handleAutopilotCommand } from '../autopilot/telegram-commands.js';
-import { createAutopilotRouter } from '../autopilot/api.js';
+import { hasCommandCenterBuild, mountCommandCenter } from '../dashboard/server.js';
 import { scheduler } from '../autopilot/autopilot-scheduler.js';
 
 const TELEGRAM_MAX_MESSAGE = 4000; // API hard limit is 4096
@@ -616,9 +616,11 @@ ${escapeHtml(errorDetails)}
     app.use('/media', express.static(path.resolve('data')));
     app.use('/media', express.static('/tmp'));
 
-    app.get('/', (req, res) => {
-      res.send('ViralX Studio Autonomous Cloud Bot is Live!');
-    });
+    if (!hasCommandCenterBuild()) {
+      app.get('/', (req, res) => {
+        res.send('ViralX Studio Autonomous Cloud Bot is Live!');
+      });
+    }
 
     app.get('/health', (req, res) => {
       res.json({ status: 'healthy', uptime: process.uptime() });
@@ -639,7 +641,7 @@ ${escapeHtml(errorDetails)}
       }
     });
 
-    app.use('/api', createAutopilotRouter());
+    mountCommandCenter(app);
 
     const server = app.listen(port, '0.0.0.0', () => {
       console.log(`[Telegram Bot] 🚀 Cloud Server listening on http://0.0.0.0:${port}...`);

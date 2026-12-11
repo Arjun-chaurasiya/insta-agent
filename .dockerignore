@@ -9,3 +9,5 @@ reports/deconstructions
 *.mp4
 *.mp3
 *.png
+web/node_modules
+web/dist

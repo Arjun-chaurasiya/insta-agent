@@ -6,6 +6,7 @@ import { jobQueue } from './job-queue.js';
 import { notify } from './notifier.js';
 import { activeJobs, ProductionWorker } from './production-worker.js';
 import { PublishingWorker } from './publishing-worker.js';
+import { refreshSettings } from './settings.js';
 
 type TaskName = 'discovery' | 'analysis' | 'metrics' | 'daily_audit';
 
@@ -49,6 +50,8 @@ export class AutopilotScheduler {
     this.ticking = true;
     const ran: string[] = [];
     try {
+      await refreshSettings();
+      if (await getState<boolean>('emergency_stop', false)) return ran;
       const paused = await getState<boolean>('paused', false);
       const run = async (name: TaskName, due: ReturnType<typeof every>, fn: () => Promise<unknown>) => {
         if (!(await claimTask(name, due))) return;
@@ -57,7 +60,7 @@ export class AutopilotScheduler {
           await fn();
         } catch (err: any) {
           console.error(`[Autopilot] ${name} failed:`, err);
-          await notify(`🚨 <b>Autopilot ${name} failed</b>\n${escapeHtml(err.message)}`);
+          await notify(`🚨 <b>Autopilot ${name} failed</b>\n${escapeHtml(err.message)}`, 'system', { level: 'error' });
         }
       };
       // Discovery keeps running while paused so the morning report still shows what trended

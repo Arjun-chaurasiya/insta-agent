@@ -37,6 +37,12 @@ export interface ProductionPayload {
   trendScore: number;
   plan?: { headline: string; voiceoverScript: string; scenes: unknown[]; caption: string; hashtags: string; engagementQuestion: string };
   engineUsed?: string;
+  videoProvider?: string;
+  /** Whisper word timings of the voiceover, for the subtitle preview */
+  words?: { word: string; startMs: number; endMs: number }[];
+  renderedDurationSec?: number;
+  /** Set when the target channel was changed from the dashboard */
+  channelChangedFrom?: ChannelType;
 }
 
 export interface TrendCandidate {
