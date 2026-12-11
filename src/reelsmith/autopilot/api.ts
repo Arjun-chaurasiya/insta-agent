@@ -50,6 +50,61 @@ export function createAutopilotRouter(): express.Router {
     next();
   });
 
+  // Global database guard: if TREND_DATABASE_URL is not set, safely return empty/default responses for database APIs
+  r.use((req, res, next) => {
+    if (AUTOPILOT.databaseUrl) return next();
+    const path = req.path;
+    if (path === '/dashboard/overview') {
+      return res.json({
+        channels: [],
+        spendTodayUsd: {},
+        spendMonthUsd: 0,
+        budgetUsd: AUTOPILOT.dailyBudgetUsd,
+        monthlyBudgetUsd: AUTOPILOT.monthlyBudgetUsd,
+        status: {
+          enabled: AUTOPILOT.enabled,
+          paused: false,
+          dryRun: AUTOPILOT.dryRun,
+          approvalChannels: AUTOPILOT.approvalChannels,
+          lastDiscoveryAt: null,
+          nextDiscoveryAt: 'on next tick',
+          lastAnalysisAt: null,
+          nextAnalysisAt: 'on next tick',
+          today: { discovered: 0, analyzed: 0, selected: 0, generated: 0, published: 0, simulated: 0, failed_jobs: 0, queued_jobs: 0 },
+          spendTodayUsd: {},
+          budgetUsd: AUTOPILOT.dailyBudgetUsd,
+        },
+      });
+    }
+    if (path === '/autopilot/status') {
+      return res.json({
+        enabled: AUTOPILOT.enabled,
+        paused: false,
+        dryRun: AUTOPILOT.dryRun,
+        approvalChannels: AUTOPILOT.approvalChannels,
+        lastDiscoveryAt: null,
+        nextDiscoveryAt: 'on next tick',
+        lastAnalysisAt: null,
+        nextAnalysisAt: 'on next tick',
+        today: { discovered: 0, analyzed: 0, selected: 0, generated: 0, published: 0, simulated: 0, failed_jobs: 0, queued_jobs: 0 },
+        spendTodayUsd: {},
+        budgetUsd: AUTOPILOT.dailyBudgetUsd,
+        emergencyStop: false,
+        engines: { leases: {}, discovery: { ok_runs: 0, failed_runs: 0, new_items: 0, sources: [], recent_errors: [] }, analysis: { analyzed: 0, selected: 0, failures: 0, models: [] }, queue: { producing: 0, production_queue: 0, publishing: 0, publish_queue: 0 }, production: { generated: 0, failed: 0, published: 0, publish_failed: 0, scheduled: 0 }, learning: [] },
+      });
+    }
+    if (path === '/trends' || path === '/content/ideas') return res.json({ items: [], total: 0, limit: 30, offset: 0 });
+    if (path.startsWith('/studio/') || path === '/drafts' || path === '/published') return res.json([]);
+    if (path === '/calendar') return res.json({ timezone: AUTOPILOT.timezone, items: [] });
+    if (path === '/activity') return res.json([]);
+    if (path === '/analytics/overview') return res.json({ daily: [], totals: { views: 0, likes: 0, comments: 0, shares: 0, saves: 0, published: 0 } });
+    if (path === '/analytics/content') return res.json({ top: { views: [], engagement: [], shares: [], saves: [] }, insights: [] });
+    if (path === '/analytics') return res.json({});
+    if (path === '/reports') return res.json({ type: 'daily', summary: {}, rows: [] });
+    if (path === '/settings') return res.json(describeSettings());
+    next();
+  });
+
   // ---- Overview & autopilot ----
   r.get('/dashboard/overview', handle(async () => {
     if (!AUTOPILOT.databaseUrl) {
