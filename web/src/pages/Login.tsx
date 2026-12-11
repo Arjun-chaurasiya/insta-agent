@@ -28,7 +28,7 @@ export function Login({ onSignedIn }: { onSignedIn: () => void }) {
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
       <form onSubmit={submit} className="w-full max-w-sm rounded-lg border border-line bg-surface p-6">
-        <h1 className="text-xl font-semibold">Sign in to Reelsmith</h1>
+        <h1 className="text-xl font-semibold">Sign in</h1>
         <p className="mt-1 text-sm text-muted">Command Center for @officeseghartak97 and @kahanikiduniya58.</p>
         <div className="mt-6 space-y-4">
           <Field label="Username">

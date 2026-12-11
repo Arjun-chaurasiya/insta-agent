@@ -19,7 +19,8 @@ export function mountCommandCenter(app: express.Express): void {
   app.use('/api', express.json({ limit: '100kb' }), createAutopilotRouter());
   if (!hasCommandCenterBuild()) return;
   app.use(express.static(WEB_DIST, { index: false, maxAge: '1h' }));
-  app.get(/^\/(?!api\/|media\/|webhook|health).*/, (_req, res) => res.sendFile(path.join(WEB_DIST, 'index.html')));
+  // index.html must never be cached: it points at the current hashed bundle, so a stale copy shows an old UI
+  app.get(/^\/(?!api\/|media\/|webhook|health).*/, (_req, res) => res.sendFile(path.join(WEB_DIST, 'index.html'), { headers: { 'Cache-Control': 'no-cache' } }));
 }
 
 export function createDashboardServer(): express.Express {
