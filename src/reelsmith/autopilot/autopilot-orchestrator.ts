@@ -255,6 +255,21 @@ export class AutopilotOrchestrator {
   // ---- Read models shared by Telegram and the HTTP API ----
 
   async status() {
+    if (!AUTOPILOT.databaseUrl) {
+      return {
+        enabled: AUTOPILOT.enabled,
+        paused: false,
+        dryRun: AUTOPILOT.dryRun,
+        approvalChannels: AUTOPILOT.approvalChannels,
+        lastDiscoveryAt: null,
+        nextDiscoveryAt: 'on next tick',
+        lastAnalysisAt: null,
+        nextAnalysisAt: 'on next tick',
+        today: { discovered: 0, analyzed: 0, selected: 0, generated: 0, published: 0, simulated: 0, failed_jobs: 0, queued_jobs: 0 },
+        spendTodayUsd: {},
+        budgetUsd: AUTOPILOT.dailyBudgetUsd,
+      };
+    }
     const since = startOfLocalDay();
     const [counts] = await query(
       `SELECT
