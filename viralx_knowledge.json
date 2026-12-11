@@ -1,8 +1,8 @@
 {
-  "lastAuditTimestamp": "2026-12-10T13:18:03.201Z",
-  "totalAuditsRun": 15,
+  "lastAuditTimestamp": "2026-12-11T09:00:33.554Z",
+  "totalAuditsRun": 16,
   "winningPatterns": {
-    "bestPerformingHookStyle": "QUESTION",
+    "bestPerformingHookStyle": "CURIOSITY",
     "optimalCaptionLength": "2-3 sentences with clear CTA",
     "topAudienceTriggerWords": [
       "Breakthrough",
