@@ -26,5 +26,11 @@
     181663,
     "bala-008"
   ],
-  "inProgress": null
+  "inProgress": {
+    "storyId": 220000,
+    "slug": "220000-grandma-and-her-magic-wand",
+    "part": 2,
+    "title": "दादी और उसकी जादू की छड़ी",
+    "description": "एक औरत जादू की छड़ी प्राप्त करती है तो वह अपने सपने को कैसे पूरा करती है, चलो पढकर जानेंगे"
+  }
 }
