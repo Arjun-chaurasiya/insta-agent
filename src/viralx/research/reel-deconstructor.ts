@@ -128,56 +128,52 @@ export class ReelDeconstructor {
       }
     }
 
-    // Fallback: If datacenter IP blocked direct MP4 stream, scrape Instagram public embed frame
+    // Fallback: If datacenter IP blocked direct MP4 stream, use OpenGraph metadata scraping
     if (!downloadSucceeded && shortcode) {
-      console.log(`[Reel Deconstructor] Direct MP4 download restricted; fetching public embed metadata for ${shortcode}...`);
+      console.log(`[Reel Deconstructor] Direct MP4 download restricted; attempting OpenGraph scraping for ${shortcode}...`);
       try {
-        const embedRes = await axios.get(`https://www.instagram.com/p/${shortcode}/embed/captioned/`, {
+        const ogRes = await axios.get(cleanUrl, {
           headers: {
-            'User-Agent': userAgents[1],
+            'User-Agent': 'Twitterbot/1.0',
             'Accept-Language': 'en-US,en;q=0.9',
           },
           timeout: 15000,
         });
-        const html = embedRes.data || '';
+        const html = ogRes.data || '';
 
-        const captionMatch = html.match(/class="Caption"[^>]*>([\s\S]*?)<\/div>/);
-        let extractedCaption = '';
-        if (captionMatch) {
-          extractedCaption = captionMatch[1]
-            .replace(/<[^>]+>/g, ' ')
+        // Instagram usually puts the caption in og:title
+        const ogTitleMatch = html.match(/<meta property="og:title" content="([^"]+)"/);
+        if (ogTitleMatch) {
+          let extractedCaption = ogTitleMatch[1]
+            .replace(/&#x([0-9A-Fa-f]+);/gi, (substring: string, hex: string) => String.fromCodePoint(parseInt(hex, 16)))
+            .replace(/&#(\d+);/g, (substring: string, dec: string) => String.fromCodePoint(parseInt(dec, 10)))
+            .replace(/&quot;/g, '"')
             .replace(/&amp;/g, '&')
             .replace(/&lt;/g, '<')
             .replace(/&gt;/g, '>')
-            .replace(/&#39;/g, "'")
-            .replace(/&quot;/g, '"')
-            .replace(/View all \d+ comments/gi, '')
-            .replace(/\s+/g, ' ')
             .trim();
+
+          if (extractedCaption) {
+            metadata.description = extractedCaption;
+            metadata.title = extractedCaption.split('\n')[0].replace(/#\S+/g, '').trim() || `Instagram Reel ${shortcode}`;
+            console.log(`[Reel Deconstructor] ✓ Extracted reel caption via OpenGraph tag: "${metadata.description.slice(0, 100).replace(/\n/g, ' ')}..."`);
+          }
         }
 
-        const posterMatch = html.match(/EmbeddedMediaImage[^>]+src="([^"]+)"/) || html.match(/<img[^>]+src="([^"]+)"/);
-        let posterUrl = '';
-        if (posterMatch) {
-          posterUrl = posterMatch[1].replace(/&amp;/g, '&');
+        // Try extracting image poster for visual preview if video failed
+        const ogImageMatch = html.match(/<meta property="og:image" content="([^"]+)"/);
+        if (ogImageMatch) {
+          let posterUrl = ogImageMatch[1].replace(/&amp;/g, '&');
+          if (posterUrl) {
+            const posterPath = path.join(targetDir, `reel-${timestamp}-poster.jpg`);
+            const imgRes = await axios.get(posterUrl, { responseType: 'arraybuffer', timeout: 15000 });
+            fs.writeFileSync(posterPath, Buffer.from(imgRes.data));
+            videoPath = posterPath;
+            console.log(`[Reel Deconstructor] ✓ Downloaded public reel poster image: ${posterPath}`);
+          }
         }
-
-        if (extractedCaption) {
-          metadata.description = extractedCaption;
-          metadata.title = extractedCaption.split('\n')[0].replace(/#\S+/g, '').trim() || `Instagram Reel ${shortcode}`;
-          metadata.uploader = (extractedCaption.split(/\s+/)[0] || 'Instagram creator').replace(/[^a-zA-Z0-9_\.]/g, '');
-          console.log(`[Reel Deconstructor] ✓ Extracted public reel caption via embed: "${metadata.description.slice(0, 100)}..."`);
-        }
-
-        if (posterUrl) {
-          const posterPath = path.join(targetDir, `reel-${timestamp}-poster.jpg`);
-          const imgRes = await axios.get(posterUrl, { responseType: 'arraybuffer', timeout: 15000 });
-          fs.writeFileSync(posterPath, Buffer.from(imgRes.data));
-          videoPath = posterPath;
-          console.log(`[Reel Deconstructor] ✓ Downloaded public reel poster image: ${posterPath}`);
-        }
-      } catch (embedErr: any) {
-        console.warn(`[Reel Deconstructor] Public embed scrape note:`, embedErr.message);
+      } catch (ogErr: any) {
+        console.warn(`[Reel Deconstructor] OpenGraph scrape note:`, ogErr.message);
       }
     }
 
