@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { CONFIG } from '../viralx/config.js';
+import { CONFIG } from '../reelsmith/config.js';
 
 export type CharacterSpecies = 'HUMAN' | 'ANIMAL';
 export type CharacterRole = 'MAIN' | 'SUPPORTING' | 'ANTAGONIST';

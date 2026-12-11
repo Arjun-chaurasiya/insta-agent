@@ -27,6 +27,12 @@ RUN npm ci
 # Bake Chrome into the image: a runtime download lands in Cloud Run's in-memory filesystem and eats the RAM limit
 RUN node -e "import('@remotion/renderer').then(r => r.ensureBrowser())"
 
+# Command Center UI (web/): deps cached separately from its source
+COPY web/package*.json ./web/
+RUN npm --prefix web ci
+COPY web/ ./web/
+RUN npm --prefix web run build
+
 # Copy source code, assets, and tests
 COPY src/ ./src/
 COPY assets/ ./assets/
@@ -39,4 +45,4 @@ RUN npm run build
 ENV PORT=8080
 EXPOSE 8080
 
-CMD ["node", "dist/src/viralx/bot/telegram-bot.js"]
+CMD ["node", "dist/src/reelsmith/bot/telegram-bot.js"]

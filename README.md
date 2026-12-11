@@ -13,13 +13,13 @@ A fully autonomous, multi-channel AI content generation, video animation, and so
 
 ---
 
-## ⚡ ViralX: AI Content Strategist & Growth Engine
+## ⚡ Reelsmith: AI Content Strategist & Growth Engine
 
-ViralX operates as a senior digital content strategist, video producer, and DevOps agent:
+Reelsmith operates as a senior digital content strategist, video producer, and DevOps agent:
 
 ```
-                                  VIRALX ORCHESTRATOR
-                              (npm run viralx / Dashboard)
+                                  REELSMITH ORCHESTRATOR
+                              (npm run reelsmith / Dashboard)
                                             │
        ┌───────────────────────┬────────────┴───────────┬───────────────────────┐
        ▼                       ▼                        ▼                       ▼
@@ -35,12 +35,12 @@ Analytics Engine        Hook Matrix                 Studio                Self-I
                  (http://localhost:3000 / Express)
 ```
 
-### 1. Performance Analytics Engine (`src/viralx/analyzer/`)
+### 1. Performance Analytics Engine (`src/reelsmith/analyzer/`)
 * Fetches live metrics via Meta Graph API v22.0 (likes, comments, reach, impressions, engagement rates).
 * AI Hook Evaluator (`hook-evaluator.ts`) scores opening lines (0-100) and predicts viewer retention.
-* Historical logs saved to `data/viralx/performance_history.json`.
+* Historical logs saved to `data/reelsmith/performance_history.json`.
 
-### 2. Trend Scout & Hook Matrix (`src/viralx/research/`)
+### 2. Trend Scout & Hook Matrix (`src/reelsmith/research/`)
 * Scrapes real-time signals from Hacker News API, Reddit, and public tech feeds.
 * Generates 3 competing psychological hook variations for every topic:
   * **Hook A (Curiosity):** Withholds crucial information to force watch time.
@@ -48,23 +48,24 @@ Analytics Engine        Hook Matrix                 Studio                Self-I
   * **Hook C (Relatable POV):** Workplace & daily life empathy connection.
 * Cross-checks claims with AI Fact-Checker (`fact-checker.ts`).
 
-### 3. Video Studio & Pacing Engine (`src/viralx/engine/`)
+### 3. Video Studio & Pacing Engine (`src/reelsmith/engine/`)
 * Renders 9:16 vertical video reels with Ken Burns camera zoom (`zoompan`), audio-synced text pop-in at 0.35s, and animated progress bars.
 * Automatically upmixes voiceovers to **44.1 kHz stereo AAC** with `volume=2.2` boost (+6.8dB) for mobile speakers.
-* Manages pre-generated draft reels in `data/viralx/drafts/`.
+* Manages pre-generated draft reels in `data/reelsmith/drafts/`.
 
-### 4. Autonomous GitHub Self-Improver (`src/viralx/devops/`)
-* Runs an automated self-enhancement loop **every 1 hour** on GitHub Actions (`.github/workflows/viralx-improver.yml`).
+### 4. Autonomous GitHub Self-Improver (`src/reelsmith/devops/`)
+* Runs an automated self-enhancement loop **every 1 hour** on GitHub Actions (`.github/workflows/reelsmith-improver.yml`).
 * Evaluates the repository codebase with Gemini AI for viral retention hooks, performance, and code quality.
 * Validates changes with `npm run build && npm test` (100% test passing required).
 * Automatically commits and pushes verified improvements directly to `master` so the next scheduled run immediately uses the latest code.
-* Logs all improvements to `reports/VIRALX_IMPROVEMENTS.md`.
+* Logs all improvements to `reports/REELSMITH_IMPROVEMENTS.md`.
 
-### 5. Interactive Web Dashboard (`src/viralx/dashboard/`)
-* Real-time dark-mode glassmorphic dashboard on port 3000.
-* Live metrics, trend discovery, A/B hook matrix, studio queue, learning matrix, and 1-click action triggers.
+### 5. Reelsmith Command Center (`web/`, served by `src/reelsmith/dashboard/server.ts`)
+* React dashboard over the autopilot's Postgres data: overview, trends, content studio, draft reels (watch, edit caption, approve, schedule, publish, regenerate), published reels, calendar (IST), analytics, reports (CSV/JSON/print-to-PDF), autopilot controls, activity log and settings.
+* Served by the Cloud Run bot at `/` (built into the Docker image). Locally: `npm run build && npm run web:build && npm run dashboard`, or `npm run web:dev` against `npm run dashboard` for hot reload.
+* Sign-in: set `ADMIN_PASSWORD_HASH` from `npm run dashboard:hash-password -- '<password>'`. Draft videos stream from a private bucket (`VIDEO_BUCKET`) through the signed-in API; a public copy is made only when a reel is published.
 
-### 6. Autopilot (`src/viralx/autopilot/`, `src/viralx/trends/`, `src/viralx/learning/`)
+### 6. Autopilot (`src/reelsmith/autopilot/`, `src/reelsmith/trends/`, `src/reelsmith/learning/`)
 Discovers trends, picks opportunities, produces original reels and publishes them without Telegram input. State lives in PostgreSQL, so restarts and redeploys lose nothing.
 
 | Stage | When | What |
@@ -89,11 +90,11 @@ Tests: `npm test` runs the pure autopilot tests; set `TREND_DATABASE_URL` to a t
 
 Every autonomous run maintains transparent, human-readable Markdown logs:
 
-* [`reports/VIRALX_STRATEGIC_BLUEPRINT.md`](./reports/VIRALX_STRATEGIC_BLUEPRINT.md): Master architecture covering audio-video precision standards, multi-platform market research (Google Trends, Reddit, Instagram), and long-term enterprise reliability.
+* [`reports/REELSMITH_STRATEGIC_BLUEPRINT.md`](./reports/REELSMITH_STRATEGIC_BLUEPRINT.md): Master architecture covering audio-video precision standards, multi-platform market research (Google Trends, Reddit, Instagram), and long-term enterprise reliability.
 * [`reports/LATEST_STORY_RUN.md`](./reports/LATEST_STORY_RUN.md): Full narration, 4 scene breakdowns, moral, and live Instagram/CDN links for `@kahanikiduniya58`.
 * [`reports/LATEST_TECH_RUN.md`](./reports/LATEST_TECH_RUN.md): Tech news headline, visual plan, audio script, and live links for `@officeseghartak97`.
-* [`reports/viralx_latest_report.md`](./reports/viralx_latest_report.md): Latest executive audit of both channels, engagement rates, and scouted viral opportunities.
-* [`reports/VIRALX_IMPROVEMENTS.md`](./reports/VIRALX_IMPROVEMENTS.md): Chronological changelog of autonomous AI commits made to the repository.
+* [`reports/reelsmith_latest_report.md`](./reports/reelsmith_latest_report.md): Latest executive audit of both channels, engagement rates, and scouted viral opportunities.
+* [`reports/REELSMITH_IMPROVEMENTS.md`](./reports/REELSMITH_IMPROVEMENTS.md): Chronological changelog of autonomous AI commits made to the repository.
 
 ---
 
@@ -115,14 +116,14 @@ npm run start
 # 5. Run Hindi Story Agent (@kahanikiduniya58)
 npm run start:story
 
-# 6. Run ViralX Strategy Cycle
-npm run viralx
+# 6. Run Reelsmith Strategy Cycle
+npm run reelsmith
 
-# 7. Launch ViralX Interactive Web Dashboard (http://localhost:3000)
-npm run viralx:dashboard
+# 7. Launch Reelsmith Interactive Web Dashboard (http://localhost:3000)
+npm run reelsmith:dashboard
 
 # 8. Run Autonomous GitHub AI Improver
-npm run viralx:improve
+npm run reelsmith:improve
 
 # 9. Run Autonomous Workflow Healer (Auto-detects failed runs, diagnoses, fixes & reruns)
 npm run agent:heal
@@ -139,8 +140,8 @@ npm run agent:heal-run -- story
 | :--- | :--- | :--- | :--- |
 | **Story Agent** | `.github/workflows/story-agent.yml` | Hourly (`cron: 0 * * * *`) | Publishes illustrated Hindi story reels with Part 1/2 cliffhangers |
 | **Tech Agent** | `.github/workflows/insta-news-agent.yml` | Daily (`cron: 0 8 * * *`) | Publishes tech news reels / meme cards |
-| **ViralX Orchestrator** | `.github/workflows/viralx-orchestrator.yml` | Every 6 hours | Scans trends, audits channel performance, updates learning base |
-| **AI Repo Improver** | `.github/workflows/viralx-improver.yml` | Hourly (`cron: 0 * * * *`) | Analyzes repository with Gemini, tests improvements, pushes to `master` |
+| **Reelsmith Orchestrator** | `.github/workflows/reelsmith-orchestrator.yml` | Every 6 hours | Scans trends, audits channel performance, updates learning base |
+| **AI Repo Improver** | `.github/workflows/reelsmith-improver.yml` | Hourly (`cron: 0 * * * *`) | Analyzes repository with Gemini, tests improvements, pushes to `master` |
 | **Workflow Healer** | `.github/workflows/workflow-healer.yml` | On failure & every 30m | Auto-reads failure logs via Gemini AI, writes & commits code fix, and reruns failed runs |
 
 ---
@@ -170,4 +171,6 @@ npm run agent:heal-run -- story
 | `TREND_DISCOVERY_INTERVAL_MINUTES` (10), `TREND_ANALYSIS_INTERVAL_MINUTES` (60), `PERFORMANCE_COLLECTION_INTERVAL_MINUTES` (360), `AUTOPILOT_DAILY_REPORT_HOUR` (8), `AUTOPILOT_TIMEZONE` (Asia/Kolkata) | Schedule |
 | `MAX_DISCOVERY_RESULTS_PER_CYCLE` (50), `MAX_TRENDS_PER_ANALYSIS_CYCLE` (20), `TREND_MINIMUM_SCORE` (75), `TREND_MINIMUM_CONFIDENCE` (50), `TREND_SCORE_WEIGHTS` (`velocity=25,engagement=20,relevance=25,quality=15,feasibility=10,freshness=5`) | Selection |
 | `MAX_DAILY_POSTS_TECH` / `_STORY` (2), `MIN_POST_INTERVAL_MINUTES` (180), `AUTOPILOT_APPROVAL_CHANNELS` | Publishing limits; approval list takes `TECH_MEME_CHANNEL`, `STORY_CHANNEL` |
-| `MAX_DAILY_PRODUCTIONS_TECH` / `_STORY` (3), `DAILY_BUDGET_USD_TECH` / `_STORY` (10), `COST_PER_VIDEO_USD` (3), `COST_PER_ANALYSIS_USD` (0.01), `MAX_VIDEO_GENERATION_ATTEMPTS` (2), `MAX_CONCURRENT_PRODUCTIONS` (1) | Cost controls; production is deferred to the next day once a budget is spent |
+| `MAX_DAILY_PRODUCTIONS_TECH` / `_STORY` (3), `DAILY_BUDGET_USD_TECH` / `_STORY` (10), `MONTHLY_BUDGET_USD` (0 = none), `COST_PER_VIDEO_USD` (3), `COST_PER_ANALYSIS_USD` (0.01), `MAX_VIDEO_GENERATION_ATTEMPTS` (2), `MAX_CONCURRENT_PRODUCTIONS` (1) | Cost controls; production is deferred to the next day once a budget is spent. Most of these can also be changed in Command Center → Settings |
+| `ADMIN_PASSWORD_HASH`, `ADMIN_USERNAME` (admin), `SESSION_SECRET` *(optional)* | Command Center sign-in |
+| `VIDEO_BUCKET` | Private Google Cloud Storage bucket for draft videos (the Cloud Run service account needs object read/write). Without it drafts live on local disk and are lost on redeploy |

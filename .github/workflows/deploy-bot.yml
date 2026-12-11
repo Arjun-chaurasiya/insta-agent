@@ -1,10 +1,11 @@
-name: Deploy ViralX Telegram Bot to Cloud Run
+name: Deploy Reelsmith Telegram Bot to Cloud Run
 
 on:
   push:
     branches: [master]
     paths:
       - 'src/**'
+      - 'web/**'
       - 'assets/**'
       - 'tests/**'
       - 'package.json'

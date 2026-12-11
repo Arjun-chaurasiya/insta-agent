@@ -40,7 +40,7 @@ export class KeyframeDesigner {
         responseType: 'arraybuffer',
         timeout: 25000,
         headers: {
-          'User-Agent': 'InstaAgent-ViralX/1.0',
+          'User-Agent': 'InstaAgent-Reelsmith/1.0',
         },
       });
 

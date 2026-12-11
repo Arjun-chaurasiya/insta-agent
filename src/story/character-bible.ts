@@ -1,5 +1,7 @@
 import axios from 'axios';
-import { CONFIG } from '../viralx/config.js';
+import * as fs from 'fs';
+import * as path from 'path';
+import { CONFIG } from '../reelsmith/config.js';
 import { VISUAL_STYLES, BASE_NEGATIVE_PROMPT } from './ai-video-provider.js';
 
 export interface CharacterProfile {
@@ -26,6 +28,10 @@ export interface CharacterProfile {
   personality: string;
   voiceStyle: string;
   animationArchetype: string;
+  appearanceSummary: string;
+  clothingSummary: string;
+  referenceImagePrompt?: string;
+  referenceImagePath?: string;
 }
 
 export interface CharacterBible {
@@ -37,6 +43,37 @@ export interface CharacterBible {
 }
 
 /**
+ * Iconic canonical character references for Ramayana & Indian folktales
+ * to guarantee immediate visual continuity.
+ */
+const CANONICAL_CHARACTERS: Record<string, Partial<CharacterProfile>> = {
+  hanuman: {
+    name: 'श्री हनुमान जी (Lord Hanuman)',
+    species: 'DIVINE_VANARA',
+    appearanceSummary: 'Divine golden-hued Vanara warrior, strong athletic build, radiant aura, divine glowing crown (mukut), loyal noble eyes, powerful tail',
+    clothingSummary: 'Saffron orange dhoti with golden waistband, ornate sacred pearl necklace, golden armlets',
+  },
+  rama: {
+    name: 'प्रभु श्री राम (Lord Rama)',
+    species: 'DIVINE_HUMAN',
+    appearanceSummary: 'Shyam-varna (gentle radiant blue-lotus complexion), noble serene face, lotus-shaped eyes, dignified divine smile, tall royal posture, bow on shoulder',
+    clothingSummary: 'Vibrant saffron silk pitambara dhoti, golden royal mukut, sacred rudraksha and pearl garland',
+  },
+  lakshmana: {
+    name: 'लक्ष्मण जी (Lakshmana)',
+    species: 'DIVINE_HUMAN',
+    appearanceSummary: 'Fair golden complexion, sharp devoted eyes, fearless athletic archer physique, alert protective posture',
+    clothingSummary: 'Crimson silk dhoti, golden armor chestplate, royal archer quiver with radiant arrows',
+  },
+  sita: {
+    name: 'माता सीता (Mata Sita)',
+    species: 'DIVINE_HUMAN',
+    appearanceSummary: 'Radiant serene countenance, graceful lotus eyes, gentle compassionate expression, adorned with auspicious bindi',
+    clothingSummary: 'Auspicious vermillion and gold traditional silk saree with fine zari border, ornate gold jhumkas and payal',
+  },
+};
+
+/**
  * Generates an exhaustive Character Bible for the story using Gemini AI.
  * Ensures that all scenes maintain 100% visual and narrative character consistency.
  */
@@ -44,19 +81,19 @@ export async function generateCharacterBible(story: {
   title: string;
   description: string;
 }): Promise<CharacterBible> {
-  const prompt = `You are a Lead Visual Director and Animation Architect producing viral, hyper-engaging Hindi cinematic animated videos with the visual fidelity of Unreal Engine 5 CGI and Pixar/Ghibli aesthetic.
+  const prompt = `You are a Lead Visual Character Designer and 3D Animation Architect producing viral, hyper-engaging Hindi cinematic animated videos with Unreal Engine 5 CGI and Pixar/Ghibli aesthetic.
 
 Based on this story:
 Title: "${story.title}"
 Synopsis: "${story.description}"
 
-Create a comprehensive Character Bible with 1 to 2 main characters.
-Define exact visual features (hair, skin tone, clothing colors, outfit, accessories) so that any AI video generation model (Wan2.1, Kling, Minimax, Luma, Veo) generates consistent characters across all scenes.
-Rules: name colours in plain words (e.g. "saffron orange"), never hex codes. consistentPromptPrefix is a short art-style line only: no camera moves, no aspect ratio, no resolution. Keep it stylised animation, never photorealistic.
+Create a comprehensive Character Bible with 1 to 3 characters.
+Define exact visual features (hair, skin tone, clothing colors, outfit, accessories) so that any AI video generation model (Veo, Wan2.1, Kling, Luma) generates identical, recognizable characters across every scene.
+Rules: Name colours in plain words (e.g. "saffron orange"), never hex codes. Keep it stylised 3D Pixar/Unreal CGI animation, never photorealistic live action.
 
 Return strictly valid JSON:
 {
-  "storyTheme": "Atmospheric 3D cinematic setting, e.g. Vibrant Indian countryside with golden hour sunbeams, rich mud textures, and volumetric dust motes",
+  "storyTheme": "Atmospheric 3D cinematic setting, e.g. Vibrant ancient Indian realm with golden hour sunbeams and volumetric dust motes",
   "artStyle": "Masterpiece 3D cinematic CGI rendering, Unreal Engine 5 and Octane aesthetic, Pixar/Ghibli hyper-expressive character fidelity, raytraced subsurface scattering, volumetric god rays, rich physical textures",
   "characters": [
     {
@@ -81,65 +118,126 @@ Return strictly valid JSON:
       },
       "personality": "Clever, quick-witted, talkative, courageous",
       "voiceStyle": "Conversational, charismatic, energetic",
-      "animationArchetype": "Expressive hand gestures, active talking lip-sync, lively head tilts, natural blinking, weight-shifting body motion"
+      "animationArchetype": "Expressive hand gestures, active talking lip-sync, lively head tilts, natural blinking, weight-shifting body motion",
+      "appearanceSummary": "Warm wheatish skin, large dark brown expressive eyes, wavy black hair",
+      "clothingSummary": "Saffron orange kurta with golden yellow trim and white pajama"
     }
   ],
   "consistentPromptPrefix": "${VISUAL_STYLES.STORY}",
   "negativePrompt": "photorealistic, live action, scary, ${BASE_NEGATIVE_PROMPT}"
 }`;
 
-  if (!CONFIG.gemini.apiKey) {
+  const apiKey = CONFIG.gemini.apiKey || process.env.GEMINI_API_KEY;
+  if (!apiKey) {
     return createFallbackCharacterBible(story);
   }
 
-  try {
-    const res = await axios.post(
-      `https://generativelanguage.googleapis.com/v1beta/models/${CONFIG.gemini.model}:generateContent?key=${CONFIG.gemini.apiKey}`,
-      {
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { responseMimeType: 'application/json' },
-      },
-      { timeout: 20000 }
-    );
+  const candidateModels = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3-flash-preview', 'gemini-2.5-flash'];
 
-    const parsed = JSON.parse(res.data?.candidates?.[0]?.content?.parts?.[0]?.text);
-    return parsed as CharacterBible;
-  } catch (err: any) {
-    console.warn('[CharacterBible] Gemini API note, using structured fallback:', err.message);
-    return createFallbackCharacterBible(story);
+  for (const model of candidateModels) {
+    try {
+      const res = await axios.post(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+        {
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: 'application/json' },
+        },
+        { timeout: 30000 }
+      );
+
+      const raw = res.data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!raw) continue;
+
+      const parsed = JSON.parse(raw) as CharacterBible;
+      return postProcessCharacterBible(parsed, story);
+    } catch (err: any) {
+      console.warn(`[CharacterBible] Model ${model} note:`, err.message);
+    }
   }
+
+  return createFallbackCharacterBible(story);
+}
+
+function postProcessCharacterBible(bible: CharacterBible, story: { title: string; description: string }): CharacterBible {
+  const storyLower = `${story.title} ${story.description}`.toLowerCase();
+
+  bible.characters = bible.characters.map((c, idx) => {
+    // Check if canonical Ramayana match applies
+    for (const [key, canon] of Object.entries(CANONICAL_CHARACTERS)) {
+      if (c.name.toLowerCase().includes(key) || storyLower.includes(key)) {
+        c.appearanceSummary = canon.appearanceSummary || c.appearanceSummary;
+        c.clothingSummary = canon.clothingSummary || c.clothingSummary;
+        break;
+      }
+    }
+
+    if (!c.appearanceSummary) {
+      c.appearanceSummary = `${c.appearance.skinTone}, ${c.appearance.eyeColor}, ${c.appearance.hairStyle}`;
+    }
+    if (!c.clothingSummary) {
+      c.clothingSummary = `${c.clothing.primaryColor} ${c.clothing.outfit} with ${c.clothing.secondaryColor} accents`;
+    }
+
+    c.referenceImagePrompt = `Character concept sheet, 3D Pixar Unreal Engine 5 render, portrait framing. ${c.name}, ${c.appearanceSummary}, wearing ${c.clothingSummary}. Neutral standing pose with confident expressive face, soft studio lighting on dark gray backdrop, 8k resolution.`;
+
+    return c;
+  });
+
+  return bible;
 }
 
 function createFallbackCharacterBible(story: { title: string; description: string }): CharacterBible {
+  const storyLower = `${story.title} ${story.description}`.toLowerCase();
+  let defaultChar: CharacterProfile = {
+    id: 'char_1',
+    name: 'युवा नायक (Hero)',
+    role: 'PROTAGONIST',
+    ageGroup: 'YOUNG_ADULT',
+    gender: 'MALE',
+    appearance: {
+      hairStyle: 'Neat wavy black hair',
+      hairColor: 'Obsidian black',
+      skinTone: 'Warm radiant Indian skin',
+      eyeColor: 'Deep expressive brown',
+      facialFeatures: 'Bright courageous smile, determined jawline',
+      bodyBuild: 'Agile athletic',
+    },
+    clothing: {
+      outfit: 'Traditional silk angavastram and dhoti',
+      primaryColor: 'Bright saffron orange',
+      secondaryColor: 'Golden borders',
+      accessories: 'Ornate necklace',
+    },
+    personality: 'Courageous, wise, kind-hearted',
+    voiceStyle: 'Inspiring, resonant',
+    animationArchetype: 'Heroic posture, decisive fluid gestures',
+    appearanceSummary: 'Warm radiant Indian skin, neat wavy black hair, expressive brown eyes',
+    clothingSummary: 'Saffron orange silk dhoti with golden borders and angavastram',
+  };
+
+  // Check for Hanuman
+  if (storyLower.includes('हनुमान') || storyLower.includes('hanuman') || storyLower.includes('sundara')) {
+    defaultChar = {
+      ...defaultChar,
+      id: 'char_hanuman',
+      name: 'श्री हनुमान जी',
+      appearanceSummary: CANONICAL_CHARACTERS.hanuman.appearanceSummary!,
+      clothingSummary: CANONICAL_CHARACTERS.hanuman.clothingSummary!,
+    };
+  } else if (storyLower.includes('राम') || storyLower.includes('rama') || storyLower.includes('ayodhya') || storyLower.includes('yuddha')) {
+    defaultChar = {
+      ...defaultChar,
+      id: 'char_rama',
+      name: 'प्रभु श्री राम',
+      appearanceSummary: CANONICAL_CHARACTERS.rama.appearanceSummary!,
+      clothingSummary: CANONICAL_CHARACTERS.rama.clothingSummary!,
+    };
+  }
+
   return {
-    storyTheme: 'Authentic 3D cinematic Indian environment with volumetric sunlight, lush flora, and physical depth',
+    storyTheme: 'Majestic ancient Indian sacred landscape with volumetric sunlight and lush nature',
     artStyle: 'Masterpiece 3D cinematic CGI animation, Unreal Engine 5 aesthetic, Pixar/Ghibli style, raytraced volumetric lighting',
-    characters: [
-      {
-        id: 'char_1',
-        name: 'राजू (Raju)',
-        role: 'PROTAGONIST',
-        ageGroup: 'YOUNG_ADULT',
-        gender: 'MALE',
-        appearance: {
-          hairStyle: 'Textured parted black hair with natural rim light highlights',
-          hairColor: 'Jet black',
-          skinTone: 'Warm wheatish Indian tone with realistic subsurface scattering',
-          eyeColor: 'Dark brown with crisp eye catchlights',
-          facialFeatures: 'Bright curious eyes, cheerful warm smile, detailed 3D facial expressions',
-          bodyBuild: 'Athletic, youthful',
-        },
-        clothing: {
-          outfit: 'Textured Indian cotton Kurta with fine woven seams and pajama',
-          primaryColor: 'Bright saffron orange',
-          secondaryColor: 'Warm gold',
-          accessories: 'Cloth waistband',
-        },
-        personality: 'Kind, enthusiastic, hardworking, clever',
-        voiceStyle: 'Clear Hindi, expressive, natural cadence',
-        animationArchetype: 'Active walking, speaking lip movements, eye blinks, emotional facial expressions, dynamic posture shifts',
-      },
-    ],
+    characters: [defaultChar],
     consistentPromptPrefix: VISUAL_STYLES.STORY,
     negativePrompt: `photorealistic, live action, scary, ${BASE_NEGATIVE_PROMPT}`,
   };

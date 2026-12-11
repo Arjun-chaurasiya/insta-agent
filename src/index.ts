@@ -7,12 +7,12 @@ import { createCanvas, SKRSContext2D } from '@napi-rs/canvas';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 import { AIVideoProviderRegistry, VideoGenerationRequest, VISUAL_STYLES, VISUAL_PROMPT_RULES } from './story/ai-video-provider.js';
 import { VOICE_MASTER_AF, synthesizeSpeech } from './story/footage.js';
-import { YouTubeShortsPublisher } from './viralx/syndication/youtube-publisher.js';
-import { FacebookPagePublisher } from './viralx/syndication/facebook-publisher.js';
-import { MonetizationTracker } from './viralx/growth/monetization-tracker.js';
+import { YouTubeShortsPublisher } from './reelsmith/syndication/youtube-publisher.js';
+import { FacebookPagePublisher } from './reelsmith/syndication/facebook-publisher.js';
+import { MonetizationTracker } from './reelsmith/growth/monetization-tracker.js';
 import { WhisperAligner, WhisperWordTiming } from './story/whisper-aligner.js';
 import { RemotionReelRenderer } from './remotion/renderer.js';
-import { GitHubAssetHost } from './viralx/syndication/github-asset-host.js';
+import { GitHubAssetHost } from './reelsmith/syndication/github-asset-host.js';
 
 dotenv.config();
 

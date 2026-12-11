@@ -86,4 +86,4 @@ Negative Prompt: flat 2D cartoon, flash drawing, slideshow, static image, blurry
 | **AI Video Provider** | `src/story/ai-video-provider.ts` | Added `buildCinematicScenePrompt` across Google Veo, Replicate Wan2.1, Fal.ai, and Luma |
 | **Story Analyzer** | `src/story/story-analyzer.ts` | Added `visualAnalogy`, `cameraChoreography`, cutaway shots (`CROSS_SECTION_CUTAWAY`, `SPLIT_LEVEL_WATERLINE`, etc.) |
 | **Story Agent** | `src/story-agent.ts` | Injected visual analogy, camera motion, and 3D CGI Unreal Engine 5 prompt layers into scene prompts |
-| **Multi-Prompt Director**| `src/viralx/engine/multi-prompt-director.ts` | Implemented cognitive mystery hook, common-sense dilemma, tangible physical analogy, and 3D camera choreography |
+| **Multi-Prompt Director**| `src/reelsmith/engine/multi-prompt-director.ts` | Implemented cognitive mystery hook, common-sense dilemma, tangible physical analogy, and 3D camera choreography |

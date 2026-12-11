@@ -1,8 +1,14 @@
 import React from 'react';
-import { Sequence, Audio, OffthreadVideo, staticFile, useVideoConfig } from 'remotion';
+import { Sequence, Audio, OffthreadVideo, staticFile, useVideoConfig, Loop } from 'remotion';
 import { KineticSubtitles } from './KineticSubtitles.js';
 import { ProgressBar } from './ProgressBar.js';
 import { WhisperWordTiming } from '../../story/whisper-aligner.js';
+
+export interface SceneTimingProp {
+  clipUrl: string;
+  startFrame: number;
+  durationFrames: number;
+}
 
 export interface ViralReelCompositionProps {
   /** File names inside the bundle's public dir (the renderer copies media there). */
@@ -12,6 +18,7 @@ export interface ViralReelCompositionProps {
   headline: string;
   channelName?: string;
   accentColor?: string;
+  sceneTimings?: SceneTimingProp[];
 }
 
 export const ViralReelComposition: React.FC<ViralReelCompositionProps> = ({
@@ -21,11 +28,23 @@ export const ViralReelComposition: React.FC<ViralReelCompositionProps> = ({
   headline,
   channelName = '@officeseghartak97',
   accentColor = '#38BDF8',
+  sceneTimings,
 }) => {
-  // Each clip is pre-fitted to an equal share of the narration, so split the real duration evenly
   const { durationInFrames } = useVideoConfig();
-  const numScenes = Math.max(1, videoClips.length);
-  const sceneDurationFrames = Math.ceil(durationInFrames / numScenes);
+
+  // Compute exact frame ranges for each scene, respecting narration timing
+  const scenes = React.useMemo(() => {
+    if (sceneTimings && sceneTimings.length > 0) {
+      return sceneTimings;
+    }
+    const count = Math.max(1, videoClips.length);
+    const perScene = Math.ceil(durationInFrames / count);
+    return videoClips.map((clipUrl, idx) => ({
+      clipUrl,
+      startFrame: idx * perScene,
+      durationFrames: Math.min(perScene, durationInFrames - idx * perScene),
+    }));
+  }, [sceneTimings, videoClips, durationInFrames]);
 
   return (
     <div
@@ -38,25 +57,25 @@ export const ViralReelComposition: React.FC<ViralReelCompositionProps> = ({
         fontFamily: "'Noto Sans Devanagari', -apple-system, sans-serif",
       }}
     >
-      {/* 1. Background 3D AI Video Clips */}
-      {videoClips.map((clipUrl, idx) => {
-        const fromFrame = idx * sceneDurationFrames;
-
+      {/* 1. Background 3D AI Video Clips (Continuous motion without static freeze) */}
+      {scenes.map((sc, idx) => {
         return (
           <Sequence
             key={`scene-${idx}`}
-            from={fromFrame}
-            durationInFrames={sceneDurationFrames}
+            from={sc.startFrame}
+            durationInFrames={sc.durationFrames}
           >
-            <OffthreadVideo
-              muted
-              src={staticFile(clipUrl)}
-              style={{
-                width: '100%',
-                height: '100%',
-                objectFit: 'cover',
-              }}
-            />
+            <Loop durationInFrames={sc.durationFrames}>
+              <OffthreadVideo
+                muted
+                src={staticFile(sc.clipUrl)}
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover',
+                }}
+              />
+            </Loop>
           </Sequence>
         );
       })}
