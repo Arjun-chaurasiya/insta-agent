@@ -20,7 +20,7 @@ export function Studio() {
     <>
       <PageHeader
         title="Content Studio"
-        description="Every video ViralX is making. Stages are recorded by the production worker as they happen; providers don’t report a percentage, so none is shown."
+        description="Every video Reelsmith is making. Stages are recorded by the production worker as they happen; providers don’t report a percentage, so none is shown."
         actions={<Segmented label="Jobs" value={view} onChange={setView} options={[{ value: 'active', label: 'In progress' }, { value: 'all', label: 'All jobs' }]} />}
       />
       <Loaded q={q} skeleton={<Skeleton className="h-36" />}>
@@ -138,7 +138,7 @@ export function JobDetail() {
                     <div><dt className="text-xs text-muted">Regenerations</dt><dd>{j.regenerations}</dd></div>
                     {j.approved_by && <div className="col-span-2"><dt className="text-xs text-muted">Approved</dt><dd>{j.approved_by}, {when(j.approved_at)}</dd></div>}
                   </dl>
-                  {j.has_video && <a href={videoUrl(j.id)} download={`viralx-${j.id}.mp4`} className="mt-3 inline-block text-xs text-muted hover:text-text">Download MP4</a>}
+                  {j.has_video && <a href={videoUrl(j.id)} download={`reelsmith-${j.id}.mp4`} className="mt-3 inline-block text-xs text-muted hover:text-text">Download MP4</a>}
                   {j.source_trend_id && <Link to={`/trends/${encodeURIComponent(j.source_trend_id)}`} className="mt-3 ml-4 inline-block text-xs text-muted hover:text-text">Source trend</Link>}
                 </Panel>
                 {j.error && j.status !== 'producing' && (

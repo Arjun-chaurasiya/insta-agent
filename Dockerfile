@@ -45,4 +45,4 @@ RUN npm run build
 ENV PORT=8080
 EXPOSE 8080
 
-CMD ["node", "dist/src/viralx/bot/telegram-bot.js"]
+CMD ["node", "dist/src/reelsmith/bot/telegram-bot.js"]

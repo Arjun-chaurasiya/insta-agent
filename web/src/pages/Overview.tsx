@@ -28,7 +28,7 @@ export function Overview() {
 
   return (
     <>
-      <PageHeader title="Overview" description="What ViralX is doing right now, and what needs you." />
+      <PageHeader title="Overview" description="What Reelsmith is doing right now, and what needs you." />
 
       <Loaded q={ov} skeleton={<Skeleton className="h-28 w-full" />}>
         {d => {

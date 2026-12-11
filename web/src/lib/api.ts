@@ -13,16 +13,16 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
       credentials: 'same-origin',
       headers: {
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-        ...(method !== 'GET' ? { 'X-ViralX-CSRF': '1' } : {}),
+        ...(method !== 'GET' ? { 'X-Reelsmith-CSRF': '1' } : {}),
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new ApiError('Cannot reach the ViralX server. Check that it is running.', 0);
+    throw new ApiError('Cannot reach the Reelsmith server. Check that it is running.', 0);
   }
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && !path.startsWith('/auth/')) {
-    window.dispatchEvent(new Event('vx:signed-out'));
+    window.dispatchEvent(new Event('rs:signed-out'));
   }
   if (!res.ok) throw new ApiError(data.error || `Request failed (${res.status})`, res.status);
   return data as T;

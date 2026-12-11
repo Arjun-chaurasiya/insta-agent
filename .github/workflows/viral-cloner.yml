@@ -1,4 +1,4 @@
-name: ViralX Autonomous Reel Deconstructor & Cloner
+name: Reelsmith Autonomous Reel Deconstructor & Cloner
 
 on:
   workflow_dispatch:
@@ -50,13 +50,13 @@ jobs:
       - name: Build Agent
         run: npm run build
 
-      - name: Run ViralX Reel Cloner
+      - name: Run Reelsmith Reel Cloner
         run: |
           REEL_URL="${{ inputs.reel_url || github.event.client_payload.reel_url }}"
           CHANNEL="${{ inputs.channel || github.event.client_payload.channel || 'tech' }}"
           NOTES="${{ inputs.notes || github.event.client_payload.notes || '' }}"
           
-          npm run viralx:clone -- --url="$REEL_URL" --channel="$CHANNEL" --notes="$NOTES"
+          npm run reelsmith:clone -- --url="$REEL_URL" --channel="$CHANNEL" --notes="$NOTES"
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}

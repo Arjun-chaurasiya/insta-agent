@@ -1,4 +1,4 @@
-# 🌟 Insta-Agent & ViralX Studio: Complete System Architecture & Project Guide
+# 🌟 Insta-Agent & Reelsmith Studio: Complete System Architecture & Project Guide
 
 > **A fully autonomous, multi-channel AI media production studio, content flywheel, and self-improving DevOps engine powered by Google Gemini, Google Cloud Vertex AI, Remotion, and Meta Graph API.**
 
@@ -9,7 +9,7 @@
 2. [Automated Channel Portfolio](#2-automated-channel-portfolio)
 3. [System Architecture Diagram](#3-system-architecture-diagram)
 4. [Autonomous Pipelines & Engines](#4-autonomous-pipelines--engines)
-   - [A. ViralX Telegram Studio Bot (Cloud Run 24/7)](#a-viralx-telegram-studio-bot-cloud-run-247)
+   - [A. Reelsmith Telegram Studio Bot (Cloud Run 24/7)](#a-reelsmith-telegram-studio-bot-cloud-run-247)
    - [B. Reverse-Engineering & Reel Deconstructor](#b-reverse-engineering--reel-deconstructor)
    - [C. AI Video Generation Pipeline (Google Veo & Remotion)](#c-ai-video-generation-pipeline-google-veo--remotion)
    - [D. Hindi Story Production Pipeline (@kahanikiduniya58)](#d-hindi-story-production-pipeline-kahanikiduniya58)
@@ -55,7 +55,7 @@
                                                    │
                                                    ▼
 ┌───────────────────────────────────────────────────────────────────────────────────────────────┐
-│                                 VIRALX AUTONOMOUS BRAIN                                       │
+│                                 REELSMITH AUTONOMOUS BRAIN                                       │
 │                                                                                               │
 │   ┌───────────────────────────┐   ┌───────────────────────────┐   ┌───────────────────────┐   │
 │   │    Reel Deconstructor     │   │     Hook Matrix Engine    │   │  Whisper Audio Aligner│   │
@@ -94,7 +94,7 @@
 │   ┌───────────────────────────────────────────────────────────────────────────────────────┐   │
 │   │                      Reports, Revenue Tracking & Monetization                         │   │
 │   │   • Live Telegram Status Notification to Admin                                        │   │
-│   │   • REVENUE_DASHBOARD.md & VIRALX_STRATEGIC_BLUEPRINT.md updated                      │   │
+│   │   • REVENUE_DASHBOARD.md & REELSMITH_STRATEGIC_BLUEPRINT.md updated                      │   │
 │   └───────────────────────────────────────────────────────────────────────────────────────┘   │
 └───────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -103,12 +103,12 @@
 
 ## 4. Autonomous Pipelines & Engines
 
-### A. ViralX Telegram Studio Bot (Cloud Run 24/7)
-* **File:** `src/viralx/bot/telegram-bot.ts`
+### A. Reelsmith Telegram Studio Bot (Cloud Run 24/7)
+* **File:** `src/reelsmith/bot/telegram-bot.ts`
 * **Deployment:** Hosted on Google Cloud Run (`viralx-bot` in `us-central1`).
 * **Zero-Typing Mobile Workflow:**
   1. User scrolls Instagram on mobile.
-  2. Taps **Share ➔ Telegram ➔ ViralX Studio Bot**.
+  2. Taps **Share ➔ Telegram ➔ Reelsmith Studio Bot**.
   3. The bot queues the Reel in an in-memory asynchronous FIFO queue.
   4. Bot auto-deconstructs the Reel, selects the target channel, generates 3D scenes via Veo/Remotion, and publishes live.
 * **Mobile AI Engineer (`/code` command):**
@@ -116,7 +116,7 @@
   - Implements changes via Gemini, compiles with `npm run build`, runs tests, and pushes to `master` (auto-deploying the bot) or opens a GitHub pull request.
 
 ### B. Reverse-Engineering & Reel Deconstructor
-* **File:** `src/viralx/research/reel-deconstructor.ts`
+* **File:** `src/reelsmith/research/reel-deconstructor.ts`
 * **Features:**
   - Ingests raw Instagram Reel URLs.
   - Downloads MP4 using `yt-dlp` with multiple user-agent configurations.
@@ -146,18 +146,18 @@
   - Validated by `AnimationQualityGate` before upload.
 
 ### E. Multi-Platform Syndication
-* **File:** `src/viralx/syndication/custom-video-publisher.ts`
+* **File:** `src/reelsmith/syndication/custom-video-publisher.ts`
 * **Asset Hosting:** Videos are hosted on GitHub Releases CDN (`GitHubAssetHost`), providing high-bandwidth direct download URLs that Meta's servers can ingest without rate limits.
 * **Instagram Reels:** Publishes via Meta Graph API v22.0 Reel containers, polling until processing finishes.
 * **Facebook Pages:** Automatically cross-posts videos to the linked Facebook Page (`1412124595323481`).
 * **YouTube Shorts:** Integrated for future AdSense syndication via OAuth2 refresh tokens.
 
 ### F. Autonomous DevOps: Self-Improver & Workflow Healer
-* **Workflow Healer (`src/viralx/devops/workflow-healer.ts`):**
+* **Workflow Healer (`src/reelsmith/devops/workflow-healer.ts`):**
   - Monitors GitHub Action run statuses via GitHub REST API.
   - Automatically identifies failed workflows, diagnoses root cause errors with Gemini, patches the failure, and re-triggers the run.
-* **Autonomous Repo Improver (`src/viralx/devops/repo-improver.ts`):**
-  - Scheduled hourly (`.github/workflows/viralx-improver.yml`).
+* **Autonomous Repo Improver (`src/reelsmith/devops/repo-improver.ts`):**
+  - Scheduled hourly (`.github/workflows/reelsmith-improver.yml`).
   - Evaluates codebase architecture, improves viral hook logic, runs automated unit tests, and commits verified improvements to `master`.
 
 ---
@@ -174,8 +174,8 @@ insta-agent/
 │       ├── story-agent.yml               # Cron: Hourly Hindi story reel generation
 │       ├── storyweaver-agent.yml         # Cron: StoryWeaver pipeline
 │       ├── viral-cloner.yml              # On-demand viral reel cloner
-│       ├── viralx-improver.yml           # Cron: Hourly autonomous self-improvement loop
-│       ├── viralx-orchestrator.yml       # Cron: Daily ViralX analytics & trend audit
+│       ├── reelsmith-improver.yml           # Cron: Hourly autonomous self-improvement loop
+│       ├── reelsmith-orchestrator.yml       # Cron: Daily Reelsmith analytics & trend audit
 │       └── workflow-healer.yml           # Cron: Continuous workflow failure healing
 ├── assets/
 │   └── fonts/
@@ -186,9 +186,9 @@ insta-agent/
 │   ├── LATEST_STORY_RUN.md               # Details of the latest Hindi story run
 │   ├── LATEST_TECH_RUN.md                # Details of the latest Tech news run
 │   ├── REVENUE_DASHBOARD.md              # Live monetization & multi-platform stats
-│   ├── VIRALX_IMPROVEMENTS.md            # Audit trail of AI self-commits
-│   ├── VIRALX_STRATEGIC_BLUEPRINT.md     # Strategy, guidelines, and benchmark docs
-│   └── viralx_latest_report.md           # Executive summary of channel audits
+│   ├── REELSMITH_IMPROVEMENTS.md            # Audit trail of AI self-commits
+│   ├── REELSMITH_STRATEGIC_BLUEPRINT.md     # Strategy, guidelines, and benchmark docs
+│   └── reelsmith_latest_report.md           # Executive summary of channel audits
 ├── stories/                              # Curated Ramayana Kandas & story catalogs
 │   ├── bala-kanda/                       # 12 stories
 │   ├── ayodhya-kanda/                    # 12 stories
@@ -217,7 +217,7 @@ insta-agent/
 │   │   ├── story-analyzer.ts             # Script analysis and scene decomposition
 │   │   ├── video-composer.ts             # FFmpeg fallbacks and video stitching
 │   │   └── whisper-aligner.ts            # Whisper.cpp integration
-│   └── viralx/                           # ViralX Content & DevOps Brain
+│   └── reelsmith/                           # Reelsmith Content & DevOps Brain
 │       ├── config.ts                     # Environment & runtime configuration
 │       ├── orchestrator.ts               # Master orchestrator coordinator
 │       ├── types.ts                      # Shared TypeScript data models
@@ -231,7 +231,7 @@ insta-agent/
 │       ├── research/                     # Trend scout, fact checker, reel deconstructor
 │       └── syndication/                  # Custom video publisher & CDN hosting
 ├── tests/
-│   └── viralx.test.ts                    # Complete 15-test verification suite
+│   └── reelsmith.test.ts                    # Complete 15-test verification suite
 ├── cloudbuild.yaml                       # Cloud Build container image configuration
 ├── Dockerfile                            # Production container image with Remotion/FFmpeg
 ├── package.json                          # NPM dependencies and script definitions
@@ -259,11 +259,11 @@ npm run start:story                 # Auto-selects next unposted story
 npm run start:story:ramayana        # Force Ramayana Kanda mode
 npm run start:story:storyweaver     # Force StoryWeaver folktale mode
 
-# Run ViralX Operations
-npm run viralx            # Run single strategic audit cycle
-npm run viralx:dashboard  # Start interactive web dashboard (http://localhost:3000)
-npm run viralx:clone      # CLI Interactive Reel Deconstructor & Cloner
-npm run viralx:improve    # Run autonomous self-improver loop manually
+# Run Reelsmith Operations
+npm run reelsmith            # Run single strategic audit cycle
+npm run reelsmith:dashboard  # Start interactive web dashboard (http://localhost:3000)
+npm run reelsmith:clone      # CLI Interactive Reel Deconstructor & Cloner
+npm run reelsmith:improve    # Run autonomous self-improver loop manually
 
 # DevOps & Healing
 npm run agent:heal        # Audit and heal broken GitHub Actions workflows
@@ -310,4 +310,4 @@ To run the full suite locally or in CI/CD, configure the following secrets in yo
 
 ---
 
-*Authored autonomously by ViralX Autonomous AI Engineer & Media Architecture Team.*
+*Authored autonomously by Reelsmith Autonomous AI Engineer & Media Architecture Team.*

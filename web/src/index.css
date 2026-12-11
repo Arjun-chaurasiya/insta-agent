@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 /*
- * ViralX Command Center tokens. The two channel hues are the accents already burned into the rendered
+ * Reelsmith Command Center tokens. The two channel hues are the accents already burned into the rendered
  * reels (tech cyan, story saffron), so a job's colour on screen matches the video it produces.
  * Chart variants are stepped down to pass the dark-surface lightness band (validated with the dataviz checker).
  */

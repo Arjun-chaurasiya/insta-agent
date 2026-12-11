@@ -65,7 +65,7 @@ export function Activity() {
   const [cat, setCat] = useState('all');
   return (
     <>
-      <PageHeader title="Activity" description="Everything ViralX and its operators did, newest first. Updates every 10 seconds." />
+      <PageHeader title="Activity" description="Everything Reelsmith and its operators did, newest first. Updates every 10 seconds." />
       <div className="mb-4 overflow-x-auto"><Segmented label="Category" value={cat} onChange={setCat} options={CATEGORIES} /></div>
       <Panel><ActivityList category={cat} /></Panel>
     </>

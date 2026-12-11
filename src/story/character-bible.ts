@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { CONFIG } from '../viralx/config.js';
+import { CONFIG } from '../reelsmith/config.js';
 import { VISUAL_STYLES, BASE_NEGATIVE_PROMPT } from './ai-video-provider.js';
 
 export interface CharacterProfile {

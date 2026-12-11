@@ -5,7 +5,7 @@ import * as path from 'path';
 import { execSync } from 'child_process';
 import { createCanvas, GlobalFonts, loadImage, SKRSContext2D } from '@napi-rs/canvas';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
-import { saveStoryMarkdownReport } from './viralx/growth/markdown-reporter.js';
+import { saveStoryMarkdownReport } from './reelsmith/growth/markdown-reporter.js';
 import { generateCharacterBible, CharacterBible } from './story/character-bible.js';
 import { SpeechAligner, AlignedSpeechResult } from './story/speech-aligner.js';
 import { AIVideoProvider, AIVideoProviderRegistry, VideoGenerationRequest, VideoGenerationResult, VISUAL_STYLES } from './story/ai-video-provider.js';
@@ -13,11 +13,11 @@ import { AnimationQualityGate, QualityValidationResult } from './story/animation
 import { VideoComposer, SceneCompositionInput } from './story/video-composer.js';
 import { StoryAnalyzer, AnalyzedStoryPackage } from './story/story-analyzer.js';
 import { MultiCharacterRenderer } from './story/multi-character-renderer.js';
-import { YouTubeShortsPublisher } from './viralx/syndication/youtube-publisher.js';
-import { FacebookPagePublisher } from './viralx/syndication/facebook-publisher.js';
-import { MonetizationTracker } from './viralx/growth/monetization-tracker.js';
+import { YouTubeShortsPublisher } from './reelsmith/syndication/youtube-publisher.js';
+import { FacebookPagePublisher } from './reelsmith/syndication/facebook-publisher.js';
+import { MonetizationTracker } from './reelsmith/growth/monetization-tracker.js';
 import { VOICE_MASTER_AF, synthesizeSpeech } from './story/footage.js';
-import { GitHubAssetHost } from './viralx/syndication/github-asset-host.js';
+import { GitHubAssetHost } from './reelsmith/syndication/github-asset-host.js';
 
 dotenv.config();
 

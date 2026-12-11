@@ -10,13 +10,13 @@ async function main() {
   const hasDb = Boolean(process.env.TREND_DATABASE_URL);
   if (!hasDb) process.env.TREND_DATABASE_URL = 'postgres://unused';
 
-  const { loadAutopilotConfig } = await import('../src/viralx/autopilot/config.js');
-  const { scoreTrend, tierFor } = await import('../src/viralx/trends/trend-scoring-engine.js');
-  const { metricsMateriallyChanged } = await import('../src/viralx/trends/trend-discovery-engine.js');
-  const { engagementScore, groupStats } = await import('../src/viralx/learning/performance-learning-engine.js');
-  const { validateAnalysis } = await import('../src/viralx/trends/trend-intelligence-engine.js');
-  const { dailyAt } = await import('../src/viralx/autopilot/autopilot-scheduler.js');
-  const { startOfLocalDay } = await import('../src/viralx/trends/trend-database.js');
+  const { loadAutopilotConfig } = await import('../src/reelsmith/autopilot/config.js');
+  const { scoreTrend, tierFor } = await import('../src/reelsmith/trends/trend-scoring-engine.js');
+  const { metricsMateriallyChanged } = await import('../src/reelsmith/trends/trend-discovery-engine.js');
+  const { engagementScore, groupStats } = await import('../src/reelsmith/learning/performance-learning-engine.js');
+  const { validateAnalysis } = await import('../src/reelsmith/trends/trend-intelligence-engine.js');
+  const { dailyAt } = await import('../src/reelsmith/autopilot/autopilot-scheduler.js');
+  const { startOfLocalDay } = await import('../src/reelsmith/trends/trend-database.js');
 
   let passed = 0;
   let failed = 0;
@@ -92,19 +92,19 @@ async function main() {
 }
 
 async function dbTests(assert: (c: boolean, n: string) => void) {
-  const { query, closeDb, db } = await import('../src/viralx/trends/trend-database.js');
+  const { query, closeDb, db } = await import('../src/reelsmith/trends/trend-database.js');
   await db();
   await query(`DROP TABLE IF EXISTS discovery_runs, content_performance, published_content, production_jobs, content_ideas, trend_scores,
     trend_analysis, discovered_videos, job_queue, failed_jobs, cost_ledger, autopilot_state CASCADE`);
   await closeDb();
   await db();
 
-  const { jobQueue } = await import('../src/viralx/autopilot/job-queue.js');
-  const { claimTask } = await import('../src/viralx/autopilot/autopilot-scheduler.js');
-  const { TrendDiscoveryEngine } = await import('../src/viralx/trends/trend-discovery-engine.js');
-  const { ContentStrategist } = await import('../src/viralx/trends/content-strategist.js');
-  const { PublishingWorker, nextAllowedPublishTime } = await import('../src/viralx/autopilot/publishing-worker.js');
-  const { autopilot } = await import('../src/viralx/autopilot/autopilot-orchestrator.js');
+  const { jobQueue } = await import('../src/reelsmith/autopilot/job-queue.js');
+  const { claimTask } = await import('../src/reelsmith/autopilot/autopilot-scheduler.js');
+  const { TrendDiscoveryEngine } = await import('../src/reelsmith/trends/trend-discovery-engine.js');
+  const { ContentStrategist } = await import('../src/reelsmith/trends/content-strategist.js');
+  const { PublishingWorker, nextAllowedPublishTime } = await import('../src/reelsmith/autopilot/publishing-worker.js');
+  const { autopilot } = await import('../src/reelsmith/autopilot/autopilot-orchestrator.js');
 
   console.log('\n[Autopilot DB] Job queue');
   assert(await jobQueue.enqueue('produce', 'produce:t1', { n: 1 }, { maxAttempts: 2 }), 'first enqueue creates the job');
@@ -161,7 +161,7 @@ async function dbTests(assert: (c: boolean, n: string) => void) {
   assert(ids.filter(Boolean).length === 1 && jobs === 1 && q === 1, 'one trend committed five times yields exactly one production job');
 
   console.log('\n[Autopilot DB] Production worker quality gate');
-  const { ProductionWorker } = await import('../src/viralx/autopilot/production-worker.js');
+  const { ProductionWorker } = await import('../src/reelsmith/autopilot/production-worker.js');
   const [{ id: ideaId2 }] = await query(`INSERT INTO content_ideas (video_id, channel, decision, status) VALUES ('youtube:abc', 'STORY_CHANNEL', '{}', 'selected') RETURNING id`);
   const [{ id: badJob }] = await query(
     `INSERT INTO production_jobs (idea_id, channel, payload) VALUES ($1, 'STORY_CHANNEL', $2) RETURNING id`,
@@ -199,7 +199,7 @@ async function dbTests(assert: (c: boolean, n: string) => void) {
   console.log('\n[Autopilot DB] Read models');
   const st = await autopilot.status();
   assert(st.dryRun === true && typeof st.today.discovered === 'number', 'status is readable');
-  assert((await autopilot.report(24)).includes('ViralX Autopilot report'), 'morning report renders');
+  assert((await autopilot.report(24)).includes('Reelsmith Autopilot report'), 'morning report renders');
 
   await commandCenterTests(assert, query);
   await closeDb();
@@ -211,10 +211,10 @@ async function commandCenterTests(assert: (c: boolean, n: string) => void, query
   const os = await import('os');
   const path = await import('path');
   const { execSync } = await import('child_process');
-  const auth = await import('../src/viralx/autopilot/auth.js');
-  const { createDashboardServer } = await import('../src/viralx/dashboard/server.js');
-  const { AUTOPILOT } = await import('../src/viralx/autopilot/config.js');
-  const { scheduler } = await import('../src/viralx/autopilot/autopilot-scheduler.js');
+  const auth = await import('../src/reelsmith/autopilot/auth.js');
+  const { createDashboardServer } = await import('../src/reelsmith/dashboard/server.js');
+  const { AUTOPILOT } = await import('../src/reelsmith/autopilot/config.js');
+  const { scheduler } = await import('../src/reelsmith/autopilot/autopilot-scheduler.js');
 
   console.log('\n[Command Center] Auth');
   const hash = auth.hashPassword('correct horse battery staple');
@@ -237,13 +237,13 @@ async function commandCenterTests(assert: (c: boolean, n: string) => void, query
     assert(login.status === 200 && /HttpOnly/i.test(login.headers.get('set-cookie') || '') && /SameSite=Strict/i.test(login.headers.get('set-cookie') || ''), 'login sets an httpOnly SameSite=Strict cookie');
     const get = (p: string) => call(p, { headers: { cookie } });
     const post = (p: string, body: unknown = {}, csrf = true) =>
-      call(p, { method: 'POST', headers: { cookie, 'Content-Type': 'application/json', ...(csrf ? { 'X-ViralX-CSRF': '1' } : {}) }, body: JSON.stringify(body) });
+      call(p, { method: 'POST', headers: { cookie, 'Content-Type': 'application/json', ...(csrf ? { 'X-Reelsmith-CSRF': '1' } : {}) }, body: JSON.stringify(body) });
     const ov = await get('/dashboard/overview');
     assert(ov.status === 200 && Array.isArray((await ov.json()).channels), 'overview loads with a session');
     assert((await post('/autopilot/pause', {}, false)).status === 403, 'write without the CSRF header is refused');
 
     console.log('\n[Command Center] Draft workflow');
-    const video = path.join(os.tmpdir(), `vx-test-${Date.now()}.mp4`);
+    const video = path.join(os.tmpdir(), `rs-test-${Date.now()}.mp4`);
     execSync(`ffmpeg -y -f lavfi -i color=c=blue:s=360x640:d=2 -f lavfi -i sine=d=2 -shortest -pix_fmt yuv420p "${video}"`, { stdio: 'ignore' });
     const [{ id: idea }] = await query(`INSERT INTO content_ideas (video_id, channel, decision, status) VALUES ('youtube:abc', 'TECH_MEME_CHANNEL', '{}', 'selected')
       ON CONFLICT (video_id, channel) DO UPDATE SET status = 'selected' RETURNING id`);
@@ -259,9 +259,9 @@ async function commandCenterTests(assert: (c: boolean, n: string) => void, query
     assert(media.status === 206 && media.headers.get('content-length') === '100', 'video streams from storage with Range support');
     assert((await fetch(`${base}/media/jobs/${draft}/video`)).status === 401, 'video is not reachable without a session');
 
-    const long = await call(`/drafts/${draft}`, { method: 'PATCH', headers: { cookie, 'Content-Type': 'application/json', 'X-ViralX-CSRF': '1' }, body: JSON.stringify({ caption: 'x'.repeat(2300) }) });
+    const long = await call(`/drafts/${draft}`, { method: 'PATCH', headers: { cookie, 'Content-Type': 'application/json', 'X-Reelsmith-CSRF': '1' }, body: JSON.stringify({ caption: 'x'.repeat(2300) }) });
     assert(long.status === 400, 'caption over Instagram’s limit is refused');
-    const edit = await call(`/drafts/${draft}`, { method: 'PATCH', headers: { cookie, 'Content-Type': 'application/json', 'X-ViralX-CSRF': '1' }, body: JSON.stringify({ caption: 'Edited caption', hashtags: '#ai #tech' }) });
+    const edit = await call(`/drafts/${draft}`, { method: 'PATCH', headers: { cookie, 'Content-Type': 'application/json', 'X-Reelsmith-CSRF': '1' }, body: JSON.stringify({ caption: 'Edited caption', hashtags: '#ai #tech' }) });
     assert(edit.status === 200 && (await edit.json()).payload.plan.caption === 'Edited caption', 'caption edit is saved');
 
     assert((await post(`/drafts/${draft}/regenerate`, { mode: 'scene' })).status === 501, 'partial regeneration is reported as unsupported');
@@ -292,11 +292,11 @@ async function commandCenterTests(assert: (c: boolean, n: string) => void, query
     assert(audit[0].n >= 4, 'approvals, schedules and regenerations are audit-logged with the actor');
 
     console.log('\n[Command Center] Settings, reports, emergency stop');
-    const bad = await call('/settings', { method: 'PUT', headers: { cookie, 'Content-Type': 'application/json', 'X-ViralX-CSRF': '1' }, body: JSON.stringify({ MIN_POST_INTERVAL_MINUTES: 'abc' }) });
+    const bad = await call('/settings', { method: 'PUT', headers: { cookie, 'Content-Type': 'application/json', 'X-Reelsmith-CSRF': '1' }, body: JSON.stringify({ MIN_POST_INTERVAL_MINUTES: 'abc' }) });
     assert(bad.status === 400, 'invalid setting is refused');
-    const notEditable = await call('/settings', { method: 'PUT', headers: { cookie, 'Content-Type': 'application/json', 'X-ViralX-CSRF': '1' }, body: JSON.stringify({ TREND_DATABASE_URL: 'x' }) });
+    const notEditable = await call('/settings', { method: 'PUT', headers: { cookie, 'Content-Type': 'application/json', 'X-Reelsmith-CSRF': '1' }, body: JSON.stringify({ TREND_DATABASE_URL: 'x' }) });
     assert(notEditable.status === 400, 'secrets and connection settings are not editable');
-    const ok = await call('/settings', { method: 'PUT', headers: { cookie, 'Content-Type': 'application/json', 'X-ViralX-CSRF': '1' }, body: JSON.stringify({ MIN_POST_INTERVAL_MINUTES: 45 }) });
+    const ok = await call('/settings', { method: 'PUT', headers: { cookie, 'Content-Type': 'application/json', 'X-Reelsmith-CSRF': '1' }, body: JSON.stringify({ MIN_POST_INTERVAL_MINUTES: 45 }) });
     const settingsBody = await ok.json();
     assert(ok.status === 200 && AUTOPILOT.minPostIntervalMin === 45 && !JSON.stringify(settingsBody).includes(process.env.IG_ACCESS_TOKEN || 'no-token-set-xyz'), 'valid setting applies at runtime and no token is returned');
 

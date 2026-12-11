@@ -18,7 +18,7 @@ export const useChannelParam = () => {
 
 function readStoredChannel(): ChannelFilter {
   try {
-    const v = localStorage.getItem('vx.channel');
+    const v = localStorage.getItem('rs.channel');
     return v === 'TECH_MEME_CHANNEL' || v === 'STORY_CHANNEL' ? v : 'all';
   } catch {
     return 'all';
@@ -48,7 +48,7 @@ function Logo() {
         <rect x="9" y="7" width="12" height="20" rx="2.5" fill="var(--color-ink)" stroke="var(--color-story)" strokeWidth="2" />
       </svg>
       <div className="leading-tight">
-        <div className="text-[15px] font-semibold">ViralX</div>
+        <div className="text-[15px] font-semibold">Reelsmith</div>
         <div className="text-[11px] text-faint">Command Center</div>
       </div>
     </div>
@@ -80,7 +80,7 @@ export function Layout({ user }: { user: string }) {
   const setChannel = (c: ChannelFilter) => {
     setChannelSel(c);
     try {
-      localStorage.setItem('vx.channel', c);
+      localStorage.setItem('rs.channel', c);
     } catch {
       /* per-viewer convenience only */
     }
@@ -88,7 +88,7 @@ export function Layout({ user }: { user: string }) {
   const logout = async () => {
     await api.post('/auth/logout').catch(() => undefined);
     qc.clear();
-    window.dispatchEvent(new Event('vx:signed-out'));
+    window.dispatchEvent(new Event('rs:signed-out'));
   };
 
   const nav = (
@@ -153,8 +153,8 @@ export function RequireAuth({ children }: { children: (user: string) => ReactNod
   const qc = useQueryClient();
   useEffect(() => {
     const onOut = () => qc.setQueryData(['me'], null);
-    window.addEventListener('vx:signed-out', onOut);
-    return () => window.removeEventListener('vx:signed-out', onOut);
+    window.addEventListener('rs:signed-out', onOut);
+    return () => window.removeEventListener('rs:signed-out', onOut);
   }, [qc]);
   if (q.isPending) return <div className="p-10 text-sm text-muted">Loading…</div>;
   if (!q.data) return <Login onSignedIn={() => q.refetch()} />;
