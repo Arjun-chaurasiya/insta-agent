@@ -3,6 +3,7 @@ import express from 'express';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as crypto from 'crypto';
+import { execSync } from 'child_process';
 import dotenv from 'dotenv';
 import { ReelDeconstructor, ReelDeconstruction } from '../research/reel-deconstructor.js';
 import { TrendSynthesizer } from '../engine/trend-synthesizer.js';
@@ -18,6 +19,36 @@ const PUBLIC_MEDIA_EXT = /\.(mp4|mov|jpe?g|png|webp)$/i;
 
 export function escapeHtml(text: unknown): string {
   return String(text ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/**
+ * Automatically detects the most fitting channel for a viral video.
+ */
+export function autoDetectChannel(deconstruction: ReelDeconstruction, userText = ''): ChannelType {
+  // URLs are stripped first: "instagram.com" would otherwise match "ram"
+  const text = `${userText} ${deconstruction.originalTitle || ''} ${deconstruction.originalAuthor || ''} ${deconstruction.hook?.firstSentenceSpoken || ''} ${deconstruction.viralPsychologyTrigger || ''}`
+    .replace(/https?:\/\/\S+/gi, ' ')
+    .toLowerCase();
+
+  const techSignals = /\b(tech|code|coding|software|developer|programming|gadget|iphone|android|computer|gpu|cpu|chip|robot|robotics|ai|model|server|cloud|github|python|javascript|engineer|engineering|bridge|construction|megastructure|tunnel|infrastructure|dam|skyscraper|machine|physics|space|quantum|science|bug|deploy|linux|docker)\b|तकनीक|सॉफ्टवेयर|इंजीनियर|कंप्यूटर|रोबोट|कोडिंग|मशीन|विज्ञान/;
+
+  const storySignals = /\b(cartoon|animation|animated|anime|pixar|disney|animal|animals|monkey|gadha|donkey|horse|tiger|lion|cat|dog|bird|kid|kids|child|children|funny|comedy|joke|chutkule|kahani|story|katha|moral|fable|tale|panchatantra|mythology|ram|ramayan|krishna|hanuman|shiva|mahadev|mandir|temple|dharma|bhagwan|sanatan|god|spiritual|maa|mother|father|parents|family|emotional|pyaar|seekh|sanskar|gyan|wisdom)\b|कहानी|कथा|किस्सा|कार्टून|एनिमेशन|जानवर|बंदर|गधा|घोड़ा|शेर|बच्चे|सीख|ज्ञान|मजाकिया|हंसी|भगवान|राम|कृष्ण|हनुमान|माँ|माता|पिता|संस्कार|प्यार/;
+
+  const hasTech = techSignals.test(text);
+  const hasStory = storySignals.test(text);
+
+  if (hasStory && !hasTech) return 'STORY_CHANNEL';
+  if (hasTech && !hasStory) return 'TECH_MEME_CHANNEL';
+
+  // If both or neither match, check counts
+  const techMatches = (text.match(new RegExp(techSignals, 'g')) || []).length;
+  const storyMatches = (text.match(new RegExp(storySignals, 'g')) || []).length;
+
+  if (storyMatches > techMatches) return 'STORY_CHANNEL';
+  if (techMatches > storyMatches) return 'TECH_MEME_CHANNEL';
+
+  // Default to story channel for animated content, tech for others
+  return deconstruction.visualStyle?.artStyle === '3D_ANIMATION' ? 'STORY_CHANNEL' : 'TECH_MEME_CHANNEL';
 }
 
 dotenv.config();
@@ -120,30 +151,72 @@ export class TelegramViralBot {
    * Automatically detects the most fitting channel for a viral video.
    */
   public autoDetectChannel(deconstruction: ReelDeconstruction, userText = ''): ChannelType {
-    // URLs are stripped first: "instagram.com" would otherwise match "ram"
-    const text = `${userText} ${deconstruction.originalTitle || ''} ${deconstruction.originalAuthor || ''} ${deconstruction.hook.firstSentenceSpoken || ''} ${deconstruction.viralPsychologyTrigger || ''}`
-      .replace(/https?:\/\/\S+/gi, ' ')
-      .toLowerCase();
+    return autoDetectChannel(deconstruction, userText);
+  }
 
-    const techSignals = /\b(tech|code|coding|software|developer|programming|gadget|iphone|android|computer|gpu|cpu|chip|robot|robotics|ai|model|server|cloud|github|python|javascript|engineer|engineering|bridge|construction|megastructure|tunnel|infrastructure|dam|skyscraper|machine|physics|space|quantum|science|bug|deploy|linux|docker)\b|तकनीक|सॉफ्टवेयर|इंजीनियर|कंप्यूटर|रोबोट|कोडिंग|मशीन|विज्ञान/;
+  /**
+   * Retrieves the GitHub Personal Access Token or workflow token from the environment.
+   */
+  private githubToken(): string {
+    if (process.env.GH_TOKEN) return process.env.GH_TOKEN;
+    if (process.env.GITHUB_TOKEN) return process.env.GITHUB_TOKEN;
+    try {
+      return execSync('gh auth token 2>/dev/null', { encoding: 'utf-8' }).trim();
+    } catch {
+      return '';
+    }
+  }
 
-    const storySignals = /\b(cartoon|animation|animated|anime|pixar|disney|animal|animals|monkey|gadha|donkey|horse|tiger|lion|cat|dog|bird|kid|kids|child|children|funny|comedy|joke|chutkule|kahani|story|katha|moral|fable|tale|panchatantra|mythology|ram|ramayan|krishna|hanuman|shiva|mahadev|mandir|temple|dharma|bhagwan|sanatan|god|spiritual|maa|mother|father|parents|family|emotional|pyaar|seekh|sanskar|gyan|wisdom)\b|कहानी|कथा|किस्सा|कार्टून|एनिमेशन|जानवर|बंदर|गधा|घोड़ा|शेर|बच्चे|सीख|ज्ञान|मजाकिया|हंसी|भगवान|राम|कृष्ण|हनुमान|माँ|माता|पिता|संस्कार|प्यार/;
+  /**
+   * Dispatches the viral-cloner workflow on GitHub Actions.
+   * This offloads heavy yt-dlp, FFmpeg, and Remotion rendering to GitHub Actions' 16GB runner,
+   * keeping the Cloud Run server lightweight and preventing OOM crashes.
+   */
+  public async dispatchToGitHubActions(
+    chatId: number | string,
+    reelUrl: string,
+    channel: string = 'auto',
+    notes: string = ''
+  ): Promise<{ success: boolean; error?: string }> {
+    const token = this.githubToken();
+    const repo = process.env.GITHUB_REPOSITORY || 'Arjun-chaurasiya/insta-agent';
 
-    const hasTech = techSignals.test(text);
-    const hasStory = storySignals.test(text);
+    if (!token) {
+      console.warn('[Telegram Bot] GH_TOKEN not configured for GitHub Actions offload.');
+      return { success: false, error: 'GH_TOKEN not configured.' };
+    }
 
-    if (hasStory && !hasTech) return 'STORY_CHANNEL';
-    if (hasTech && !hasStory) return 'TECH_MEME_CHANNEL';
+    try {
+      console.log(`[Telegram Bot] Offloading Reel to GitHub Actions (${repo}): ${reelUrl} (channel: ${channel})`);
+      const res = await axios.post(
+        `https://api.github.com/repos/${repo}/actions/workflows/viral-cloner.yml/dispatches`,
+        {
+          ref: 'master',
+          inputs: {
+            reel_url: reelUrl,
+            channel,
+            notes,
+            chat_id: String(chatId),
+          },
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: 'application/vnd.github.v3+json',
+          },
+          timeout: 15000,
+        }
+      );
 
-    // If both or neither match, check counts
-    const techMatches = (text.match(new RegExp(techSignals, 'g')) || []).length;
-    const storyMatches = (text.match(new RegExp(storySignals, 'g')) || []).length;
-
-    if (storyMatches > techMatches) return 'STORY_CHANNEL';
-    if (techMatches > storyMatches) return 'TECH_MEME_CHANNEL';
-
-    // Default to story channel for animated content, tech for others
-    return deconstruction.visualStyle?.artStyle === '3D_ANIMATION' ? 'STORY_CHANNEL' : 'TECH_MEME_CHANNEL';
+      if (res.status === 204 || res.status === 200 || res.status === 201) {
+        return { success: true };
+      }
+      return { success: false, error: `GitHub API returned status ${res.status}` };
+    } catch (err: any) {
+      const errMsg = err.response?.data?.message || err.message;
+      console.error('[Telegram Bot] Failed to dispatch workflow:', errMsg);
+      return { success: false, error: errMsg };
+    }
   }
 
   /**
@@ -215,9 +288,32 @@ export class TelegramViralBot {
 
       await this.answerCallbackQuery(cb.id, 'Processing choice...');
       const [action, taskId] = String(cb.data || '').split(':');
+      const offloadEnabled = process.env.OFFLOAD_TO_GITHUB !== 'false' && Boolean(this.githubToken());
+      const entry = this.deconstructions.get(taskId || '');
+
       if (action === 'clone_tech') {
+        if (offloadEnabled && entry) {
+          const repo = process.env.GITHUB_REPOSITORY || 'Arjun-chaurasiya/insta-agent';
+          await this.sendMessage(
+            chatId,
+            `🚀 <b>Queued Tech version on GitHub Actions Cloud Runner (16 GB RAM)!</b>\n\n` +
+            `📊 <a href="https://github.com/${repo}/actions/workflows/viral-cloner.yml">Track Live Runner</a>`
+          );
+          await this.dispatchToGitHubActions(chatId, entry.task.reelUrl, 'tech', entry.task.userText);
+          return;
+        }
         await this.requestChannelRun(chatId, 'TECH_MEME_CHANNEL', taskId);
       } else if (action === 'clone_story') {
+        if (offloadEnabled && entry) {
+          const repo = process.env.GITHUB_REPOSITORY || 'Arjun-chaurasiya/insta-agent';
+          await this.sendMessage(
+            chatId,
+            `🚀 <b>Queued Story version on GitHub Actions Cloud Runner (16 GB RAM)!</b>\n\n` +
+            `📊 <a href="https://github.com/${repo}/actions/workflows/viral-cloner.yml">Track Live Runner</a>`
+          );
+          await this.dispatchToGitHubActions(chatId, entry.task.reelUrl, 'story', entry.task.userText);
+          return;
+        }
         await this.requestChannelRun(chatId, 'STORY_CHANNEL', taskId);
       }
       return;
@@ -307,6 +403,41 @@ export class TelegramViralBot {
     const urlMatch = text.match(/https?:\/\/(www\.)?(instagram\.com|youtube\.com|tiktok\.com)\S+/i);
     if (urlMatch) {
       const reelUrl = urlMatch[0];
+      const lower = text.toLowerCase();
+      let targetChannel = 'auto';
+      if (lower.includes('tech') || lower.includes('meme')) {
+        targetChannel = 'tech';
+      } else if (lower.includes('story') || lower.includes('kahani') || lower.includes('ramayan')) {
+        targetChannel = 'story';
+      }
+
+      // Offload to GitHub Actions (16 GB RAM runner) to keep Cloud Run light and prevent OOM
+      const offloadEnabled = process.env.OFFLOAD_TO_GITHUB !== 'false' && Boolean(this.githubToken());
+      if (offloadEnabled) {
+        const repo = process.env.GITHUB_REPOSITORY || 'Arjun-chaurasiya/insta-agent';
+        await this.sendMessage(
+          chatId,
+          `🚀 <b>Reel Received! Offloaded to GitHub Actions Cloud Runner</b>\n\n` +
+          `🔗 <b>Source:</b> <code>${escapeHtml(reelUrl)}</code>\n` +
+          `💻 <b>Environment:</b> 16 GB RAM Dedicated Runner (Zero Cloud Run load)\n` +
+          `⚡ <b>Channel:</b> <code>${targetChannel === 'auto' ? 'Auto-Detect' : targetChannel}</code>\n\n` +
+          `⏳ <i>Booting runner, downloading video, extracting viral hook DNA, generating 3D AI video scenes, and syndicating to Instagram & Facebook. Live updates will follow here!</i>\n\n` +
+          `📊 <a href="https://github.com/${repo}/actions/workflows/viral-cloner.yml">View Runner Progress on GitHub</a>`
+        );
+
+        const dispatchRes = await this.dispatchToGitHubActions(chatId, reelUrl, targetChannel, text);
+        if (!dispatchRes.success) {
+          console.warn('[Telegram Bot] GitHub dispatch failed, falling back to local queue:', dispatchRes.error);
+          await this.sendMessage(
+            chatId,
+            `⚠️ <i>GitHub Actions dispatch note: ${escapeHtml(dispatchRes.error)}. Falling back to local queue...</i>`
+          );
+          await this.queueIncomingReel(chatId, reelUrl, text);
+        }
+        return;
+      }
+
+      // Fallback: local in-process queue
       await this.queueIncomingReel(chatId, reelUrl, text);
       return;
     }

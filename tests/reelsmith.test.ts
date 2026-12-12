@@ -18,7 +18,7 @@ import { MultiCharacterRenderer } from '../src/story/multi-character-renderer.js
 import { sanitizeAndParseJson, createFallbackStoryScript, findNextPendingRamayanaStory, distributeNarrationIntoScenes } from '../src/story-agent.js';
 import { ReelDeconstructor } from '../src/reelsmith/research/reel-deconstructor.js';
 import { TrendSynthesizer } from '../src/reelsmith/engine/trend-synthesizer.js';
-import { TelegramViralBot, escapeHtml } from '../src/reelsmith/bot/telegram-bot.js';
+import { TelegramViralBot, autoDetectChannel, escapeHtml } from '../src/reelsmith/bot/telegram-bot.js';
 import { formatImproverReport } from '../src/reelsmith/growth/telegram-report.js';
 import { WhisperAligner } from '../src/story/whisper-aligner.js';
 import { RemotionReelRenderer } from '../src/remotion/renderer.js';
@@ -514,9 +514,11 @@ async function runReelsmithTests() {
     const bot = new TelegramViralBot();
     assert(typeof bot.isConfigured === 'function', 'TelegramViralBot exposes isConfigured check');
     assert(typeof (bot as any).queueIncomingReel === 'function', 'TelegramViralBot exposes queueIncomingReel for multi-reel processing');
+    assert(typeof (bot as any).dispatchToGitHubActions === 'function', 'TelegramViralBot exposes dispatchToGitHubActions for cloud offloading');
     assert(Array.isArray((bot as any).reelQueue), 'TelegramViralBot maintains FIFO reel queue');
     const fakeDecon: any = { originalTitle: '', originalAuthor: '', hook: { firstSentenceSpoken: '' }, viralPsychologyTrigger: '' };
     assert(bot.autoDetectChannel(fakeDecon, 'https://www.instagram.com/reel/abc') === 'TECH_MEME_CHANNEL', 'Instagram URL alone does not force Story channel');
+    assert(autoDetectChannel(fakeDecon, 'https://www.instagram.com/reel/abc') === 'TECH_MEME_CHANNEL', 'Standalone autoDetectChannel export works');
     assert(bot.autoDetectChannel(fakeDecon, 'how to program a good API') === 'TECH_MEME_CHANNEL', 'Substrings like progRAM/GOOd do not trigger Story');
     assert(bot.autoDetectChannel(fakeDecon, 'Shri Ram and Hanuman katha') === 'STORY_CHANNEL', 'Story keywords route to Story channel');
     assert(bot.autoDetectChannel(fakeDecon, 'हनुमान जी की कहानी') === 'STORY_CHANNEL', 'Hindi story keywords route to Story channel');
