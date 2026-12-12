@@ -31,6 +31,12 @@ const KAHANI_ACCESS_TOKEN = process.env.KAHANI_ACCESS_TOKEN;
 const MODEL_NAME = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const HINDI_VOICE = process.env.HINDI_VOICE || 'hi-IN-MadhurNeural'; // Resonant Hindi Katha Storyteller
 
+// Patch: Force close handles to avoid stream leaks if synthesis fails
+process.on('uncaughtException', (err) => {
+  console.error('Unhandled Exception, cleaning up:', err);
+  process.exit(1);
+});
+
 if (!GEMINI_API_KEY) {
   console.error("Error: GEMINI_API_KEY is not set.");
   process.exit(1);
