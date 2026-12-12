@@ -1,0 +1,68 @@
+{
+  "sourceUrl": "https://www.instagram.com/reel/Dge-IIuMXwy/?evlk",
+  "originalTitle": "Kya Jyada padha likha vah hona jaruri hai",
+  "originalAuthor": "Hindi moral story",
+  "downloadedVideoPath": "/home/runner/work/insta-agent/insta-agent/data/clones/downloads/reel-1797058354193.mp4",
+  "deconstructedAt": "2026-12-12T06:52:56.990Z",
+  "hook": {
+    "first3SecondsVisual": "Character standing between two trees in a forest with glowing floating text blocks, set against a sunset background.",
+    "firstSentenceSpoken": "क्या ज्यादा पढ़ा-लिखा होना ही समझदारी है?",
+    "hookCategory": "QUESTION",
+    "patternInterruptType": "Philosophical provocation using high-contrast, minimalist 2D animation.",
+    "predictedRetentionScore": 92,
+    "whyItStopsTheScroll": "It challenges a deep-seated cultural belief (the value of academic education over practical wisdom) using an open-ended question that triggers an immediate internal reaction."
+  },
+  "pacing": {
+    "estimatedDurationSec": 133,
+    "sceneCutFrequencySec": 4.5,
+    "speakingRateWPM": 130,
+    "narrativeArc": {
+      "hook": "Challenges the definition of wisdom vs. education.",
+      "risingAction": "Introduction of four friends, three scholars and one 'uneducated' person, stumbling upon a dead lion.",
+      "turningPoint": "The scholars use their knowledge to reanimate the lion, ignoring the warnings of their friend.",
+      "resolutionOrPayoff": "The scholar's knowledge kills them; the 'uneducated' one survives by climbing a tree, proving practical survival logic beats theoretical knowledge.",
+      "callToAction": "Direct request to share the video with friends."
+    }
+  },
+  "visualStyle": {
+    "artStyle": "2D_CANVAS",
+    "cameraDynamics": "Slow pan and smooth transition cuts between character clusters.",
+    "colorGradingAndMood": "Muted dusk colors, warm golden highlights for the 'magic/wisdom' moments, somber dark palette during the climax.",
+    "subtitlePacingAndStyle": {
+      "placement": "Lower Third",
+      "highlightColors": [
+        "#FFFFFF",
+        "#FFD700"
+      ],
+      "wordCadence": "Fast pop-in 1-3 words"
+    }
+  },
+  "viralPsychologyTrigger": "Intellectual validation gap - the audience feels superior by knowing the 'correct' answer before the scholars, then remains for the confirmation of their bias.",
+  "adaptations": {
+    "tech": {
+      "conceptHeadline": "Degree vs. Real-World Engineering Skills: Who wins?",
+      "targetNiche": "TECH_ENGINEERING",
+      "hookFormulaToReplicate": "Are high-end certificates truly a guarantee of success?",
+      "adaptedScriptPremise": "A script comparing a software engineer with 10 certifications who fails to troubleshoot a server crash, versus a 'self-taught' dev who fixes the bottleneck in 2 minutes.",
+      "suggestedVisualScenes": [
+        "Candidate holding degrees vs working hands",
+        "Server room error screens",
+        "The 'aha' moment fix",
+        "Lessons learned summary"
+      ]
+    },
+    "story": {
+      "conceptHeadline": "क्या किताबी ज्ञान ही सब कुछ है? (Is theoretical knowledge everything?)",
+      "targetNiche": "HINDI_SACRED_STORIES",
+      "hookFormulaToReplicate": "क्या ज्यादा पढ़ा-लिखा होना ही समझदारी है?",
+      "adaptedScriptPremise": "Retelling a classic Panchatantra fable with a modern twist on the 'Scholars and the Lion' concept, focusing on the distinction between Knowledge (Gyaan) and Wisdom (Vivek).",
+      "suggestedVisualScenes": [
+        "The four friends walking",
+        "Finding the skeleton",
+        "The magic ritual sequence",
+        "The character in the tree watching the aftermath"
+      ]
+    }
+  },
+  "executiveSummary": "This video succeeds by pairing an age-old proverb with a visual narrative that keeps curiosity high via stakes (life vs death). To replicate, focus on clear, contrasting archetypes where theoretical 'cleverness' fails against practical 'common sense' to provide high shareability and relatable commentary."
+}
