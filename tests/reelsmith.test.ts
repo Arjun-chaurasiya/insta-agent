@@ -24,7 +24,6 @@ import { WhisperAligner } from '../src/story/whisper-aligner.js';
 import { RemotionReelRenderer } from '../src/remotion/renderer.js';
 import { CodeEngineer } from '../src/reelsmith/bot/code-engineer.js';
 import { GitHubAssetHost } from '../src/reelsmith/syndication/github-asset-host.js';
-import { SoundscapeEngine } from '../src/story/soundscape-engine.js';
 
 async function runReelsmithTests() {
   console.log(`\n============================================================`);
@@ -647,19 +646,10 @@ async function runReelsmithTests() {
 
     // 2. Test Studio Vocal Mastering Audio Filter
     assert(VOICE_MASTER_AF.includes('highpass=f=80'), 'Mastering filter includes 80Hz rumble cut');
-    assert(VOICE_MASTER_AF.includes('afftdn=nf=-25'), 'Mastering filter includes FFT spectral denoiser');
-    assert(VOICE_MASTER_AF.includes('agate'), 'Mastering filter includes studio noise gate for clean silence');
     assert(VOICE_MASTER_AF.includes('3500'), 'Mastering filter includes 3.5kHz vocal presence boost');
     assert(VOICE_MASTER_AF.includes('220'), 'Mastering filter includes 220Hz warmth enhancement');
     assert(VOICE_MASTER_AF.includes('acompressor'), 'Mastering filter includes dynamic compressor');
     assert(VOICE_MASTER_AF.includes('loudnorm'), 'Mastering filter includes EBU R128 loudness normalization');
-
-    // 2a. Soundscape Engine: Procedural Indian Katha Soundscape & Sidechain Ducking
-    const soundscape = new SoundscapeEngine();
-    const testBgmPath = '/tmp/test_bgm_unit.wav';
-    soundscape.generateSoundscape(2.0, 'spiritual_katha', testBgmPath);
-    assert(fs.existsSync(testBgmPath) && fs.statSync(testBgmPath).size > 1000, 'SoundscapeEngine generates authentic procedural Indian Katha soundtrack');
-    if (fs.existsSync(testBgmPath)) fs.unlinkSync(testBgmPath);
 
     // 2b. Expressive narration: emotion from the scene plan, sentence split for per-line prosody
     assert(emotionForScene('CLIMAX_TURNING_POINT', ['Terrified and trembling']) === 'tense', 'Emotion: fear in character state overrides beat');

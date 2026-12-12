@@ -7,16 +7,14 @@ const MAX_SLOWDOWN = 1.3; // beyond this slow-motion becomes visible; loop inste
 
 /** 
  * Studio vocal mastering for reel narration:
- * 1. Highpass at 80Hz + Lowpass at 12kHz: Removes sub-bass plosives/hum and high-frequency digital hiss/sibilance.
- * 2. FFT Spectral Denoiser (afftdn nf=-25): Eliminates background fan noise, room reflections, and TTS quantization noise.
- * 3. Studio Noise Gate (agate): Closes audio channel completely during pauses so there is zero background hiss between words.
- * 4. Warmth EQ at 220Hz (+2.2dB, Q=1.0): Adds full-bodied resonance to vocal fundamentals.
- * 5. Vocal Presence EQ at 3.5kHz (+2.8dB, Q=1.2): Cuts through smartphone speakers with pristine diction.
- * 6. Transparent dynamic compression (threshold -18dB, ratio 2.5:1, fast attack): Balances quiet whispers and emphatic peaks.
- * 7. ITU-R BS.1770-4 EBU R128 loudness normalization: Targets -14 LUFS social standard with -1.5 dB true peak ceiling to prevent distortion.
+ * 1. Highpass at 80Hz: Removes microphone plosives, room rumble, and sub-bass hum.
+ * 2. Warmth EQ at 220Hz (+2.2dB, Q=1.0): Adds full-bodied resonance to vocal fundamentals.
+ * 3. Vocal Presence EQ at 3.5kHz (+2.8dB, Q=1.2): Cuts through smartphone speakers with pristine diction.
+ * 4. Transparent dynamic compression (threshold -18dB, ratio 2.5:1, fast attack): Balances quiet whispers and emphatic peaks.
+ * 5. ITU-R BS.1770-4 EBU R128 loudness normalization: Targets -14 LUFS social standard with -1.5 dB true peak ceiling to prevent distortion.
  */
 export const VOICE_MASTER_AF =
-  'highpass=f=80,lowpass=f=12000,afftdn=nf=-25,agate=threshold=0.012:ratio=3:attack=10:release=120,equalizer=f=220:t=q:w=1.0:g=2.2,equalizer=f=3500:t=q:w=1.2:g=2.8,acompressor=threshold=-18dB:ratio=2.5:attack=15:release=100,loudnorm=I=-14:TP=-1.5:LRA=11';
+  'highpass=f=80,equalizer=f=220:t=q:w=1.0:g=2.2,equalizer=f=3500:t=q:w=1.2:g=2.8,acompressor=threshold=-18dB:ratio=2.5:attack=15:release=100,loudnorm=I=-14:TP=-1.5:LRA=11';
 
 export const HINDI_NUMBERS: Record<string, string> = {
   '0': 'शून्य', '1': 'एक', '2': 'दो', '3': 'तीन', '4': 'चार', '5': 'पाँच',

@@ -2,7 +2,6 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { execSync } from 'child_process';
 import { WhisperAligner, WhisperWordTiming } from './whisper-aligner.js';
-import { SoundscapeEngine, SoundscapeOptions } from './soundscape-engine.js';
 import { VOICE_MASTER_AF } from './footage.js';
 import type { SpokenWord } from './footage.js';
 
@@ -116,8 +115,7 @@ export class AVSyncEngine {
    */
   public async assembleMasterAudioTimeline(
     sceneAudios: { sceneIndex: number; sceneId: string; spokenText: string; audioPath: string; words?: SpokenWord[] }[],
-    outputDir: string,
-    soundscapeOpts?: SoundscapeOptions
+    outputDir: string
   ): Promise<MasterTimelinePlan> {
     console.log(`[AV Sync Engine] Assembling master synchronized timeline across ${sceneAudios.length} scenes...`);
     fs.mkdirSync(outputDir, { recursive: true });
@@ -172,22 +170,10 @@ export class AVSyncEngine {
     const totalDurationSec = currentOffsetSec;
     const totalDurationFrames = Math.round(totalDurationSec * this.fps);
 
-    // Master vocal and mix with atmospheric background soundscape + sidechain ducking
+    // Apply clean studio vocal mastering directly to speech (no synthetic background noise or artifacts)
     const masterAudioPath = path.join(outputDir, `master_soundtrack_${Date.now()}.wav`);
-    if (soundscapeOpts?.enableBgm !== false) {
-      console.log(`[AV Sync Engine] Generating thematic background soundscape (${soundscapeOpts?.theme || 'spiritual_katha'})...`);
-      const soundscape = new SoundscapeEngine();
-      const bgmPath = path.join(outputDir, `bgm_${Date.now()}.wav`);
-      soundscape.generateSoundscape(totalDurationSec, soundscapeOpts?.theme || 'spiritual_katha', bgmPath);
-      soundscape.mixNarrationWithSoundscape(rawSpeechPath, bgmPath, masterAudioPath, soundscapeOpts);
-
-      if (fs.existsSync(bgmPath)) try { fs.unlinkSync(bgmPath); } catch {}
-      if (fs.existsSync(rawSpeechPath)) try { fs.unlinkSync(rawSpeechPath); } catch {}
-    } else {
-      // Just apply studio vocal mastering with active noise gate & denoiser
-      execSync(`ffmpeg -y -i "${rawSpeechPath}" -af "${VOICE_MASTER_AF}" -c:a pcm_s16le -ar 48000 -ac 2 "${masterAudioPath}"`, { stdio: 'ignore' });
-      if (fs.existsSync(rawSpeechPath)) try { fs.unlinkSync(rawSpeechPath); } catch {}
-    }
+    execSync(`ffmpeg -y -i "${rawSpeechPath}" -af "${VOICE_MASTER_AF}" -c:a pcm_s16le -ar 48000 -ac 2 "${masterAudioPath}"`, { stdio: 'ignore' });
+    if (fs.existsSync(rawSpeechPath)) try { fs.unlinkSync(rawSpeechPath); } catch {}
 
     console.log(`[AV Sync Engine] ✓ Master timeline generated: ${totalDurationSec.toFixed(2)}s (${totalDurationFrames} frames @ ${this.fps}fps) with ${allWords.length} synchronized words.`);
 
