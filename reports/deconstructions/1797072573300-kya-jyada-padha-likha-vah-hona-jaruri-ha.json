@@ -1,0 +1,68 @@
+{
+  "sourceUrl": "https://www.instagram.com/reel/Dge-IIuMXwy/?evlk",
+  "originalTitle": "Kya Jyada padha likha vah hona jaruri hai",
+  "originalAuthor": "Hindi moral story",
+  "downloadedVideoPath": "/home/runner/work/insta-agent/insta-agent/data/clones/downloads/reel-1797072548090.mp4",
+  "deconstructedAt": "2026-12-12T10:49:33.300Z",
+  "hook": {
+    "first3SecondsVisual": "An animated character standing on a path in a dimly lit forest, looking confused, with hanging paper scrolls on trees.",
+    "firstSentenceSpoken": "क्या ज्यादा पढ़ा-लिखा होना ही समझदारी है?",
+    "hookCategory": "QUESTION",
+    "patternInterruptType": "Philosophical question overlay on a calm, atmospheric animated background.",
+    "predictedRetentionScore": 92,
+    "whyItStopsTheScroll": "It presents a counter-intuitive philosophical question that challenges societal norms (education vs. common sense), forcing viewers to pause to see if the outcome matches their internal belief."
+  },
+  "pacing": {
+    "estimatedDurationSec": 136,
+    "sceneCutFrequencySec": 4.5,
+    "speakingRateWPM": 135,
+    "narrativeArc": {
+      "hook": "Challenges the definition of intelligence/education.",
+      "risingAction": "Four friends, three scholars and one 'uneducated', find a skeleton in the forest.",
+      "turningPoint": "The scholars use their knowledge to reanimate the beast, ignoring the practical danger.",
+      "resolutionOrPayoff": "The practical thinker survives by climbing a tree, while the scholars are consumed by their creation.",
+      "callToAction": "Prompts viewer to share if they agree with the moral distinction between knowledge and wisdom."
+    }
+  },
+  "visualStyle": {
+    "artStyle": "2D_CANVAS",
+    "cameraDynamics": "Steady camera with slow zooms into the characters to build emotional connection.",
+    "colorGradingAndMood": "Dusk/Twilight mood with warm amber lighting against a dark purple-grey forest background.",
+    "subtitlePacingAndStyle": {
+      "placement": "Lower Third",
+      "highlightColors": [
+        "#FFD700",
+        "#FFFFFF"
+      ],
+      "wordCadence": "Text pops in line with the audio rhythm to maintain engagement."
+    }
+  },
+  "viralPsychologyTrigger": "Cognitive dissonance – the video presents a high-status trait (academic education) as a potential failure point against simple, practical, common-sense survival skills.",
+  "adaptations": {
+    "tech": {
+      "conceptHeadline": "Degree vs. Debugging: Does an MBA help you solve production server crashes?",
+      "targetNiche": "TECH_ENGINEERING",
+      "hookFormulaToReplicate": "Question about theory vs. practice + specific professional scenario.",
+      "adaptedScriptPremise": "An engineer with 10 years of study fails to fix a legacy bug because he over-engineers it, while an 'unqualified' intern fixes it with a simple script.",
+      "suggestedVisualScenes": [
+        "Professional engineer looking at complex documentation",
+        "Server room alarm glowing red",
+        "Intern trying a simple command line bypass",
+        "Server status turning green"
+      ]
+    },
+    "story": {
+      "conceptHeadline": "क्या किताबी ज्ञान ही सब कुछ है? (Is theoretical knowledge everything?)",
+      "targetNiche": "HINDI_SACRED_STORIES",
+      "hookFormulaToReplicate": "Philosophical challenge + promise of a life-changing story lesson.",
+      "adaptedScriptPremise": "A classic Panchatantra-style fable about a bird with a thousand songs vs. a bird with one trick that saves its life from a hunter.",
+      "suggestedVisualScenes": [
+        "A bird boasting about singing 1000 ragas",
+        "A hunter arriving with a net",
+        "The wise bird hiding quietly in a bush",
+        "The arrogant bird caught by the hunter"
+      ]
+    }
+  },
+  "executiveSummary": "This video succeeds by leveraging the 'Ancient Wisdom' trope combined with a clean 2D animation style that lowers the barrier to entry for viewers. To replicate, focus on clear, distinct character archetypes that represent opposing values, then force a high-stakes scenario where the 'common sense' character survives over the 'academic' character."
+}
