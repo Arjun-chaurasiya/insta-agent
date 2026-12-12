@@ -192,23 +192,32 @@ export class CodeEngineer {
       run(`git commit -F "${commitMsgFile}"`);
       const commitHash = run('git rev-parse --short HEAD').trim();
 
+      // Clean leftover build/test artifacts so git tree is 100% clean for pull/rebase
+      run('git reset --hard HEAD');
+      run('git clean -fd');
+
       try {
         if (isHome) {
-          run(`git pull --rebase "${remote}" ${defaultBranch}`, 120000); // another push may have landed meanwhile
-          run(`git push "${remote}" HEAD:${defaultBranch}`, 120000);
-          console.log(`[CodeEngineer] ✓ Pushed ${commitHash} to ${repo}@${defaultBranch}`);
-          return {
-            success: true,
-            summary: plan.summary,
-            commitHash: run('git rev-parse --short HEAD').trim(),
-            commitMessage: plan.commitMessage,
-            modifiedFiles,
-            testOutput,
-            gitCommitUrl: `https://github.com/${repo}/commit/${run('git rev-parse HEAD').trim()}`,
-          };
+          try {
+            run(`git pull --rebase "${remote}" ${defaultBranch}`, 120000); // another push may have landed meanwhile
+            run(`git push "${remote}" HEAD:${defaultBranch}`, 120000);
+            console.log(`[CodeEngineer] ✓ Pushed ${commitHash} to ${repo}@${defaultBranch}`);
+            return {
+              success: true,
+              summary: plan.summary,
+              commitHash: run('git rev-parse --short HEAD').trim(),
+              commitMessage: plan.commitMessage,
+              modifiedFiles,
+              testOutput,
+              gitCommitUrl: `https://github.com/${repo}/commit/${run('git rev-parse HEAD').trim()}`,
+            };
+          } catch (directPushErr: any) {
+            console.warn(`[CodeEngineer] Direct push to ${defaultBranch} failed (${directPushErr.message}). Falling back to PR branch...`);
+            try { run('git rebase --abort'); } catch {}
+          }
         }
 
-        const branch = `telegram-code/${Date.now()}`;
+        const branch = `bot/code-${Date.now()}`;
         run(`git push "${remote}" HEAD:refs/heads/${branch}`, 120000);
         const bodyFile = path.join(workDir, '.git', 'TELEGRAM_PR_BODY');
         fs.writeFileSync(bodyFile, `Requested from Telegram:\n\n> ${instruction}\n\n${plan.summary}\n\nQuality gate: ${testOutput}`);
