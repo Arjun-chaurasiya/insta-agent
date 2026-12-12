@@ -19,7 +19,7 @@ import { RemotionReelRenderer } from './remotion/renderer.js';
 import { YouTubeShortsPublisher } from './reelsmith/syndication/youtube-publisher.js';
 import { FacebookPagePublisher } from './reelsmith/syndication/facebook-publisher.js';
 import { MonetizationTracker } from './reelsmith/growth/monetization-tracker.js';
-import { VOICE_MASTER_AF, synthesizeSpeech } from './story/footage.js';
+import { VOICE_MASTER_AF, synthesizeSpeech, synthesizeExpressiveSpeech, emotionForScene, SpokenWord } from './story/footage.js';
 import { GitHubAssetHost } from './reelsmith/syndication/github-asset-host.js';
 
 dotenv.config();
@@ -801,7 +801,7 @@ async function produceCinematicStoryReel(
   console.log(`✓ Co-Directed Production Plan formulated: ${productionPlan.scenes.length} cinematic scenes.`);
 
   // 2. Synthesize Audio for each scene's synchronized narration
-  const sceneAudioTracks: { sceneIndex: number; sceneId: string; spokenText: string; audioPath: string }[] = [];
+  const sceneAudioTracks: { sceneIndex: number; sceneId: string; spokenText: string; audioPath: string; words: SpokenWord[] }[] = [];
   const sceneAudioFilesToClean: string[] = [];
 
   for (let i = 0; i < productionPlan.scenes.length; i++) {
@@ -811,16 +811,17 @@ async function produceCinematicStoryReel(
       spokenSentence = `${spokenSentence} जीवन की सच्ची सीख: ${productionPlan.moralLesson || script.moral}।`;
     }
 
-    const res = await synthesizeSpeech(HINDI_VOICE, outputDir, spokenSentence, { rate: '-3%', pitch: '-2Hz' });
-    const audioPath = path.join(outputDir, `scene_audio_${i}_${Date.now()}.mp3`);
-    fs.renameSync(res.audioFilePath, audioPath);
-    sceneAudioFilesToClean.push(audioPath);
+    // Emotion-shaped delivery; word timings come from the TTS engine itself
+    const emotion = emotionForScene(sc.narrativeBeat, sc.characters.map(c => c.emotionalState));
+    const res = await synthesizeExpressiveSpeech(HINDI_VOICE, outputDir, spokenSentence, emotion);
+    sceneAudioFilesToClean.push(res.audioPath);
 
     sceneAudioTracks.push({
       sceneIndex: i,
       sceneId: sc.sceneId,
       spokenText: spokenSentence,
-      audioPath,
+      audioPath: res.audioPath,
+      words: res.words,
     });
   }
 

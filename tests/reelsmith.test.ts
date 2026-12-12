@@ -10,7 +10,7 @@ import { MultiPromptDirector } from '../src/reelsmith/engine/multi-prompt-direct
 import { WorkflowHealer } from '../src/reelsmith/devops/workflow-healer.js';
 import { generateCharacterBible } from '../src/story/character-bible.js';
 import { SpeechAligner } from '../src/story/speech-aligner.js';
-import { fitFootageToDuration, probeVideo, normalizeHindiTextForTTS, VOICE_MASTER_AF } from '../src/story/footage.js';
+import { fitFootageToDuration, probeVideo, normalizeHindiTextForTTS, VOICE_MASTER_AF, emotionForScene, splitHindiSentences } from '../src/story/footage.js';
 import { AIVideoProviderRegistry, buildCinematicScenePrompt, buildKeyframePrompt, buildNegativePrompt, colourName, veoDurationSeconds, VISUAL_STYLES } from '../src/story/ai-video-provider.js';
 import { AnimationQualityGate } from '../src/story/animation-quality-gate.js';
 import { StoryAnalyzer } from '../src/story/story-analyzer.js';
@@ -648,6 +648,13 @@ async function runReelsmithTests() {
     assert(VOICE_MASTER_AF.includes('220'), 'Mastering filter includes 220Hz warmth enhancement');
     assert(VOICE_MASTER_AF.includes('acompressor'), 'Mastering filter includes dynamic compressor');
     assert(VOICE_MASTER_AF.includes('loudnorm'), 'Mastering filter includes EBU R128 loudness normalization');
+
+    // 2b. Expressive narration: emotion from the scene plan, sentence split for per-line prosody
+    assert(emotionForScene('CLIMAX_TURNING_POINT', ['Terrified and trembling']) === 'tense', 'Emotion: fear in character state overrides beat');
+    assert(emotionForScene('CLIMAX_TURNING_POINT', ['Determined']) === 'excited', 'Emotion: determination reads as excited');
+    assert(emotionForScene('RESOLUTION_AND_MORAL', []) === 'warm', 'Emotion: falls back to resolution beat');
+    assert(emotionForScene(undefined, []) === 'calm', 'Emotion: unknown scene defaults to calm');
+    assert(splitHindiSentences('पहला वाक्य। दूसरा! तीसरा?').length === 3, 'Sentence split keeps 3 Hindi sentences with terminators');
 
     // 3. Test Story Voice Persona Configuration
     assert(CONFIG.accounts.story.voice === 'hi-IN-MadhurNeural', 'Story channel default voice is hi-IN-MadhurNeural for dramatic warmth');
