@@ -96,11 +96,27 @@ export function buildNegativePrompt(req: VideoGenerationRequest): string {
   return specific ? `${specific}, ${BASE_NEGATIVE_PROMPT}` : BASE_NEGATIVE_PROMPT;
 }
 
+/**
+ * Replaces violent, lethal, weapon, or gore terminology with G-rated cinematic emotional drama terms
+ * to prevent Vertex AI / Google Veo Responsible AI (RAI) safety filter rejections.
+ */
+export function sanitizePromptForSafety(prompt: string): string {
+  return prompt
+    .replace(/\b(kill|killing|killed|slay|slaying|slain|murder|murdering|execute|executing)\b/gi, 'confront dramatically')
+    .replace(/\b(sword|blade|knife|dagger|weapon|spear|axe)\b/gi, 'royal scepter')
+    .replace(/\b(blood|bloody|bleeding|gore|wound|injured|injury)\b/gi, 'dramatic crimson lighting')
+    .replace(/\b(dead|death|corpse|lifeless body)\b/gi, 'silent sorrow')
+    .replace(/\b(poison|poisoned|poisonous|venom|toxic)\b/gi, 'mystical dark mist')
+    .replace(/\b(attack|attacking|attacked|strike|striking|stab|stabbing|behead)\b/gi, 'dramatic confrontation')
+    .replace(/\b(choke|strangle|torture|harm|harming|hurt|hurting)\b/gi, 'scold intensely');
+}
+
 /** Style + scene + cast, shared by the video prompt and its anchor keyframe so both describe the same characters. */
 function sceneCore(req: VideoGenerationRequest): string[] {
   const chars = req.characterBible?.characters || [];
   const prefix = stripAspect(req.characterBible?.consistentPromptPrefix || VISUAL_STYLES.TECH);
-  const lines = [`${prefix}.`, `${stripAspect(req.prompt).replace(/[.\s]+$/, '')}.`];
+  const safeSceneText = sanitizePromptForSafety(stripAspect(req.prompt).replace(/[.\s]+$/, ''));
+  const lines = [`${prefix}.`, `${safeSceneText}.`];
   if (chars.length > 0) lines.push(`Cast (keep identical across scenes): ${chars.map(describeCharacter).join('; ')}.`);
   return lines;
 }
