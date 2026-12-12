@@ -1,0 +1,67 @@
+{
+  "sourceUrl": "https://www.instagram.com/reel/Dge-IIuMXwy/?evlk",
+  "originalTitle": "Kya Jyada padha likha vah hona jaruri hai",
+  "originalAuthor": "Hindi moral story",
+  "downloadedVideoPath": "/home/runner/work/insta-agent/insta-agent/data/clones/downloads/reel-1797082362095.mp4",
+  "deconstructedAt": "2026-12-12T13:33:11.537Z",
+  "hook": {
+    "first3SecondsVisual": "Character standing between two trees with hanging boards in a dimly lit, somber forest environment.",
+    "firstSentenceSpoken": "Kya jyada padha-likha hona hi samajhdari hai?",
+    "hookCategory": "QUESTION",
+    "patternInterruptType": "Philosophical question overlayed on a static atmospheric scene",
+    "predictedRetentionScore": 92,
+    "whyItStopsTheScroll": "It presents an intellectual paradox that challenges the viewer's ego and societal norms, creating an immediate curiosity gap about the definition of intelligence."
+  },
+  "pacing": {
+    "estimatedDurationSec": 133,
+    "sceneCutFrequencySec": 3,
+    "speakingRateWPM": 140,
+    "narrativeArc": {
+      "hook": "Challenges the definition of education vs. wisdom.",
+      "risingAction": "Four friends, three scholars and one 'uneducated' person, encounter a lion's skeleton.",
+      "turningPoint": "The scholars ignore the warnings of the uneducated friend and proceed to bring the lion to life, ignoring practical danger.",
+      "resolutionOrPayoff": "The scholars are killed; the uneducated friend survives by climbing a tree, proving the difference between knowledge and wisdom.",
+      "callToAction": "Encourages viewers to share the moral story with their friends."
+    }
+  },
+  "visualStyle": {
+    "artStyle": "2D_CANVAS",
+    "cameraDynamics": "Slow horizontal panning and character movement",
+    "colorGradingAndMood": "Moody dusk-to-night transitions, dark earthy tones with soft warm highlights on important objects",
+    "subtitlePacingAndStyle": {
+      "placement": "Center",
+      "highlightColors": [
+        "#FFCC00"
+      ],
+      "wordCadence": "Fast pop-in 2-4 words"
+    }
+  },
+  "viralPsychologyTrigger": "Moral superiority conflict; the 'underdog' surviving while the 'arrogant elites' fail creates a strong sense of validation for the audience.",
+  "adaptations": {
+    "tech": {
+      "conceptHeadline": "Degree ki value ya Practical Knowledge?",
+      "targetNiche": "TECH_ENGINEERING",
+      "hookFormulaToReplicate": "Can a top-tier degree beat practical on-field experience? [Story/Example]",
+      "adaptedScriptPremise": "An over-qualified engineer strictly follows theory for a system patch and crashes the server, while a junior dev uses a 'hack' to fix it.",
+      "suggestedVisualScenes": [
+        "Developer looking at complex code",
+        "Server crash indicator",
+        "Junior dev typing a quick fix",
+        "Conclusion on practical vs. theoretical approach"
+      ]
+    },
+    "story": {
+      "conceptHeadline": "Vidya vs Viveka: Sachai kya hai?",
+      "targetNiche": "HINDI_SACRED_STORIES",
+      "hookFormulaToReplicate": "Are you educated or truly wise? Find out.",
+      "adaptedScriptPremise": "A classic retelling of the Panchatantra story focusing on the lesson that knowing how to build a disaster isn't the same as knowing when to avoid one.",
+      "suggestedVisualScenes": [
+        "Friends finding the bones",
+        "Scholars performing the rituals",
+        "The lion attacking",
+        "The narrator explaining the moral"
+      ]
+    }
+  },
+  "executiveSummary": "This video succeeds by humanizing a philosophical debate through a high-stakes, relatable fable structure. To replicate it, ensure the 'intellectual elitist' character's failure is clearly linked to their lack of common sense, creating a satisfying payoff for the viewer."
+}
