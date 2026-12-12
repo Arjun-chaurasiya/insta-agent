@@ -1,0 +1,67 @@
+{
+  "sourceUrl": "https://www.instagram.com/reel/Dg1J70QsxVk/?cnvx",
+  "originalTitle": "Raja or tote ki moral story wali kahani",
+  "originalAuthor": "Hindi moral story",
+  "downloadedVideoPath": "/home/runner/work/insta-agent/insta-agent/data/clones/downloads/reel-1797056521086.mp4",
+  "deconstructedAt": "2026-12-12T06:22:25.415Z",
+  "hook": {
+    "first3SecondsVisual": "A parrot flying towards a dark castle silhouette at sunset, carrying a glowing fruit, followed by a sudden cut to a King raising a sword to kill the parrot.",
+    "firstSentenceSpoken": "Jo tota amrit laya, raja ne usi ki jaan le li.",
+    "hookCategory": "SHOCK_VALUE",
+    "patternInterruptType": "Violent narrative pivot at the very start",
+    "predictedRetentionScore": 92,
+    "whyItStopsTheScroll": "It presents a classic moral paradox with a shocking, violent action within the first 3 seconds, forcing the viewer to watch to find out why the 'good' character was killed."
+  },
+  "pacing": {
+    "estimatedDurationSec": 75,
+    "sceneCutFrequencySec": 4.5,
+    "speakingRateWPM": 130,
+    "narrativeArc": {
+      "hook": "Shocking murder of a loyal parrot.",
+      "risingAction": "Flashback to the parrot's struggle to find the immortal fruit out of love for the king.",
+      "turningPoint": "The accidental poisoning of the fruit and the king's rash, unexamined reaction.",
+      "resolutionOrPayoff": "The tragic reveal that the parrot was innocent and the king's regret comes too late.",
+      "callToAction": "Direct question to the audience: 'Kya tumhare saath bhi kabhi aisa hua hai?'"
+    }
+  },
+  "visualStyle": {
+    "artStyle": "2D_CANVAS",
+    "cameraDynamics": "Minimalist, flat character movement with parallax backgrounds for depth.",
+    "colorGradingAndMood": "High-contrast sunset oranges and deep, moody night blues.",
+    "subtitlePacingAndStyle": {
+      "placement": "Center",
+      "highlightColors": [
+        "#FFCC00"
+      ],
+      "wordCadence": "Text phrases appearing in sync with audio"
+    }
+  },
+  "viralPsychologyTrigger": "The 'Injustice/Regret' archetype. Humans are hardwired to feel deep emotional resonance for innocent victims and the tragedy of irreversible mistakes driven by misunderstanding.",
+  "adaptations": {
+    "tech": {
+      "conceptHeadline": "The 'Unfair' Firing: Why great talent leaves suddenly.",
+      "targetNiche": "TECH_ENGINEERING",
+      "hookFormulaToReplicate": "Show a high-performing developer getting blocked, then show the misunderstanding that led to their exit.",
+      "adaptedScriptPremise": "An engineer works 3 nights to fix a critical bug. A manager sees a small mistake, fires them without hearing the context. The company collapses later. Moral: Communication > Assumption.",
+      "suggestedVisualScenes": [
+        "Engineer coding late",
+        "Manager checking dashboard",
+        "The 'Blocked' notification screen",
+        "Empty desk aftermath"
+      ]
+    },
+    "story": {
+      "conceptHeadline": "Raja aur Tota: Ek bhool jo zindagi badal de.",
+      "targetNiche": "HINDI_SACRED_STORIES",
+      "hookFormulaToReplicate": "Start with the most dramatic, tragic moment of a classic Indian folktale.",
+      "adaptedScriptPremise": "Reiterate the King and Parrot story focusing on the 'Misunderstanding' loop to educate children/adults on the dangers of rage.",
+      "suggestedVisualScenes": [
+        "Parrot carrying fruit",
+        "King with sword",
+        "Poisonous snake dropping venom",
+        "King crying over a growing tree"
+      ]
+    }
+  },
+  "executiveSummary": "This video succeeds by leveraging an emotionally charged 'Why' hook that forces the viewer to watch the full narrative arc to reconcile the tragedy. To replicate, always lead with an irreversible, shocking decision and follow with the 'hidden truth' that reveals the tragedy of the situation."
+}
