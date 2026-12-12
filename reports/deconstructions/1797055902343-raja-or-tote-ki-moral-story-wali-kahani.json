@@ -1,0 +1,67 @@
+{
+  "sourceUrl": "https://www.instagram.com/reel/Dg1J70QsxVk/?cnvx",
+  "originalTitle": "Raja or tote ki moral story wali kahani",
+  "originalAuthor": "Hindi moral story",
+  "downloadedVideoPath": "/home/runner/work/insta-agent/insta-agent/data/clones/downloads/reel-1797055881700.mp4",
+  "deconstructedAt": "2026-12-12T06:11:42.343Z",
+  "hook": {
+    "first3SecondsVisual": "A vibrant green parrot flying with a glowing golden fruit against a sunset-lit kingdom silhouette.",
+    "firstSentenceSpoken": "Jo tota amrit laya, raja ne usi ki jaan le li.",
+    "hookCategory": "SHOCK_VALUE",
+    "patternInterruptType": "Contradictory Narrative Premise",
+    "predictedRetentionScore": 92,
+    "whyItStopsTheScroll": "The immediate pairing of a 'heroic act' (bringing अमृत/nectar) with a 'heinous outcome' (the king killing the bird) creates a profound cognitive dissonance that forces the user to watch for the 'Why'."
+  },
+  "pacing": {
+    "estimatedDurationSec": 75,
+    "sceneCutFrequencySec": 3,
+    "speakingRateWPM": 145,
+    "narrativeArc": {
+      "hook": "The shocking betrayal: Why would the King kill his most loved pet?",
+      "risingAction": "The quest for the nectar, the accidental poisoning, and the King's false judgment.",
+      "turningPoint": "The King kills the parrot, only to discover the nectar was actually tainted.",
+      "resolutionOrPayoff": "A modern-day parallel: Why we block friends without seeking the truth.",
+      "callToAction": "The question 'kya tumhare sath bhi kabhi aisa hua hai' forces engagement in comments."
+    }
+  },
+  "visualStyle": {
+    "artStyle": "2D_CANVAS",
+    "cameraDynamics": "Slow horizontal pans and smooth character movement with flat vector aesthetics.",
+    "colorGradingAndMood": "High-contrast sunset themes transitioning to moody, dimly lit interior scenes.",
+    "subtitlePacingAndStyle": {
+      "placement": "Lower Third",
+      "highlightColors": [
+        "#FFCC00"
+      ],
+      "wordCadence": "Single sentence per frame, highlighting key nouns like 'amrit', 'jaan', 'galti'."
+    }
+  },
+  "viralPsychologyTrigger": "The 'Injustice Loop': Humans are hard-wired to pay attention to stories of undeserved punishment, which triggers a desire for resolution and catharsis.",
+  "adaptations": {
+    "tech": {
+      "conceptHeadline": "The $1 Million Feature No One Used—And Why It Failed",
+      "targetNiche": "TECH_ENGINEERING",
+      "hookFormulaToReplicate": "Show a successful launch [Hook] immediately followed by a disastrous decision [Contradiction].",
+      "adaptedScriptPremise": "An engineer builds a game-changing tool, but the management scraps it due to a single false KPI report, leading to a long-term failure.",
+      "suggestedVisualScenes": [
+        "Engineers coding",
+        "Successful demo launch",
+        "Angry manager holding a flawed report",
+        "Empty office/depreciated product"
+      ]
+    },
+    "story": {
+      "conceptHeadline": "Ek Raja, Ek Tota, Aur Ek Galat Faisla: Sachayi Kya Thi?",
+      "targetNiche": "HINDI_SACRED_STORIES",
+      "hookFormulaToReplicate": "Action/Betrayal Hook + Moral Lesson.",
+      "adaptedScriptPremise": "A classic adaptation of a Jataka tale where a loyal friend is punished for the sins of another, focusing on the danger of impulsive rage.",
+      "suggestedVisualScenes": [
+        "King holding parrot",
+        "Parrot flying to forest",
+        "Snake biting fruit",
+        "King crying in regret"
+      ]
+    }
+  },
+  "executiveSummary": "This video succeeds by leveraging a 'Paradoxical Opening' that immediately violates the viewer's moral expectation, sustaining engagement through a relatable emotional bridge. To replicate this, place a jarring, un-logical conflict at the very first frame and anchor it with a universal human truth about relationship misunderstandings."
+}
