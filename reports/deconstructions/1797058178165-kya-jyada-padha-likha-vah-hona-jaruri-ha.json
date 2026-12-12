@@ -1,0 +1,68 @@
+{
+  "sourceUrl": "https://www.instagram.com/reel/Dge-IIuMXwy/?evlk",
+  "originalTitle": "Kya Jyada padha likha vah hona jaruri hai",
+  "originalAuthor": "Hindi moral story",
+  "downloadedVideoPath": "/home/runner/work/insta-agent/insta-agent/data/clones/downloads/reel-1797058153079.mp4",
+  "deconstructedAt": "2026-12-12T06:49:38.164Z",
+  "hook": {
+    "first3SecondsVisual": "An animated character standing in a dark forest at twilight with glowing text boxes floating above the trees.",
+    "firstSentenceSpoken": "Kya jyada padha-likha hona hi samajhdari hai?",
+    "hookCategory": "QUESTION",
+    "patternInterruptType": "Philosophical question contrasting 'book smarts' vs 'street smarts' using minimalist 2D animation.",
+    "predictedRetentionScore": 92,
+    "whyItStopsTheScroll": "It challenges a deeply held social belief with a simple, provocative question, creating an immediate desire to know the resolution."
+  },
+  "pacing": {
+    "estimatedDurationSec": 133,
+    "sceneCutFrequencySec": 3,
+    "speakingRateWPM": 140,
+    "narrativeArc": {
+      "hook": "Challenges the listener to define 'wisdom'.",
+      "risingAction": "Four friends, three scholars and one 'uneducated' person, encounter a lion's skeleton.",
+      "turningPoint": "The scholars ignore the warning to bring the lion to life, and the 'uneducated' friend climbs a tree.",
+      "resolutionOrPayoff": "The lion eats the scholars, proving that intelligence without practical wisdom is fatal.",
+      "callToAction": "Encourages sharing to challenge a friend's perspective."
+    }
+  },
+  "visualStyle": {
+    "artStyle": "2D_CANVAS",
+    "cameraDynamics": "Linear pan and static tracking shots, focusing on character positioning to illustrate hierarchy.",
+    "colorGradingAndMood": "Low-light, sunset-gradient background creates a calm, fable-like atmosphere, shifting to high-contrast orange/red during the climax.",
+    "subtitlePacingAndStyle": {
+      "placement": "Lower Third",
+      "highlightColors": [
+        "#FFFFFF",
+        "#FFD700"
+      ],
+      "wordCadence": "Fast pop-in 1-3 words"
+    }
+  },
+  "viralPsychologyTrigger": "The 'Dunning-Kruger' of storytelling—watching experts fail due to overconfidence, which provides a high satisfaction payoff for the audience.",
+  "adaptations": {
+    "tech": {
+      "conceptHeadline": "Degree vs. Real-world Engineering: Who Wins?",
+      "targetNiche": "TECH_ENGINEERING",
+      "hookFormulaToReplicate": "Question + Paradoxical tech scenario (e.g., 'Is the most complex code the best code?')",
+      "adaptedScriptPremise": "Two developers try to 'fix' a server, one focuses on complex architecture, the other on simple redundancy.",
+      "suggestedVisualScenes": [
+        "Dashboard with complex error codes",
+        "Developer sweating at terminal",
+        "Server crashing in high speed",
+        "Developer with simple backup solution smiling"
+      ]
+    },
+    "story": {
+      "conceptHeadline": "Jab Vidya ban jaye khatra",
+      "targetNiche": "HINDI_SACRED_STORIES",
+      "hookFormulaToReplicate": "Direct philosophical question regarding human nature or traditional folklore wisdom.",
+      "adaptedScriptPremise": "A classic Panchatantra-style fable about a monk or wise teacher warning disciples about the dangers of arrogance.",
+      "suggestedVisualScenes": [
+        "Guru in forest teaching students",
+        "Students ignoring guru's advice",
+        "Tense situation unfolding",
+        "Guru watching from safety with a moral lesson"
+      ]
+    }
+  },
+  "executiveSummary": "This video succeeds by turning an abstract philosophical debate into a relatable, life-or-death narrative, keeping viewers engaged to see their internal bias confirmed. It creates high retention through a clear, escalating curiosity loop that moves from a common assumption to a surprising, practical conclusion."
+}
