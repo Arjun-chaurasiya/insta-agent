@@ -1,39 +1,40 @@
 # ⚡ Latest Tech & Meme Run (@officeseghartak97)
-*Generated: 12/12/2026, 6:39:22 AM*
+*Generated: 12/12/2026, 6:47:10 PM*
 
 ---
 
 ## 🚀 Post Overview
-- **Headline**: Microsoft Excel: The Ultimate Full-Stack Framework 📊💻
-- **Format**: `IMAGE_MEME`
-- **Engine Mode**: High-Res Portrait Meme Card (1080x1350)
-- **Summary**: Developers debate whether Microsoft Excel qualifies as a complete software development stack, serving as a UI generator, database, and debugger.
-- **Live Instagram Post**: [Watch on Instagram](https://www.instagram.com/p/Dg1rf0YDOoi/)
-- **Media CDN Link**: [Download Asset](https://github.com/Arjun-chaurasiya/insta-agent/releases/download/post-1797057545390/meme-1797057542722.png)
+- **Headline**: OpenAI & Amazon Launch AI Office Suites 🤖📄
+- **Format**: `REEL_NEWS`
+- **Engine Mode**: 100% Prompt-based AI Video (Google Veo 3.1 Lite (Vertex AI))
+- **Summary**: Tech giants are rolling out native AI productivity tools like docs and sheets to directly challenge traditional office software. This shift promises to automate everyday document workflows for millions of desk workers.
+- **Live Instagram Post**: [Watch on Instagram](https://www.instagram.com/reel/Dg2-vLst668/)
+- **Media CDN Link**: [Download Asset](https://github.com/Arjun-chaurasiya/insta-agent/releases/download/post-1797101184447/tech-animated-reel-1797100890712.mp4)
 
 ---
 
 ## 📝 Script / Narration
-> "Developers debate whether Microsoft Excel qualifies as a complete software development stack, serving as a UI generator, database, and debugger."
+> "OpenAI and Amazon are launching brand new AI office suites to take on traditional software. Get ready for AI-native docs and spreadsheets that might just replace your entire Monday morning status report."
 
 ---
 
-## 🎭 Meme Details
-- **Setup**: "🧑‍💻 Me explaining my new enterprise architecture built entirely on Microsoft Excel 📊⚡"
-- **Punchline**: "💀 The Senior Dev: Bro, that's just a macro-enabled spreadsheet crashing our local server 🔥📉"
+## 💡 Key Bullet Points & Scene Takeaways
+1. AI-native documents and sheets
+2. Direct challenge to Microsoft
+3. Automated workplace productivity
 
 
 ---
 
 ## 🏷️ Caption & Hashtags
 ```
-Microsoft Excel: The Ultimate Full-Stack Framework 📊💻
+OpenAI & Amazon Launch AI Office Suites 🤖📄
 
-• Excel is a database
-• VBA makes it full-stack
-• VLOOKUP is production ready
+• AI-native documents and sheets
+• Direct challenge to Microsoft
+• Automated workplace productivity
 
-#OfficeSeGharTak #ProgrammerHumor #DeveloperMemes #CorporateLife #TechHumor #ExcelLife #CodingLife
+#OfficeSeGharTak #ProgrammerHumor #DeveloperMemes #CorporateLife #TechNews #AI #CodingLife
 ```
 
 ---
