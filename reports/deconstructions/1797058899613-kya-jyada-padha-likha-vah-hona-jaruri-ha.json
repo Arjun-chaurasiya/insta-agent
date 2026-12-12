@@ -1,0 +1,68 @@
+{
+  "sourceUrl": "https://www.instagram.com/reel/Dge-IIuMXwy/?evlk",
+  "originalTitle": "Kya Jyada padha likha vah hona jaruri hai",
+  "originalAuthor": "Hindi moral story",
+  "downloadedVideoPath": "/home/runner/work/insta-agent/insta-agent/data/clones/downloads/reel-1797058877761.mp4",
+  "deconstructedAt": "2026-12-12T07:01:39.613Z",
+  "hook": {
+    "first3SecondsVisual": "An animated character standing between two trees, deep in thought, with floating text boxes above them; dim, golden-hued forest setting.",
+    "firstSentenceSpoken": "Kya zyada padha-likha hona hi samajhdari hai?",
+    "hookCategory": "QUESTION",
+    "patternInterruptType": "Philosophical question overlay on a stylized, calm, and slightly mysterious animation loop.",
+    "predictedRetentionScore": 92,
+    "whyItStopsTheScroll": "It poses an existential question that challenges a common societal belief, creating an immediate psychological gap that the viewer feels compelled to resolve."
+  },
+  "pacing": {
+    "estimatedDurationSec": 133,
+    "sceneCutFrequencySec": 3,
+    "speakingRateWPM": 140,
+    "narrativeArc": {
+      "hook": "Challenges the notion that formal education equals intelligence.",
+      "risingAction": "Four friends, three scholars and one 'uneducated', find a skeleton in the jungle.",
+      "turningPoint": "The scholars use their knowledge to resurrect a lion, while the 'uneducated' one pragmatically climbs a tree to safety.",
+      "resolutionOrPayoff": "The scholars are devoured by their own creation, while the prudent man survives.",
+      "callToAction": "Prompts viewers to share the story with friends if they agree with the moral lesson."
+    }
+  },
+  "visualStyle": {
+    "artStyle": "2D_CANVAS",
+    "cameraDynamics": "Slow horizontal tracking shots combined with character focus zooms during dialogue.",
+    "colorGradingAndMood": "Deep moody evening palette with soft, directional light rays that emphasize the forest atmosphere.",
+    "subtitlePacingAndStyle": {
+      "placement": "Lower Third",
+      "highlightColors": [
+        "#FFCC00",
+        "#FFFFFF"
+      ],
+      "wordCadence": "Text appears in chunks corresponding to the sentence rhythm to maintain high engagement."
+    }
+  },
+  "viralPsychologyTrigger": "The contrast between 'Book Smarts' vs 'Street Smarts/Wisdom', creating a relatable conflict that forces the audience to take a side.",
+  "adaptations": {
+    "tech": {
+      "conceptHeadline": "Degree vs. Experience: Why your engineering job isn't what you think.",
+      "targetNiche": "TECH_ENGINEERING",
+      "hookFormulaToReplicate": "Question about conventional success markers + visual representation of a corporate dilemma.",
+      "adaptedScriptPremise": "A story about a 'theory-heavy' developer vs. a 'problem-solver' developer facing a critical system bug.",
+      "suggestedVisualScenes": [
+        "System crash alert",
+        "Senior dev overcomplicating code",
+        "Junior dev choosing a simple, stable solution",
+        "The system fails for the complex approach"
+      ]
+    },
+    "story": {
+      "conceptHeadline": "Kya Kitabi Gyan Sab Kuch Hai? Ek Anokhi Kahani.",
+      "targetNiche": "HINDI_SACRED_STORIES",
+      "hookFormulaToReplicate": "Philosophical provocation using a classic Panchatantra-style structure.",
+      "adaptedScriptPremise": "Adapted moral fable highlighting the difference between knowledge (Gyan) and wisdom (Vivek).",
+      "suggestedVisualScenes": [
+        "Wise man in a quiet setting",
+        "Characters debating in a village square",
+        "A crisis moment unfolding",
+        "Moral realization of the characters involved"
+      ]
+    }
+  },
+  "executiveSummary": "This video succeeds by leveraging a classic fable structure to validate the viewer's personal experience over formal credentials, building deep trust through universal wisdom. Replication relies on presenting a clear-cut 'knowledge vs. practical wisdom' conflict that allows the viewer to feel superior by correctly identifying the 'smart' move early."
+}
