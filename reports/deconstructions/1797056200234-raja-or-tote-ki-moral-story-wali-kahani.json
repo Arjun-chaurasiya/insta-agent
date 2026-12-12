@@ -1,0 +1,68 @@
+{
+  "sourceUrl": "https://www.instagram.com/reel/Dg1J70QsxVk/?cnvx",
+  "originalTitle": "Raja or tote ki moral story wali kahani",
+  "originalAuthor": "Hindi moral story",
+  "downloadedVideoPath": "/home/runner/work/insta-agent/insta-agent/data/clones/downloads/reel-1797056178154.mp4",
+  "deconstructedAt": "2026-12-12T06:16:40.234Z",
+  "hook": {
+    "first3SecondsVisual": "A parrot flying over a castle at sunset with a golden object in its beak followed by a king raising a sword to strike the bird.",
+    "firstSentenceSpoken": "Jo tota amrit laya, raja ne usi ki jaan le li.",
+    "hookCategory": "SHOCK_VALUE",
+    "patternInterruptType": "Contrast between a helpful animal and immediate, seemingly irrational violent punishment.",
+    "predictedRetentionScore": 92,
+    "whyItStopsTheScroll": "It presents a massive logical inconsistency—killing a loyal benefactor—which triggers a strong curiosity gap that forces the viewer to watch to understand the 'why'."
+  },
+  "pacing": {
+    "estimatedDurationSec": 115,
+    "sceneCutFrequencySec": 4.5,
+    "speakingRateWPM": 130,
+    "narrativeArc": {
+      "hook": "Establishing the shocking premise of a loyal parrot killed by its owner.",
+      "risingAction": "The backstory of the parrot's struggle to find the immortal fruit.",
+      "turningPoint": "The accidental poisoning of the fruit by a snake's venom and the king's rash decision to kill the parrot.",
+      "resolutionOrPayoff": "The realization of the misunderstanding years later and the modern-day parallel to communication breakdowns.",
+      "callToAction": "Questioning if this has happened to the viewer personally."
+    }
+  },
+  "visualStyle": {
+    "artStyle": "2D_CANVAS",
+    "cameraDynamics": "Minimalist, flat character design with slow parallax pans to give depth to static backgrounds.",
+    "colorGradingAndMood": "High contrast warm sunset tones for the fable; cool, desaturated blue tones for the modern-day office sequences.",
+    "subtitlePacingAndStyle": {
+      "placement": "Lower Third",
+      "highlightColors": [
+        "#FFFFFF",
+        "#FFCC00"
+      ],
+      "wordCadence": "Fast pop-in 3-4 words per phrase"
+    }
+  },
+  "viralPsychologyTrigger": "Cognitive Dissonance. The viewer is forced to reconcile the king's 'unfair' action with the eventual tragic moral, mirroring the pain of workplace/relational misunderstandings.",
+  "adaptations": {
+    "tech": {
+      "conceptHeadline": "Why your best code gets rejected for no reason.",
+      "targetNiche": "TECH_ENGINEERING",
+      "hookFormulaToReplicate": "Show a high-performance feature being deleted, then ask why.",
+      "adaptedScriptPremise": "An engineer builds a game-changing module, but the manager blocks the push due to a miscommunication, destroying the effort.",
+      "suggestedVisualScenes": [
+        "Developer writing clean code",
+        "Manager clicking 'Block' button",
+        "Project folder being deleted",
+        "Developer sitting in the dark"
+      ]
+    },
+    "story": {
+      "conceptHeadline": "Raja aur Tote ki dil todne wali sachai",
+      "targetNiche": "HINDI_SACRED_STORIES",
+      "hookFormulaToReplicate": "Start with a death or betrayal that seems wrong.",
+      "adaptedScriptPremise": "Retell the classic tale of the King and the Parrot, emphasizing the tragedy of instant assumptions versus long-term loyalty.",
+      "suggestedVisualScenes": [
+        "Parrot flying with fruit",
+        "King raising sword",
+        "The sad moment of truth",
+        "King realizing his mistake"
+      ]
+    }
+  },
+  "executiveSummary": "This video succeeds by weaponizing a 'reverse-moral' hook that challenges the viewer's sense of justice. It perfectly bridges the gap between historical allegory and modern emotional labor struggles."
+}
