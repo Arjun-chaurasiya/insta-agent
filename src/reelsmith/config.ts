@@ -23,7 +23,7 @@ export const CONFIG = {
       igUserId: process.env.KAHANI_IG_USER_ID || '17841414057516503',
       fbPageId: process.env.KAHANI_FB_PAGE_ID || '1449002648300034',
       accessToken: process.env.KAHANI_ACCESS_TOKEN || '',
-      voice: process.env.HINDI_VOICE || 'hi-IN-MadhurNeural',
+      voice: process.env.HINDI_VOICE || 'hi-IN-SwaraNeural',
     },
   },
   meta: {

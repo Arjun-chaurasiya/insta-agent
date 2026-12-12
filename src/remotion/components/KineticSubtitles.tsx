@@ -27,8 +27,16 @@ export const KineticSubtitles: React.FC<KineticSubtitlesProps> = ({
   const chunks: WordChunk[] = React.useMemo(() => {
     const list: WordChunk[] = [];
     const chunkSize = 4;
-    for (let i = 0; i < words.length; i += chunkSize) {
-      const group = words.slice(i, i + chunkSize);
+    // Strip foreign Arabic/Urdu characters to strictly guarantee clean Devanagari / Latin text
+    const cleanWords = words
+      .map(w => ({
+        ...w,
+        word: (w.word || '').replace(/[\u0600-\u06FF]/g, ''),
+      }))
+      .filter(w => w.word.trim().length > 0);
+
+    for (let i = 0; i < cleanWords.length; i += chunkSize) {
+      const group = cleanWords.slice(i, i + chunkSize);
       if (group.length > 0) {
         list.push({
           words: group,

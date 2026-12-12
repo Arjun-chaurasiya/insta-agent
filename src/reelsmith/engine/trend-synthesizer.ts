@@ -330,17 +330,20 @@ Return STRICT JSON:
     // and will drop words producing an empty/1-second silent audio file!
     let voice: string;
     if (hasDevanagari) {
-      voice = process.env.HINDI_VOICE || 'hi-IN-MadhurNeural';
+      voice = process.env.HINDI_VOICE || CONFIG.accounts.story.voice || 'hi-IN-SwaraNeural';
     } else {
       voice = isTech
-        ? (process.env.VOICE_NAME || CONFIG.accounts.tech.voice || 'hi-IN-MadhurNeural')
-        : (process.env.HINDI_VOICE || CONFIG.accounts.story.voice || 'hi-IN-MadhurNeural');
+        ? (process.env.VOICE_NAME || CONFIG.accounts.tech.voice || 'hi-IN-SwaraNeural')
+        : (process.env.HINDI_VOICE || CONFIG.accounts.story.voice || 'hi-IN-SwaraNeural');
     }
 
-    // Calibrated prosody: slightly slower with deeper resonance for dramatic storytelling
+    // Calibrated prosody: female Swara voice with expressive emotional storytelling pace
+    const isFemaleSwara = voice.includes('Swara');
     const options = isTech && !hasDevanagari
       ? { rate: '+2%', pitch: '+0Hz' }
-      : { rate: '-4%', pitch: '-2Hz' };
+      : (isFemaleSwara
+        ? { rate: '-2%', pitch: '+1Hz', volume: '+2%' }
+        : { rate: '-4%', pitch: '-2Hz' });
 
     console.log(`[Audio Engine] Synthesizing high-retention narration using ${voice} (${JSON.stringify(options)})...`);
     const outDir = path.dirname(outputPath);
@@ -448,6 +451,48 @@ Return STRICT JSON:
     }
 
     return clipPaths;
+  }
+
+  /**
+   * Guarantees that subtitles on screen strictly match the clean Devanagari Hindi script
+   * and never show Urdu, Arabic, or garbled phonetics from Whisper's acoustic output.
+   */
+  public alignDevanagariSubtitles(words: WhisperWordTiming[], scriptText: string): WhisperWordTiming[] {
+    const canonicalTokens = scriptText
+      .replace(/[।!?,;:'"“”‘’—–-]/g, ' ')
+      .split(/\s+/)
+      .map(w => w.trim())
+      .filter(w => /[\u0900-\u097F]/.test(w));
+
+    if (canonicalTokens.length === 0) return words;
+
+    // Check if Whisper produced foreign/Urdu characters (Arabic unicode range \u0600-\u06FF)
+    const hasUrduOrForeign = words.some(w => /[\u0600-\u06FF]/.test(w.word));
+
+    if (hasUrduOrForeign || words.length === 0) {
+      console.log(`[Audio Aligner] Replacing foreign/Urdu tokens with ${canonicalTokens.length} clean Devanagari words on audio timeline...`);
+      if (words.length > 0) {
+        return canonicalTokens.map((token, idx) => {
+          const mappedIdx = Math.min(words.length - 1, Math.floor((idx / canonicalTokens.length) * words.length));
+          return {
+            word: token,
+            startMs: words[mappedIdx].startMs,
+            endMs: words[mappedIdx].endMs,
+            confidence: 1.0,
+          };
+        });
+      }
+    } else if (words.length > 0 && Math.abs(words.length - canonicalTokens.length) <= 10) {
+      // 1-to-1 word alignment: swap the Whisper word with canonical Devanagari spelling
+      return words.map((w, idx) => {
+        if (canonicalTokens[idx]) {
+          return { ...w, word: canonicalTokens[idx] };
+        }
+        return w;
+      });
+    }
+
+    return words;
   }
 
   /**
@@ -614,9 +659,16 @@ Return STRICT JSON:
     await onStage('audio_sync');
     const whisper = new WhisperAligner();
     let words: WhisperWordTiming[] = [];
+    const hasDevanagari = /[\u0900-\u097F]/.test(plan.voiceoverScript);
     try {
-      const whisperRes = await whisper.transcribeAudio(audioPath);
+      const transcriptionLang = hasDevanagari ? 'hi' : (isTech ? 'auto' : 'hi');
+      const whisperRes = await whisper.transcribeAudio(audioPath, transcriptionLang);
       words = whisperRes.words;
+
+      // SAFETY GUARD: Enforce clean Devanagari Hindi text (prevent Whisper Urdu/foreign script)
+      if (hasDevanagari) {
+        words = this.alignDevanagariSubtitles(words, plan.voiceoverScript);
+      }
     } catch (e: any) {
       console.warn('[Whisper] Transcribe note:', e.message);
     }

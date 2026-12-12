@@ -660,7 +660,7 @@ async function runReelsmithTests() {
     assert(splitHindiSentences('पहला वाक्य। दूसरा! तीसरा?').length === 3, 'Sentence split keeps 3 Hindi sentences with terminators');
 
     // 3. Test Story Voice Persona Configuration
-    assert(CONFIG.accounts.story.voice === 'hi-IN-MadhurNeural', 'Story channel default voice is hi-IN-MadhurNeural for dramatic warmth');
+    assert(CONFIG.accounts.story.voice === 'hi-IN-SwaraNeural', 'Story channel default voice is hi-IN-SwaraNeural for expressive female storytelling');
 
     // 4. Test Genre-Decoupled Prompts
     const synth = new TrendSynthesizer();
