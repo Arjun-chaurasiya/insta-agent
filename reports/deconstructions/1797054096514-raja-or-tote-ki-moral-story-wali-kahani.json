@@ -1,0 +1,67 @@
+{
+  "sourceUrl": "https://www.instagram.com/reel/Dg1J70QsxVk/?cnvx",
+  "originalTitle": "Raja or tote ki moral story wali kahani",
+  "originalAuthor": "Hindi moral story",
+  "downloadedVideoPath": "/home/runner/work/insta-agent/insta-agent/data/clones/downloads/reel-1797054072903.mp4",
+  "deconstructedAt": "2026-12-12T05:41:36.513Z",
+  "hook": {
+    "first3SecondsVisual": "A vibrant green parrot flying against a sunset sky while holding a glowing golden fruit, followed by a sudden silhouette of a king with a sword, creating a jarring shift.",
+    "firstSentenceSpoken": "Jo tota amrit laya, raja ne usi ki jaan le li.",
+    "hookCategory": "CURIOSITY_GAP",
+    "patternInterruptType": "Sudden narrative contradiction between a virtuous action (bringing amrit) and an unjust consequence (death).",
+    "predictedRetentionScore": 92,
+    "whyItStopsTheScroll": "The immediate paradox of a 'good deed' leading to 'punishment' creates a powerful narrative curiosity gap that forces the user to watch for the explanation."
+  },
+  "pacing": {
+    "estimatedDurationSec": 77,
+    "sceneCutFrequencySec": 3.5,
+    "speakingRateWPM": 140,
+    "narrativeArc": {
+      "hook": "Introduce the paradoxical killing of the parrot.",
+      "risingAction": "Flashback to the quest for the immortal fruit and the accidental poisoning of the fruit by a snake.",
+      "turningPoint": "The King kills the parrot out of anger without verifying the truth.",
+      "resolutionOrPayoff": "The tragic moral about jumping to conclusions in relationships.",
+      "callToAction": "Question to the audience: 'Kya tumhare saath bhi kabhi aisa hua hai?' (Has this ever happened to you?)"
+    }
+  },
+  "visualStyle": {
+    "artStyle": "2D_CANVAS",
+    "cameraDynamics": "Minimalist pan and zoom, static character sprites with subtle movement loops.",
+    "colorGradingAndMood": "High-contrast vector art with warm orange/yellow sunset tones transitioning into dark, somber evening blues.",
+    "subtitlePacingAndStyle": {
+      "placement": "Lower Third",
+      "highlightColors": [
+        "#FFCC00"
+      ],
+      "wordCadence": "Fast pop-in 1-3 words"
+    }
+  },
+  "viralPsychologyTrigger": "The 'Injustice/Betrayal Loop': People are biologically hardwired to resolve tension created by perceived unfairness or misunderstandings.",
+  "adaptations": {
+    "tech": {
+      "conceptHeadline": "The $1M Feature That Was Never Shipped",
+      "targetNiche": "TECH_ENGINEERING",
+      "hookFormulaToReplicate": "Show a breakthrough discovery -> Immediately reveal it was rejected/fired for it.",
+      "adaptedScriptPremise": "An engineer discovers a way to optimize cloud costs by 50%, but management fires them due to a misunderstood log report before hearing the explanation.",
+      "suggestedVisualScenes": [
+        "Dashboard with 50% cost drop",
+        "Manager looking at error log",
+        "Engineer getting kicked out of Slack",
+        "New CTO failing later"
+      ]
+    },
+    "story": {
+      "conceptHeadline": "Kyun Raja ne apne sabse pyare dost ko maar diya?",
+      "targetNiche": "HINDI_SACRED_STORIES",
+      "hookFormulaToReplicate": "Highlight a heroic act met with a sudden tragic ending.",
+      "adaptedScriptPremise": "A loyal pet warns his master of a fire, but the master misinterprets the pet's movement as an attack and hurts him.",
+      "suggestedVisualScenes": [
+        "Pet barking near fire",
+        "Master misjudging the intent",
+        "Master realizing the truth too late",
+        "Reflection on loyalty"
+      ]
+    }
+  },
+  "executiveSummary": "This video succeeds by weaponizing a 'moral paradox' that triggers an emotional reaction to injustice, compelling users to seek closure through the video's conclusion. To replicate, maintain a high-stakes narrative gap in the first 3 seconds and ensure the resolution provides deep, relatable life advice."
+}
