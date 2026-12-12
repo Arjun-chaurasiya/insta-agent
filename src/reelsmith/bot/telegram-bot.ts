@@ -369,11 +369,17 @@ export class TelegramViralBot {
       // Optional target repo: "/code @my-repo <instruction>"; defaults to this bot's own repo
       const rest = text.replace(/^\/(code|dev|edit)(@\w+)?\s*/i, '').trim();
       const repoArg = rest.match(/^@([\w.\/-]+)\s+/)?.[1];
-      const instruction = repoArg ? rest.slice(repoArg.length + 1).trim() : rest;
+      let taskText = repoArg ? rest.slice(repoArg.length + 1).trim() : rest;
+
+      // Optional target branch: "#branch-name" or "branch:branch-name"
+      const branchMatch = taskText.match(/^(?:#|branch:)([\w.\/-]+)\s+/i);
+      const branchArg = branchMatch ? branchMatch[1] : undefined;
+      const instruction = branchMatch ? taskText.slice(branchMatch[0].length).trim() : taskText;
+
       if (!instruction) {
         await this.sendMessage(
           chatId,
-          `💡 <b>Usage:</b> <code>/code [@repo] &lt;your instruction&gt;</code>\n\nExamples:\n<code>/code change subtitle accent color to cyan in remotion</code>\n<code>/code @my-portfolio fix the broken contact link</code>`
+          `💡 <b>Usage:</b> <code>/code [@repo] [#branch] &lt;your instruction&gt;</code>\n\nExamples:\n• <code>/code change subtitle accent color to cyan in remotion</code> (pushes to master)\n• <code>/code #feat/my-branch add test assertion for audio</code> (pushes to that branch)\n• <code>/code @my-portfolio fix the broken contact link</code>`
         );
         return;
       }
@@ -383,7 +389,7 @@ export class TelegramViralBot {
         return;
       }
       // Runs in the background (clone + install + tests take minutes) so the bot keeps answering
-      this.handleCodeDirective(chatId, instruction, repo).catch(err => console.error('[Telegram Bot] Code directive error:', err.message));
+      this.handleCodeDirective(chatId, instruction, repo, branchArg).catch(err => console.error('[Telegram Bot] Code directive error:', err.message));
       return;
     }
 
@@ -705,19 +711,23 @@ ${result.youtubeShortUrl ? `<a href="${result.youtubeShortUrl}">Watch on YouTube
     }
   }
 
-  private async handleCodeDirective(chatId: number | string, instruction: string, repo: string): Promise<void> {
+  private async handleCodeDirective(chatId: number | string, instruction: string, repo: string, branch?: string): Promise<void> {
+    const branchLine = branch ? `🌿 <b>Branch:</b> <code>${escapeHtml(branch)}</code>\n` : '';
     await this.sendMessage(
       chatId,
-      `🧑‍💻 <b>AI Coding Engineer Activated!</b>\n📦 <b>Repo:</b> <code>${escapeHtml(repo)}</code>\n<i>Cloning, planning edits, running build &amp; tests (a few minutes)...</i>\n\n🎯 <b>Task:</b> "${escapeHtml(instruction)}"`
+      `🧑‍💻 <b>AI Coding Engineer Activated!</b>\n📦 <b>Repo:</b> <code>${escapeHtml(repo)}</code>\n${branchLine}<i>Cloning, planning edits, running build &amp; tests (a few minutes)...</i>\n\n🎯 <b>Task:</b> "${escapeHtml(instruction)}"`
     );
 
     try {
-      const res = await this.codeEngineer.executeInstruction(instruction, chatId, repo);
+      const res = await this.codeEngineer.executeInstruction(instruction, chatId, repo, branch);
 
       if (res.success) {
         const commitText = res.commitHash ? `<code>${escapeHtml(res.commitHash)}</code>` : 'n/a';
-        const msg = `🎉 <b>${res.prUrl ? 'PULL REQUEST OPENED' : 'CODE PUSHED TO MASTER (auto-deploy started)'}</b>
+        const targetBranch = res.targetBranch || branch || 'master';
+        const destinationText = res.prUrl ? 'PULL REQUEST OPENED' : `CODE PUSHED TO ${escapeHtml(targetBranch.toUpperCase())} (auto-deploy started)`;
+        const msg = `🎉 <b>${destinationText}</b>
 📦 <b>Repo:</b> <code>${escapeHtml(repo)}</code>
+🌿 <b>Branch:</b> <code>${escapeHtml(targetBranch)}</code>
 
 📌 <b>Commit:</b> ${commitText}
 💬 <b>Summary:</b> ${escapeHtml(res.summary)}

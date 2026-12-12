@@ -27,6 +27,7 @@ export interface CodeExecutionResult {
   testOutput: string;
   errorMessage?: string;
   gitCommitUrl?: string;
+  targetBranch?: string;
   /** Set when the change landed as a pull request (non-home repos). */
   prUrl?: string;
 }
@@ -82,13 +83,14 @@ export class CodeEngineer {
 
   /**
    * Plans and executes a code change requested from Telegram, in a fresh clone of `repo`.
-   * Home repo: build + tests must pass, then push to the default branch (auto-deploys).
+   * Home repo: build + tests must pass, then push to the default or specified branch (auto-deploys).
    * Other repos: push a branch and open a pull request for review.
    */
   public async executeInstruction(
     instruction: string,
     chatId: string | number,
-    repo: string = this.homeRepo
+    repo: string = this.homeRepo,
+    targetBranch?: string
   ): Promise<CodeExecutionResult> {
     if (!this.isAuthorized(chatId)) {
       return {
@@ -105,7 +107,7 @@ export class CodeEngineer {
       return { success: false, summary: 'No GitHub token', modifiedFiles: [], testOutput: '', errorMessage: 'GH_TOKEN is not configured, so the repo cannot be cloned or pushed.' };
     }
 
-    console.log(`\n[CodeEngineer] 🧑‍💻 Received Code Directive for ${repo}: "${instruction}" from Chat ID ${chatId}`);
+    console.log(`\n[CodeEngineer] 🧑‍💻 Received Code Directive for ${repo}${targetBranch ? ` (branch: ${targetBranch})` : ''}: "${instruction}" from Chat ID ${chatId}`);
     const isHome = repo.toLowerCase() === this.homeRepo.toLowerCase();
     const remote = `https://x-access-token:${token}@github.com/${repo}.git`;
     const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'code-engineer-'));
@@ -120,6 +122,19 @@ export class CodeEngineer {
         return { success: false, summary: 'Clone failed', modifiedFiles: [], testOutput: '', errorMessage: `Could not clone ${repo}: ${scrub(cloneErr.stderr?.toString() || cloneErr.message).slice(0, 300)}` };
       }
       const defaultBranch = run('git rev-parse --abbrev-ref HEAD').trim();
+      let activeBranch = defaultBranch;
+
+      if (targetBranch) {
+        try {
+          run(`git fetch "${remote}" ${targetBranch}:${targetBranch}`);
+          run(`git checkout ${targetBranch}`);
+          activeBranch = targetBranch;
+          console.log(`[CodeEngineer] ✓ Checked out target branch: ${activeBranch}`);
+        } catch (branchErr: any) {
+          console.warn(`[CodeEngineer] Target branch "${targetBranch}" not found, staying on "${defaultBranch}":`, branchErr.message);
+          activeBranch = defaultBranch;
+        }
+      }
 
       // 2. Plan with the repo's own context
       const plan = await this.planEdits(instruction, repo, this.gatherContext(instruction, workDir));
@@ -199,9 +214,9 @@ export class CodeEngineer {
       try {
         if (isHome) {
           try {
-            run(`git pull --rebase "${remote}" ${defaultBranch}`, 120000); // another push may have landed meanwhile
-            run(`git push "${remote}" HEAD:${defaultBranch}`, 120000);
-            console.log(`[CodeEngineer] ✓ Pushed ${commitHash} to ${repo}@${defaultBranch}`);
+            run(`git pull --rebase "${remote}" ${activeBranch}`, 120000); // another push may have landed meanwhile
+            run(`git push "${remote}" HEAD:${activeBranch}`, 120000);
+            console.log(`[CodeEngineer] ✓ Pushed ${commitHash} to ${repo}@${activeBranch}`);
             return {
               success: true,
               summary: plan.summary,
@@ -209,10 +224,11 @@ export class CodeEngineer {
               commitMessage: plan.commitMessage,
               modifiedFiles,
               testOutput,
+              targetBranch: activeBranch,
               gitCommitUrl: `https://github.com/${repo}/commit/${run('git rev-parse HEAD').trim()}`,
             };
           } catch (directPushErr: any) {
-            console.warn(`[CodeEngineer] Direct push to ${defaultBranch} failed (${directPushErr.message}). Falling back to PR branch...`);
+            console.warn(`[CodeEngineer] Direct push to ${activeBranch} failed (${directPushErr.message}). Falling back to PR branch...`);
             try { run('git rebase --abort'); } catch {}
           }
         }
@@ -222,11 +238,11 @@ export class CodeEngineer {
         const bodyFile = path.join(workDir, '.git', 'TELEGRAM_PR_BODY');
         fs.writeFileSync(bodyFile, `Requested from Telegram:\n\n> ${instruction}\n\n${plan.summary}\n\nQuality gate: ${testOutput}`);
         const prUrl = execSync(
-          `gh pr create --repo "${repo}" --base "${defaultBranch}" --head "${branch}" --title "${(plan.commitMessage || plan.summary).replace(/"/g, "'")}" --body-file "${bodyFile}"`,
+          `gh pr create --repo "${repo}" --base "${activeBranch}" --head "${branch}" --title "${(plan.commitMessage || plan.summary).replace(/"/g, "'")}" --body-file "${bodyFile}"`,
           { encoding: 'utf-8', stdio: 'pipe', timeout: 60000, env: { ...process.env, GH_TOKEN: token } }
         ).trim();
         console.log(`[CodeEngineer] ✓ Opened PR ${prUrl}`);
-        return { success: true, summary: plan.summary, commitHash, commitMessage: plan.commitMessage, modifiedFiles, testOutput, gitCommitUrl: prUrl, prUrl };
+        return { success: true, summary: plan.summary, commitHash, commitMessage: plan.commitMessage, modifiedFiles, testOutput, targetBranch: activeBranch, gitCommitUrl: prUrl, prUrl };
       } catch (gitErr: any) {
         return {
           success: false,
@@ -234,6 +250,7 @@ export class CodeEngineer {
           commitHash,
           modifiedFiles,
           testOutput,
+          targetBranch: activeBranch,
           errorMessage: `Tests passed but pushing to ${repo} failed: ${scrub(gitErr.stderr?.toString() || gitErr.message).slice(0, 300)}`,
         };
       }

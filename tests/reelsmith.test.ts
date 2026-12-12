@@ -562,6 +562,7 @@ async function runReelsmithTests() {
     assert(engineer.resolveRepo('my-site') === `${owner}/my-site`, '/code @name resolves to the owner\'s repo');
     assert(engineer.resolveRepo('someone-else/repo') === null, '/code refuses repos of other owners');
     assert(engineer.resolveRepo('../etc') === null && engineer.resolveRepo('a b') === null, '/code rejects malformed repo names');
+    assert(typeof engineer.executeInstruction === 'function', 'CodeEngineer exposes executeInstruction method');
 
     // Test context extraction prioritizing target files and keyword excerpts
     const context = engineer.gatherContext('Error with gh release create in src/reelsmith/engine/trend-synthesizer.ts');
