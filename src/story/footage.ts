@@ -7,14 +7,16 @@ const MAX_SLOWDOWN = 1.3; // beyond this slow-motion becomes visible; loop inste
 
 /** 
  * Studio vocal mastering for reel narration:
- * 1. Highpass at 80Hz: Removes microphone plosives, room rumble, and sub-bass hum.
- * 2. Warmth EQ at 220Hz (+2.2dB, Q=1.0): Adds full-bodied resonance to vocal fundamentals.
- * 3. Vocal Presence EQ at 3.5kHz (+2.8dB, Q=1.2): Cuts through smartphone speakers with pristine diction.
- * 4. Transparent dynamic compression (threshold -18dB, ratio 2.5:1, fast attack): Balances quiet whispers and emphatic peaks.
- * 5. ITU-R BS.1770-4 EBU R128 loudness normalization: Targets -14 LUFS social standard with -1.5 dB true peak ceiling to prevent distortion.
+ * 1. Highpass at 80Hz + Lowpass at 12kHz: Removes sub-bass plosives/hum and high-frequency digital hiss/sibilance.
+ * 2. FFT Spectral Denoiser (afftdn nf=-25): Eliminates background fan noise, room reflections, and TTS quantization noise.
+ * 3. Studio Noise Gate (agate): Closes audio channel completely during pauses so there is zero background hiss between words.
+ * 4. Warmth EQ at 220Hz (+2.2dB, Q=1.0): Adds full-bodied resonance to vocal fundamentals.
+ * 5. Vocal Presence EQ at 3.5kHz (+2.8dB, Q=1.2): Cuts through smartphone speakers with pristine diction.
+ * 6. Transparent dynamic compression (threshold -18dB, ratio 2.5:1, fast attack): Balances quiet whispers and emphatic peaks.
+ * 7. ITU-R BS.1770-4 EBU R128 loudness normalization: Targets -14 LUFS social standard with -1.5 dB true peak ceiling to prevent distortion.
  */
 export const VOICE_MASTER_AF =
-  'highpass=f=80,equalizer=f=220:t=q:w=1.0:g=2.2,equalizer=f=3500:t=q:w=1.2:g=2.8,acompressor=threshold=-18dB:ratio=2.5:attack=15:release=100,loudnorm=I=-14:TP=-1.5:LRA=11';
+  'highpass=f=80,lowpass=f=12000,afftdn=nf=-25,agate=threshold=0.012:ratio=3:attack=10:release=120,equalizer=f=220:t=q:w=1.0:g=2.2,equalizer=f=3500:t=q:w=1.2:g=2.8,acompressor=threshold=-18dB:ratio=2.5:attack=15:release=100,loudnorm=I=-14:TP=-1.5:LRA=11';
 
 export const HINDI_NUMBERS: Record<string, string> = {
   '0': 'शून्य', '1': 'एक', '2': 'दो', '3': 'तीन', '4': 'चार', '5': 'पाँच',
@@ -162,12 +164,12 @@ export type SpeechEmotion = 'calm' | 'curious' | 'tense' | 'excited' | 'sad' | '
  * so emotion is carried by per-sentence prosody plus silence between sentences.
  */
 export const EMOTION_PROSODY: Record<SpeechEmotion, { rate: number; pitch: number; volume: number; pauseSec: number }> = {
-  calm: { rate: -6, pitch: -2, volume: 0, pauseSec: 0.45 },
-  curious: { rate: -3, pitch: 3, volume: 0, pauseSec: 0.4 },
-  tense: { rate: -10, pitch: -5, volume: -4, pauseSec: 0.65 },
-  excited: { rate: 8, pitch: 6, volume: 8, pauseSec: 0.3 },
-  sad: { rate: -14, pitch: -7, volume: -8, pauseSec: 0.7 },
-  warm: { rate: -5, pitch: 1, volume: 0, pauseSec: 0.55 },
+  calm: { rate: 0, pitch: 0, volume: 0, pauseSec: 0.45 },
+  curious: { rate: 2, pitch: 2, volume: 0, pauseSec: 0.4 },
+  tense: { rate: -2, pitch: -2, volume: -2, pauseSec: 0.65 },
+  excited: { rate: 6, pitch: 4, volume: 5, pauseSec: 0.3 },
+  sad: { rate: -4, pitch: -3, volume: -4, pauseSec: 0.7 },
+  warm: { rate: 0, pitch: 1, volume: 0, pauseSec: 0.55 },
 };
 
 // First match wins, so the stronger emotions are listed first.
@@ -202,7 +204,7 @@ export interface SpokenWord {
 
 /** Splits Hindi narration into sentences on danda, ! and ?, keeping the terminator. */
 export function splitHindiSentences(text: string): string[] {
-  return (text.match(/[^।!?]+[।!?]*/g) || [text]).map(s => s.trim()).filter(s => /[\p{L}\p{N}]/u.test(s));
+  return (text.match(/[^।!?]+[।!?]*/g) || [text]).map(s => s.trim()).filter(s => /[A-Za-z0-9\u0900-\u097F]/.test(s));
 }
 
 function probeDurationSec(file: string): number {
@@ -222,7 +224,7 @@ async function speakSentence(
     try {
       for (const e of JSON.parse(c.toString('utf-8')).Metadata || []) {
         const w = e.Type === 'WordBoundary' ? String(e.Data?.text?.Text || '').trim() : '';
-        if (!w || !/[\p{L}\p{N}]/u.test(w)) continue; // punctuation boundaries are not subtitle words
+        if (!w || !/[A-Za-z0-9\u0900-\u097F]/.test(w)) continue; // punctuation boundaries are not subtitle words
         const startMs = (e.Data.Offset || 0) / 10000; // 100ns ticks
         words.push({ word: w, startMs, endMs: startMs + (e.Data.Duration || 0) / 10000 });
       }
@@ -251,57 +253,40 @@ export async function synthesizeExpressiveSpeech(
 ): Promise<{ audioPath: string; words: SpokenWord[] }> {
   const { MsEdgeTTS, OUTPUT_FORMAT } = await import('msedge-tts');
   const clean = voice.toLowerCase().startsWith('hi-') ? normalizeHindiTextForTTS(text) : text;
-  const sentences = splitHindiSentences(clean);
   const base = EMOTION_PROSODY[emotion];
   const stamp = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-  const audioPath = path.join(outputDir, `narration_${stamp}.mp3`);
-  const temp: string[] = [];   // every intermediate file, removed in finally
-  const padded: string[] = []; // sentence clips joined into the narration
-  const words: SpokenWord[] = [];
-  let offsetSec = 0;
+  const audioPath = path.join(outputDir, `narration_${stamp}.wav`);
 
   let lastErr: any;
   for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
-      padded.length = 0;
-      words.length = 0;
-      offsetSec = 0;
       const tts = new MsEdgeTTS();
-      await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3, { wordBoundaryEnabled: true });
-      for (let i = 0; i < sentences.length; i++) {
-        const s = sentences[i];
-        const end = s.slice(-1);
-        const isLast = i === sentences.length - 1;
-        const rate = base.rate + (end === '!' ? 6 : 0) + (isLast && sentences.length > 1 ? -3 : 0);
-        const pitch = base.pitch + (end === '!' ? 4 : end === '?' ? 6 : 0);
-        const volume = base.volume + (end === '!' ? 5 : 0);
-        const { audio, words: sw } = await speakSentence(tts, s, {
-          rate: `${rate >= 0 ? '+' : ''}${rate}%`,
-          pitch: `${pitch >= 0 ? '+' : ''}${pitch}Hz`,
-          volume: `${volume >= 0 ? '+' : ''}${volume}%`,
-        });
-        if (audio.length < 2000) throw new Error('Edge TTS returned no audio for a sentence');
-        const raw = path.join(outputDir, `sent_${stamp}_${i}.mp3`);
-        const pad = path.join(outputDir, `sentp_${stamp}_${i}.mp3`);
-        temp.push(raw, pad);
-        fs.writeFileSync(raw, audio);
-        const gap = isLast ? 0 : base.pauseSec;
-        execSync(`ffmpeg -y -i "${raw}" -af "apad=pad_dur=${gap}" -c:a libmp3lame -q:a 2 "${pad}"`, { stdio: 'ignore' });
-        for (const w of sw) words.push({ ...w, startMs: Math.round(w.startMs + offsetSec * 1000), endMs: Math.round(w.endMs + offsetSec * 1000), confidence: 1 });
-        offsetSec += probeDurationSec(pad);
-        padded.push(pad);
-      }
-      const list = path.join(outputDir, `concat_${stamp}.txt`);
-      temp.push(list);
-      fs.writeFileSync(list, padded.map(p => `file '${p}'`).join('\n'));
-      execSync(`ffmpeg -y -f concat -safe 0 -i "${list}" -c:a libmp3lame -q:a 2 "${audioPath}"`, { stdio: 'ignore' });
+      await tts.setMetadata(voice, OUTPUT_FORMAT.WEBM_24KHZ_16BIT_MONO_OPUS, { wordBoundaryEnabled: true });
+      
+      const rateStr = `${base.rate >= 0 ? '+' : ''}${base.rate}%`;
+      const pitchStr = `${base.pitch >= 0 ? '+' : ''}${base.pitch}Hz`;
+      const volumeStr = `${base.volume >= 0 ? '+' : ''}${base.volume}%`;
+      
+      const { audio, words: sw } = await speakSentence(tts, clean, {
+        rate: rateStr,
+        pitch: pitchStr,
+        volume: volumeStr,
+      });
+      
+      if (audio.length < 2000) throw new Error('Edge TTS returned no audio for sentence');
+      
+      // Save as webm first then convert to wav to avoid encoder delay drift
+      const raw = path.join(outputDir, `raw_${stamp}.webm`);
+      fs.writeFileSync(raw, audio);
+      execSync(`ffmpeg -y -i "${raw}" -c:a pcm_s16le -ar 44100 "${audioPath}"`, { stdio: 'ignore' });
+      fs.unlinkSync(raw);
+
+      const words = sw.map(w => ({ ...w, confidence: 1 }));
       return { audioPath, words };
     } catch (err: any) {
       lastErr = err;
       console.warn(`[TTS] Expressive attempt ${attempt}/${attempts} failed: ${err?.message || err}`);
       if (attempt < attempts) await new Promise(r => setTimeout(r, 1500 * attempt));
-    } finally {
-      for (const p of temp.splice(0)) if (fs.existsSync(p)) fs.unlinkSync(p);
     }
   }
   throw new Error(`Edge TTS failed after ${attempts} attempts: ${lastErr?.message || lastErr}`);

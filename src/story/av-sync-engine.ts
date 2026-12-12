@@ -2,6 +2,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { execSync } from 'child_process';
 import { WhisperAligner, WhisperWordTiming } from './whisper-aligner.js';
+import { SoundscapeEngine, SoundscapeOptions } from './soundscape-engine.js';
+import { VOICE_MASTER_AF } from './footage.js';
 import type { SpokenWord } from './footage.js';
 
 export interface SceneAudioTiming {
@@ -114,7 +116,8 @@ export class AVSyncEngine {
    */
   public async assembleMasterAudioTimeline(
     sceneAudios: { sceneIndex: number; sceneId: string; spokenText: string; audioPath: string; words?: SpokenWord[] }[],
-    outputDir: string
+    outputDir: string,
+    soundscapeOpts?: SoundscapeOptions
   ): Promise<MasterTimelinePlan> {
     console.log(`[AV Sync Engine] Assembling master synchronized timeline across ${sceneAudios.length} scenes...`);
     fs.mkdirSync(outputDir, { recursive: true });
@@ -126,8 +129,8 @@ export class AVSyncEngine {
 
     for (const item of sceneAudios) {
       // Add silence padding (0.35s) at the end of each scene audio track for comfortable speech cadence
-      const paddedAudio = path.join(outputDir, `padded_audio_${item.sceneIndex}_${Date.now()}.mp3`);
-      const padCmd = `ffmpeg -y -i "${item.audioPath}" -af "apad=pad_dur=0.35" -c:a libmp3lame -q:a 2 "${paddedAudio}"`;
+      const paddedAudio = path.join(outputDir, `padded_audio_${item.sceneIndex}_${Date.now()}.wav`);
+      const padCmd = `ffmpeg -y -i "${item.audioPath}" -af "apad=pad_dur=0.35" -c:a pcm_s16le "${paddedAudio}"`;
       try {
         execSync(padCmd, { stdio: 'ignore' });
         scenePaddedAudios.push(paddedAudio);
@@ -149,13 +152,13 @@ export class AVSyncEngine {
       currentOffsetSec += timing.sceneDurationSec;
     }
 
-    // Concatenate all padded scene audios into one master soundtrack
-    const masterAudioPath = path.join(outputDir, `master_soundtrack_${Date.now()}.m4a`);
+    // Concatenate all padded scene audios into one speech soundtrack
+    const rawSpeechPath = path.join(outputDir, `master_speech_${Date.now()}.wav`);
     const concatTxt = path.join(outputDir, `audio_concat_${Date.now()}.txt`);
     fs.writeFileSync(concatTxt, scenePaddedAudios.map(p => `file '${p}'`).join('\n'));
 
     try {
-      execSync(`ffmpeg -y -f concat -safe 0 -i "${concatTxt}" -c:a aac -b:a 192k -ar 44100 -ac 2 "${masterAudioPath}"`, { stdio: 'ignore' });
+      execSync(`ffmpeg -y -f concat -safe 0 -i "${concatTxt}" -c:a pcm_s16le "${rawSpeechPath}"`, { stdio: 'ignore' });
     } catch (err: any) {
       console.warn(`[AV Sync Engine] Master audio concat error:`, err.message);
     }
@@ -168,6 +171,23 @@ export class AVSyncEngine {
 
     const totalDurationSec = currentOffsetSec;
     const totalDurationFrames = Math.round(totalDurationSec * this.fps);
+
+    // Master vocal and mix with atmospheric background soundscape + sidechain ducking
+    const masterAudioPath = path.join(outputDir, `master_soundtrack_${Date.now()}.wav`);
+    if (soundscapeOpts?.enableBgm !== false) {
+      console.log(`[AV Sync Engine] Generating thematic background soundscape (${soundscapeOpts?.theme || 'spiritual_katha'})...`);
+      const soundscape = new SoundscapeEngine();
+      const bgmPath = path.join(outputDir, `bgm_${Date.now()}.wav`);
+      soundscape.generateSoundscape(totalDurationSec, soundscapeOpts?.theme || 'spiritual_katha', bgmPath);
+      soundscape.mixNarrationWithSoundscape(rawSpeechPath, bgmPath, masterAudioPath, soundscapeOpts);
+
+      if (fs.existsSync(bgmPath)) try { fs.unlinkSync(bgmPath); } catch {}
+      if (fs.existsSync(rawSpeechPath)) try { fs.unlinkSync(rawSpeechPath); } catch {}
+    } else {
+      // Just apply studio vocal mastering with active noise gate & denoiser
+      execSync(`ffmpeg -y -i "${rawSpeechPath}" -af "${VOICE_MASTER_AF}" -c:a pcm_s16le -ar 48000 -ac 2 "${masterAudioPath}"`, { stdio: 'ignore' });
+      if (fs.existsSync(rawSpeechPath)) try { fs.unlinkSync(rawSpeechPath); } catch {}
+    }
 
     console.log(`[AV Sync Engine] ✓ Master timeline generated: ${totalDurationSec.toFixed(2)}s (${totalDurationFrames} frames @ ${this.fps}fps) with ${allWords.length} synchronized words.`);
 
