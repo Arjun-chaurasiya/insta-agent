@@ -1,4 +1,5 @@
 import * as fs from 'fs';
+import * as path from 'path';
 import { execSync } from 'child_process';
 
 export const FOOTAGE_FPS = 30;
@@ -148,6 +149,159 @@ export async function synthesizeSpeech(
       lastErr = err;
       console.warn(`[TTS] Attempt ${i}/${attempts} failed: ${err?.message || err}`);
       if (i < attempts) await new Promise(r => setTimeout(r, 1500 * i));
+    }
+  }
+  throw new Error(`Edge TTS failed after ${attempts} attempts: ${lastErr?.message || lastErr}`);
+}
+
+
+export type SpeechEmotion = 'calm' | 'curious' | 'tense' | 'excited' | 'sad' | 'warm';
+
+/**
+ * Edge's free endpoint takes rate/pitch/volume per request (nested SSML breaks the stream),
+ * so emotion is carried by per-sentence prosody plus silence between sentences.
+ */
+export const EMOTION_PROSODY: Record<SpeechEmotion, { rate: number; pitch: number; volume: number; pauseSec: number }> = {
+  calm: { rate: -6, pitch: -2, volume: 0, pauseSec: 0.45 },
+  curious: { rate: -3, pitch: 3, volume: 0, pauseSec: 0.4 },
+  tense: { rate: -10, pitch: -5, volume: -4, pauseSec: 0.65 },
+  excited: { rate: 8, pitch: 6, volume: 8, pauseSec: 0.3 },
+  sad: { rate: -14, pitch: -7, volume: -8, pauseSec: 0.7 },
+  warm: { rate: -5, pitch: 1, volume: 0, pauseSec: 0.55 },
+};
+
+// First match wins, so the stronger emotions are listed first.
+const EMOTION_KEYWORDS: [SpeechEmotion, RegExp][] = [
+  ['sad', /sad|grief|sorrow|lonely|cry|tear|loss|despair|दुख|उदास/i],
+  ['tense', /fear|terrif|frighten|tremb|panic|scare|afraid|danger|tense|anxi|threat|cautious|nervous|suspens|anger|angry|worr|डर|खतर/i],
+  ['excited', /excit|joy|thrill|triumph|brave|courag|hero|energ|victor|celebrat|adventur|determin|खुश/i],
+  ['curious', /curio|intrigu|wonder|myster|puzzl|surpris/i],
+  ['warm', /warm|love|kind|harmon|peace|grateful|tender|gentle|proud|hope|content|relie/i],
+];
+
+const BEAT_EMOTION: Record<string, SpeechEmotion> = {
+  HOOK_ESTABLISHING: 'curious',
+  RISING_CONFLICT: 'tense',
+  CLIMAX_TURNING_POINT: 'excited',
+  RESOLUTION_AND_MORAL: 'warm',
+};
+
+/** Picks the narration emotion from the director's character emotions, falling back to the story beat. */
+export function emotionForScene(beat: string | undefined, emotionalStates: string[] = []): SpeechEmotion {
+  const text = emotionalStates.join(' ');
+  for (const [emotion, re] of EMOTION_KEYWORDS) if (re.test(text)) return emotion;
+  return BEAT_EMOTION[beat || ''] || 'calm';
+}
+
+export interface SpokenWord {
+  word: string;
+  startMs: number;
+  endMs: number;
+  confidence: number;
+}
+
+/** Splits Hindi narration into sentences on danda, ! and ?, keeping the terminator. */
+export function splitHindiSentences(text: string): string[] {
+  return (text.match(/[^।!?]+[।!?]*/g) || [text]).map(s => s.trim()).filter(s => /[\p{L}\p{N}]/u.test(s));
+}
+
+function probeDurationSec(file: string): number {
+  return parseFloat(execSync(`ffprobe -v error -show_entries format=duration -of csv=p=0 "${file}"`, { encoding: 'utf-8' }).trim()) || 0;
+}
+
+/** One TTS request for one sentence with its own prosody; returns word boundaries relative to its start. */
+async function speakSentence(
+  tts: any,
+  text: string,
+  opts: { rate: string; pitch: string; volume: string },
+): Promise<{ audio: Buffer; words: { word: string; startMs: number; endMs: number }[] }> {
+  const { audioStream, metadataStream } = tts.toStream(text, opts);
+  const words: { word: string; startMs: number; endMs: number }[] = [];
+  const chunks: Buffer[] = [];
+  metadataStream?.on('data', (c: Buffer) => {
+    try {
+      for (const e of JSON.parse(c.toString('utf-8')).Metadata || []) {
+        const w = e.Type === 'WordBoundary' ? String(e.Data?.text?.Text || '').trim() : '';
+        if (!w || !/[\p{L}\p{N}]/u.test(w)) continue; // punctuation boundaries are not subtitle words
+        const startMs = (e.Data.Offset || 0) / 10000; // 100ns ticks
+        words.push({ word: w, startMs, endMs: startMs + (e.Data.Duration || 0) / 10000 });
+      }
+    } catch {}
+  });
+  audioStream.on('data', (c: Buffer) => chunks.push(c));
+  await new Promise<void>((resolve, reject) => {
+    audioStream.on('end', () => resolve());
+    audioStream.on('close', () => resolve());
+    audioStream.on('error', reject);
+  });
+  return { audio: Buffer.concat(chunks), words };
+}
+
+/**
+ * Emotion-aware Hindi narration. Synthesises each sentence with its own prosody, pads a pause after it,
+ * and joins them. Returns Edge's WordBoundary timestamps shifted onto the joined track, so subtitles
+ * follow the actual spoken words.
+ */
+export async function synthesizeExpressiveSpeech(
+  voice: string,
+  outputDir: string,
+  text: string,
+  emotion: SpeechEmotion,
+  attempts = 4
+): Promise<{ audioPath: string; words: SpokenWord[] }> {
+  const { MsEdgeTTS, OUTPUT_FORMAT } = await import('msedge-tts');
+  const clean = voice.toLowerCase().startsWith('hi-') ? normalizeHindiTextForTTS(text) : text;
+  const sentences = splitHindiSentences(clean);
+  const base = EMOTION_PROSODY[emotion];
+  const stamp = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const audioPath = path.join(outputDir, `narration_${stamp}.mp3`);
+  const temp: string[] = [];   // every intermediate file, removed in finally
+  const padded: string[] = []; // sentence clips joined into the narration
+  const words: SpokenWord[] = [];
+  let offsetSec = 0;
+
+  let lastErr: any;
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      padded.length = 0;
+      words.length = 0;
+      offsetSec = 0;
+      const tts = new MsEdgeTTS();
+      await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3, { wordBoundaryEnabled: true });
+      for (let i = 0; i < sentences.length; i++) {
+        const s = sentences[i];
+        const end = s.slice(-1);
+        const isLast = i === sentences.length - 1;
+        const rate = base.rate + (end === '!' ? 6 : 0) + (isLast && sentences.length > 1 ? -3 : 0);
+        const pitch = base.pitch + (end === '!' ? 4 : end === '?' ? 6 : 0);
+        const volume = base.volume + (end === '!' ? 5 : 0);
+        const { audio, words: sw } = await speakSentence(tts, s, {
+          rate: `${rate >= 0 ? '+' : ''}${rate}%`,
+          pitch: `${pitch >= 0 ? '+' : ''}${pitch}Hz`,
+          volume: `${volume >= 0 ? '+' : ''}${volume}%`,
+        });
+        if (audio.length < 2000) throw new Error('Edge TTS returned no audio for a sentence');
+        const raw = path.join(outputDir, `sent_${stamp}_${i}.mp3`);
+        const pad = path.join(outputDir, `sentp_${stamp}_${i}.mp3`);
+        temp.push(raw, pad);
+        fs.writeFileSync(raw, audio);
+        const gap = isLast ? 0 : base.pauseSec;
+        execSync(`ffmpeg -y -i "${raw}" -af "apad=pad_dur=${gap}" -c:a libmp3lame -q:a 2 "${pad}"`, { stdio: 'ignore' });
+        for (const w of sw) words.push({ ...w, startMs: Math.round(w.startMs + offsetSec * 1000), endMs: Math.round(w.endMs + offsetSec * 1000), confidence: 1 });
+        offsetSec += probeDurationSec(pad);
+        padded.push(pad);
+      }
+      const list = path.join(outputDir, `concat_${stamp}.txt`);
+      temp.push(list);
+      fs.writeFileSync(list, padded.map(p => `file '${p}'`).join('\n'));
+      execSync(`ffmpeg -y -f concat -safe 0 -i "${list}" -c:a libmp3lame -q:a 2 "${audioPath}"`, { stdio: 'ignore' });
+      return { audioPath, words };
+    } catch (err: any) {
+      lastErr = err;
+      console.warn(`[TTS] Expressive attempt ${attempt}/${attempts} failed: ${err?.message || err}`);
+      if (attempt < attempts) await new Promise(r => setTimeout(r, 1500 * attempt));
+    } finally {
+      for (const p of temp.splice(0)) if (fs.existsSync(p)) fs.unlinkSync(p);
     }
   }
   throw new Error(`Edge TTS failed after ${attempts} attempts: ${lastErr?.message || lastErr}`);

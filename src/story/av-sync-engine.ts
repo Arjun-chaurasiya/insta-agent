@@ -1,7 +1,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { execSync } from 'child_process';
-import { WhisperAligner, WhisperWordTiming, WhisperTranscriptionResult } from './whisper-aligner.js';
+import { WhisperAligner, WhisperWordTiming } from './whisper-aligner.js';
+import type { SpokenWord } from './footage.js';
 
 export interface SceneAudioTiming {
   sceneIndex: number;
@@ -58,18 +59,22 @@ export class AVSyncEngine {
     sceneId: string,
     spokenText: string,
     audioPath: string,
-    timelineOffsetSec: number = 0
+    timelineOffsetSec: number = 0,
+    engineWords?: SpokenWord[]
   ): Promise<SceneAudioTiming> {
     const exactDuration = this.getAudioDuration(audioPath);
     // Subtle 0.35s breathing buffer at the end of speech so the next cut is natural
     const sceneDurationSec = exactDuration + 0.35;
 
-    let words: WhisperWordTiming[] = [];
-    try {
-      const whisperRes = await this.whisper.transcribeAudio(audioPath);
-      words = whisperRes.words;
-    } catch (err: any) {
-      console.warn(`[AV Sync Engine] Whisper transcription note for Scene ${sceneIndex + 1}:`, err.message);
+    // TTS word boundaries are exact for the spoken text; Whisper base mis-transcribes Hindi, so it is the fallback only
+    let words: WhisperWordTiming[] = engineWords ? engineWords.map(w => ({ ...w })) : [];
+    if (words.length === 0) {
+      try {
+        const whisperRes = await this.whisper.transcribeAudio(audioPath);
+        words = whisperRes.words;
+      } catch (err: any) {
+        console.warn(`[AV Sync Engine] Whisper transcription note for Scene ${sceneIndex + 1}:`, err.message);
+      }
     }
 
     // Fallback: If whisper returned empty words, construct synthesized word timings
@@ -108,7 +113,7 @@ export class AVSyncEngine {
    * and constructing a unified frame-accurate playback plan for Remotion.
    */
   public async assembleMasterAudioTimeline(
-    sceneAudios: { sceneIndex: number; sceneId: string; spokenText: string; audioPath: string }[],
+    sceneAudios: { sceneIndex: number; sceneId: string; spokenText: string; audioPath: string; words?: SpokenWord[] }[],
     outputDir: string
   ): Promise<MasterTimelinePlan> {
     console.log(`[AV Sync Engine] Assembling master synchronized timeline across ${sceneAudios.length} scenes...`);
@@ -135,7 +140,8 @@ export class AVSyncEngine {
         item.sceneId,
         item.spokenText,
         item.audioPath,
-        currentOffsetSec
+        currentOffsetSec,
+        item.words
       );
 
       scenes.push(timing);
