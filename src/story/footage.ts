@@ -132,8 +132,8 @@ export interface SpeechOptions {
 }
 
 /**
- * Edge TTS synthesis with automatic retry, Hindi text normalization,
- * and pitch/rate prosody options.
+ * Edge TTS synthesis with automatic retry, sentence-chunking for long text,
+ * Hindi text normalization, XML entity escaping, and pitch/rate prosody options.
  */
 export async function synthesizeSpeech(
   voice: string,
@@ -144,10 +144,10 @@ export async function synthesizeSpeech(
 ): Promise<{ audioFilePath: string }> {
   const { MsEdgeTTS, OUTPUT_FORMAT } = await import('msedge-tts');
 
-  // Normalize Hindi text if speaking in a Hindi voice
+  // Normalize Hindi text if speaking in a Hindi voice, and always escape XML entities
   const processedText = voice.toLowerCase().startsWith('hi-')
     ? normalizeHindiTextForTTS(text)
-    : text;
+    : escapeXmlForSSML(text);
 
   const prosodyOptions: SpeechOptions = {
     rate: options?.rate || '+0%',
@@ -155,18 +155,81 @@ export async function synthesizeSpeech(
     volume: options?.volume || '+0%',
   };
 
+  // If text contains multiple sentences, synthesize sentence-by-sentence to prevent WebSocket dropouts
+  const sentences = splitHindiSentences(processedText);
+  if (sentences.length > 1) {
+    const stamp = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const tempSessionDir = path.join(outputDir, `tts_chunk_${stamp}`);
+    fs.mkdirSync(tempSessionDir, { recursive: true });
+
+    const chunkFiles: string[] = [];
+    try {
+      for (let i = 0; i < sentences.length; i++) {
+        const sentence = sentences[i];
+        const sentenceDir = path.join(tempSessionDir, `part_${i}`);
+        fs.mkdirSync(sentenceDir, { recursive: true });
+
+        let chunkSuccess = false;
+        let lastErr: any;
+        for (let attempt = 1; attempt <= attempts; attempt++) {
+          try {
+            const tts = new MsEdgeTTS();
+            await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
+            const res = await tts.toFile(sentenceDir, sentence, prosodyOptions);
+            if (res.audioFilePath && fs.existsSync(res.audioFilePath) && fs.statSync(res.audioFilePath).size > 300) {
+              chunkFiles.push(res.audioFilePath);
+              chunkSuccess = true;
+              break;
+            }
+          } catch (err: any) {
+            lastErr = err;
+            if (attempt < attempts) await new Promise(r => setTimeout(r, 1000 * attempt));
+          }
+        }
+        if (!chunkSuccess) {
+          throw new Error(`Edge TTS chunk ${i + 1}/${sentences.length} failed: ${lastErr?.message || lastErr}`);
+        }
+      }
+
+      // Concatenate sentence audio files losslessly via FFmpeg
+      const listFile = path.join(tempSessionDir, 'concat.txt');
+      fs.writeFileSync(listFile, chunkFiles.map(f => `file '${f}'`).join('\n'));
+      const finalAudioPath = path.join(outputDir, `voice_${stamp}.mp3`);
+      execSync(`ffmpeg -y -f concat -safe 0 -i "${listFile}" -c copy "${finalAudioPath}"`, { stdio: 'ignore' });
+
+      // Clean up temp parts
+      fs.rmSync(tempSessionDir, { recursive: true, force: true });
+      return { audioFilePath: finalAudioPath };
+    } catch (multiErr: any) {
+      fs.rmSync(tempSessionDir, { recursive: true, force: true });
+      console.warn(`[TTS] Multi-sentence synthesis note: ${multiErr.message}, trying single-pass...`);
+    }
+  }
+
+  // Single sentence or single-pass fallback using toFile
+  const singleStamp = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const singleDir = path.join(outputDir, `tts_single_${singleStamp}`);
+  fs.mkdirSync(singleDir, { recursive: true });
+
   let lastErr: any;
   for (let i = 1; i <= attempts; i++) {
     try {
       const tts = new MsEdgeTTS();
       await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
-      return await tts.toFile(outputDir, processedText, prosodyOptions);
+      const res = await tts.toFile(singleDir, processedText, prosodyOptions);
+      const finalDest = path.join(outputDir, `voice_${singleStamp}.mp3`);
+      if (res.audioFilePath && fs.existsSync(res.audioFilePath)) {
+        fs.renameSync(res.audioFilePath, finalDest);
+        fs.rmSync(singleDir, { recursive: true, force: true });
+        return { audioFilePath: finalDest };
+      }
     } catch (err: any) {
       lastErr = err;
       console.warn(`[TTS] Attempt ${i}/${attempts} failed: ${err?.message || err}`);
       if (i < attempts) await new Promise(r => setTimeout(r, 1500 * i));
     }
   }
+  fs.rmSync(singleDir, { recursive: true, force: true });
   throw new Error(`Edge TTS failed after ${attempts} attempts: ${lastErr?.message || lastErr}`);
 }
 

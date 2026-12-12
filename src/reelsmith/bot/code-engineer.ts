@@ -318,6 +318,37 @@ RULES:
       .map(m => allFiles.find(f => f === m || f.endsWith(`/${m}`) || f.endsWith(m)) || m)
       .filter(f => fs.existsSync(path.join(repoDir, f)));
 
+    // Check if the instruction references a GitHub Actions run URL (e.g. actions/runs/12345678)
+    const runMatch = instruction.match(/actions\/runs\/(\d+)/i);
+    let runLogHeader = '';
+    if (runMatch) {
+      const runId = runMatch[1];
+      try {
+        console.log(`[CodeEngineer] Detected GitHub Actions run ${runId} in instruction. Fetching failed logs...`);
+        const token = this.githubToken();
+        const logOutput = execSync(`gh run view ${runId} --log-failed`, {
+          encoding: 'utf-8',
+          stdio: 'pipe',
+          timeout: 20000,
+          env: { ...process.env, GH_TOKEN: token || process.env.GH_TOKEN },
+        });
+        if (logOutput && logOutput.trim().length > 0) {
+          const logTail = logOutput.split('\n').slice(-150).join('\n');
+          runLogHeader = `--- GitHub Actions Run #${runId} Failed Log Tail ---\n${logTail}\n\n`;
+          // Extract mentioned source files from the failed stack trace
+          const traceFiles = (logTail.match(/(?:at\s+.*\()?(?:[a-zA-Z0-9_\-./]+\/)?([a-zA-Z0-9_\-./]+\.[jt]sx?)(?::\d+)?/g) || [])
+            .map(m => m.replace(/^at\s+.*\(?/, '').replace(/:\d+.*$/, '').trim())
+            .filter(f => allFiles.some(af => af.endsWith(f)));
+          for (const tf of traceFiles) {
+            const match = allFiles.find(af => af.endsWith(tf));
+            if (match && !mentioned.includes(match)) mentioned.push(match);
+          }
+        }
+      } catch (err: any) {
+        console.warn(`[CodeEngineer] Note: could not fetch run log for ${runId}:`, err.message);
+      }
+    }
+
     const tokens = instruction
       .replace(/[^\w\s\-.]/g, ' ')
       .split(/\s+/)
@@ -341,7 +372,10 @@ RULES:
     }
     scored.sort((a, b) => b.score - a.score);
 
-    const summaries = [`--- Repository file list (${allFiles.length} files) ---\n${allFiles.slice(0, 400).join('\n')}${allFiles.length > 400 ? '\n... [more files omitted]' : ''}`];
+    const summaries = [
+      ...(runLogHeader ? [runLogHeader] : []),
+      `--- Repository file list (${allFiles.length} files) ---\n${allFiles.slice(0, 400).join('\n')}${allFiles.length > 400 ? '\n... [more files omitted]' : ''}`,
+    ];
     for (const { file, lines } of scored.slice(0, 8)) {
       if (lines.length <= 350) {
         summaries.push(`--- File: ${file} (${lines.length} lines, FULL) ---\n${lines.join('\n')}`);
@@ -413,6 +447,27 @@ RULES:
           const glueBefore = before.length > 0 ? '\n' : '';
           const glueAfter = after.length > 0 ? '\n' : '';
           return `${before}${glueBefore}${normReplace}${glueAfter}${after}`;
+        }
+      }
+
+      // 4. Indentation-agnostic match (both sides trimmed of leading & trailing whitespace)
+      const fullyTrimmedFind = findLines.map(l => l.trim()).filter(Boolean);
+      if (fullyTrimmedFind.length > 0) {
+        for (let i = 0; i <= contentLines.length - fullyTrimmedFind.length; i++) {
+          let match = true;
+          for (let j = 0; j < fullyTrimmedFind.length; j++) {
+            if (contentLines[i + j].trim() !== fullyTrimmedFind[j]) {
+              match = false;
+              break;
+            }
+          }
+          if (match) {
+            const before = contentLines.slice(0, i).join('\n');
+            const after = contentLines.slice(i + fullyTrimmedFind.length).join('\n');
+            const glueBefore = before.length > 0 ? '\n' : '';
+            const glueAfter = after.length > 0 ? '\n' : '';
+            return `${before}${glueBefore}${normReplace}${glueAfter}${after}`;
+          }
         }
       }
     }
