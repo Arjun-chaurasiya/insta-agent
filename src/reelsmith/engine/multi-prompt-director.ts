@@ -125,6 +125,7 @@ Script Structure Rules (Strict ${targetDurationSeconds} seconds / 50-65 words to
 2. Second 4-12: The Security-First Misconception (Highlight a critical security gap or industry-level warning that challenges the user's current tech habits).
 3. Second 12-20: The Relatable Physical Analogy (Use a tangible real-world security metaphor, e.g., a vault door being left ajar or a digital lock being bypassed).
 4. Second 20-25: The Breakthrough Revelation & Awe-Inspiring Takeaway / Call-To-Action regarding the hidden risk.
+5. Source-Verification Layer: Include a subtle, verifiable data point, technical reference, or industry-standard benchmark that provides immediate 'Fact-Check' authority to the claim.
 
 Return strictly valid JSON:
 {
