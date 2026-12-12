@@ -1,0 +1,67 @@
+{
+  "sourceUrl": "https://www.instagram.com/reel/Dg1J70QsxVk/?cnvx",
+  "originalTitle": "Raja or tote ki moral story wali kahani",
+  "originalAuthor": "Hindi moral story",
+  "downloadedVideoPath": "/home/runner/work/insta-agent/insta-agent/data/clones/downloads/reel-1797055280698.mp4",
+  "deconstructedAt": "2026-12-12T06:01:45.074Z",
+  "hook": {
+    "first3SecondsVisual": "A green bird holding a glowing gold coin flying towards a dark silhouette of a palace against a sunset background.",
+    "firstSentenceSpoken": "Jo tota amrit laya, raja ne usi ki jaan le li.",
+    "hookCategory": "CURIOSITY_GAP",
+    "patternInterruptType": "Dramatic Paradox",
+    "predictedRetentionScore": 92,
+    "whyItStopsTheScroll": "It immediately introduces a moral paradox (the hero is punished for doing a good deed), forcing the viewer to watch the explanation to resolve the cognitive dissonance."
+  },
+  "pacing": {
+    "estimatedDurationSec": 114,
+    "sceneCutFrequencySec": 4.5,
+    "speakingRateWPM": 130,
+    "narrativeArc": {
+      "hook": "The shocking execution of a loyal bird.",
+      "risingAction": "Flashback to the quest for the immortal fruit and the accidental poisoning.",
+      "turningPoint": "The King kills the parrot in a fit of rage without verifying facts.",
+      "resolutionOrPayoff": "A modern-day parallel of toxic relationships and miscommunication.",
+      "callToAction": "Direct empathetic question: 'Kya tumhare saath bhi kabhi aisa hua hai?'"
+    }
+  },
+  "visualStyle": {
+    "artStyle": "2D_CANVAS",
+    "cameraDynamics": "Static frames with object movement and smooth pans",
+    "colorGradingAndMood": "High-contrast, warm sunset tones transitioning to somber, dark blues.",
+    "subtitlePacingAndStyle": {
+      "placement": "Lower Third",
+      "highlightColors": [
+        "#FFCC00"
+      ],
+      "wordCadence": "Text highlights key keywords (e.g., 'Amrit', 'Jaan', 'Dhokebaaz') in yellow"
+    }
+  },
+  "viralPsychologyTrigger": "The 'Injustice & Regret' narrative loop; it targets the viewer's fear of being misunderstood and the universal human experience of miscommunication in relationships.",
+  "adaptations": {
+    "tech": {
+      "conceptHeadline": "The $1 Million Mistake: Why Even Your Best Code Can Get 'Blocked'.",
+      "targetNiche": "TECH_ENGINEERING",
+      "hookFormulaToReplicate": "Dramatic Paradox + Professional Consequence",
+      "adaptedScriptPremise": "An engineer saves a massive project, but a single misinterpreted log error leads to him getting fired instantly by a short-sighted manager.",
+      "suggestedVisualScenes": [
+        "Engineer pushing deploy button",
+        "Server crash simulation",
+        "Manager looking at report with red X",
+        "Sad dev at home holding phone"
+      ]
+    },
+    "story": {
+      "conceptHeadline": "Ek Raja, Ek Tota aur Adhoori Sachai.",
+      "targetNiche": "HINDI_SACRED_STORIES",
+      "hookFormulaToReplicate": "Shocking moral paradox",
+      "adaptedScriptPremise": "A classic retelling of a wise animal helper being misunderstood by a hasty master, focusing on the pain of 'inactionable' truth.",
+      "suggestedVisualScenes": [
+        "Bird flying with fruit",
+        "Snake poison dripping on fruit",
+        "Crow eating fruit and falling",
+        "King crying in regret"
+      ]
+    }
+  },
+  "executiveSummary": "This video succeeds by weaponizing 'Regret-Inducing Narrative'—linking a historical fable to the viewer's modern-day relationship insecurities. Replication requires a strong opening hook involving an immediate, illogical, and dramatic act, followed by an emotional breakdown that validates the viewer's own experiences of unfair treatment."
+}
