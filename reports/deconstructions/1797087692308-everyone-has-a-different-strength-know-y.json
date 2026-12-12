@@ -1,0 +1,68 @@
+{
+  "sourceUrl": "https://www.instagram.com/reel/DgU9ihaga9i/?dmpr",
+  "originalTitle": "Everyone Has a Different Strength | Know Your Worth 💎..... Ek Follow karlo yaar 🫰 @originspiree",
+  "originalAuthor": "Originspire | StoryTeller & Motivator",
+  "downloadedVideoPath": "/home/runner/work/insta-agent/insta-agent/data/clones/downloads/reel-1797087666509.mp4",
+  "deconstructedAt": "2026-12-12T15:01:32.307Z",
+  "hook": {
+    "first3SecondsVisual": "An Eagle with a dejected expression looking at a race finish line while other animals stand in the background.",
+    "firstSentenceSpoken": "Jungle mein ek race hui, aur baaz pehle hi second mein haar gaya.",
+    "hookCategory": "CURIOSITY_GAP",
+    "patternInterruptType": "Contrast between a majestic apex predator (eagle) and the unexpected failure.",
+    "predictedRetentionScore": 92,
+    "whyItStopsTheScroll": "It creates immediate cognitive dissonance—the audience expects the Eagle to win, so they stay to find out why the 'system' made it lose."
+  },
+  "pacing": {
+    "estimatedDurationSec": 98,
+    "sceneCutFrequencySec": 3,
+    "speakingRateWPM": 145,
+    "narrativeArc": {
+      "hook": "The unfair race setup where the eagle is forced to run on the ground.",
+      "risingAction": "The eagle attempts to run, struggles, and gets branded a failure by the judge.",
+      "turningPoint": "The thought experiment: What if the environment changed and the Cheetah was placed in the air or water?",
+      "resolutionOrPayoff": "The revelation that every creature has a different 'unfair advantage' and that the system was rigged for a specific skill.",
+      "callToAction": "A subtle request to follow for more motivational stories."
+    }
+  },
+  "visualStyle": {
+    "artStyle": "2D_CANVAS",
+    "cameraDynamics": "Slow pans across a horizontal track combined with sudden zooms on facial expressions.",
+    "colorGradingAndMood": "High-contrast, moody forest sunset; deep oranges and dark shadows to emphasize tension.",
+    "subtitlePacingAndStyle": {
+      "placement": "Center",
+      "highlightColors": [
+        "#FFCC00",
+        "#FFFFFF"
+      ],
+      "wordCadence": "Fast pop-in 1-3 words"
+    }
+  },
+  "viralPsychologyTrigger": "The 'Meritocracy Fallacy'—challenging the user's belief that hard work alone overcomes systemic barriers, which creates strong emotional engagement and shares.",
+  "adaptations": {
+    "tech": {
+      "conceptHeadline": "Is Your Skills Stack Wrong for the Industry?",
+      "targetNiche": "TECH_ENGINEERING",
+      "hookFormulaToReplicate": "Show a high-performance specialist failing at a generalist task, then zoom out to the industry reality.",
+      "adaptedScriptPremise": "A backend developer struggling with frontend CSS frameworks in a 'generalist' team assessment, only to realize their true value is in system architecture.",
+      "suggestedVisualScenes": [
+        "Developer looking at a complex error screen",
+        "Colleagues cheering for a frontend design winner",
+        "Developer feeling inadequate",
+        "Close up on the developer building an efficient API architecture"
+      ]
+    },
+    "story": {
+      "conceptHeadline": "Ek Galti Jo Sabhi Karte Hain: Sabse Bada Jhoot!",
+      "targetNiche": "HINDI_SACRED_STORIES",
+      "hookFormulaToReplicate": "Expose a commonly believed fable that is actually misleading.",
+      "adaptedScriptPremise": "Debunking the 'Slow and Steady wins the race' myth with the reality of natural talent and environment, focusing on the story of the Eagle, Cheetah, and Fish.",
+      "suggestedVisualScenes": [
+        "Old book opening with the hare and tortoise image",
+        "The eagle looking at the sky while walking on land",
+        "The cheetah drowning in water",
+        "A wisdom-filled conclusion scene"
+      ]
+    }
+  },
+  "executiveSummary": "This video succeeds by weaponizing an emotional, relatable struggle against an unfair system, forcing viewers to self-reflect on their own professional and personal worth. Replication requires a strong, counter-intuitive premise that subverts common wisdom and offers a liberating realization to the viewer."
+}
