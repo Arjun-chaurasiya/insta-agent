@@ -39,7 +39,7 @@ export interface AIVideoProvider {
 // ---------------------------------------------------------
 export const VISUAL_STYLES = {
   TECH: 'Cinematic photoreal 3D CGI, Unreal Engine 5 aesthetic, Octane ray-traced reflections, 35mm anamorphic prime lens, volumetric lighting, rich physical textures, atmospheric haze',
-  STORY: 'Stylised 3D animated cinematic feature film in Pixar and Studio Ghibli style, vibrant rich colours, soft subsurface scattering, warm volumetric temple light, cinematic depth of field, expressive character fidelity',
+  STORY: 'Stylised 3D animated cinematic feature film in Pixar and Studio Ghibli aesthetic, vibrant rich colours, soft subsurface scattering, atmospheric cinematic lighting, shallow depth of field, expressive character fidelity',
 };
 
 export const BASE_NEGATIVE_PROMPT =

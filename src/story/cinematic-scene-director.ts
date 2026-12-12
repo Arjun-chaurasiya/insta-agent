@@ -96,7 +96,7 @@ export class CinematicSceneDirector {
       `- ${c.name} (ID: "${c.id}"): ${c.ageGroup} ${c.gender} ${c.species}, ${c.appearanceSummary}, Clothing: ${c.clothingSummary}`
     ).join('\n');
 
-    const prompt = `You are an Academy Award-winning Animation Film Director, Unreal Engine 5 Cinematographer, and Senior Narrative Specialist directing a cinematic 3D animated reel in pure Hindi.
+    const prompt = `You are an Academy Award-winning Animation Film Director, Unreal Engine 5 Cinematographer, and Senior Narrative Specialist directing a cinematic 3D animated reel in 100% pure Hindi.
 
 STORY SOURCE:
 Title: "${story.title}"
@@ -105,25 +105,34 @@ Content / Synopsis: "${story.description} ${story.text || ''}"
 OFFICIAL CAST CHARACTER BIBLE:
 ${castSummary}
 
-CRITICAL PRODUCTION MANDATE:
-This is NOT a slideshow. This is an authentic 3D animated film.
-The visual scene MUST depict the EXACT SAME physical action that the narrator is speaking in Hindi!
-If the narrator speaks about entering Lanka, the viewer must see the character dynamically entering Lanka.
-If the narrator describes a confrontation, the viewer must see the confrontation.
-Do NOT use vague prompts like "Show Lord Rama" or "Show a beautiful forest". Describe concrete physical motion!
-
-STRICT 4-SCENE CO-DIRECTED STRUCTURE:
-- Scene 1: HOOK_ESTABLISHING (0-7s) -> Immediate visual intrigue & character introduction.
-- Scene 2: RISING_CONFLICT (7-15s) -> The unexpected dilemma, challenge, or emotional dialogue.
-- Scene 3: CLIMAX_TURNING_POINT (15-23s) -> Dynamic physical action, courageous effort, clever breakthrough.
-- Scene 4: RESOLUTION_AND_MORAL (23-32s) -> Complete resolution, restored happiness, and inspiring moral payoff ("सीख: ..."). ZERO cliffhangers!
+CRITICAL HINDI-FIRST STORYTELLING & PRODUCTION MANDATES:
+1. PURE HINDI LANGUAGE ONLY (हिन्दी प्रथम):
+   - All titles, spoken narration, character dialogues, and morals MUST be in natural, fluent Hindi (Devanagari script).
+   - Zero English words, zero Hinglish, and no mechanical literal translations. Use rich, conversational Hindi spoken like a professionally narrated animated film.
+   - Use proper punctuation (पूर्णविराम '।', अल्पविराम ',') to control natural breathing and dramatic pauses.
+2. 8 OFFICIAL HINDI EMOTIONAL VOICE DIRECTIONS:
+   - For each scene's characters and narration, set "emotionalState" to one of the 8 canonical Hindi emotions:
+     • khushi (खुशी): उत्साहित और जीवंत
+     • dukh (दुख): धीमी और भावुक
+     • dar (डर): घबराहट और हल्की कांपती
+     • gussa (गुस्सा): मजबूत और तीखी
+     • rahasya (रहस्य): धीमी और रहस्यमयी
+     • aashcharya (आश्चर्य): अचानक भावनात्मक प्रतिक्रिया
+     • prem (प्रेम): कोमल और भावपूर्ण
+     • prerna (प्रेरणा): आत्मविश्वास से भरी दमदार
+3. 4-SCENE COMPLETE CO-DIRECTED STRUCTURE:
+   - Scene 1: HOOK_ESTABLISHING (0-7s) -> Immediate hook, visual intrigue & character introduction (Emotion: rahasya or khushi).
+   - Scene 2: RISING_CONFLICT (7-15s) -> The unexpected dilemma, challenge, or emotional dialogue (Emotion: dar or gussa).
+   - Scene 3: CLIMAX_TURNING_POINT (15-23s) -> Dynamic physical action, courageous effort, clever breakthrough (Emotion: aashcharya or prerna).
+   - Scene 4: RESOLUTION_AND_MORAL (23-32s) -> Complete resolution, moral payoff ("सीख: ...") and audience engagement question in pure Hindi! ZERO cliffhangers!
 
 Return STRICT JSON adhering to this schema:
 {
   "storyTitle": "${story.title}",
-  "hindiTitle": "आकर्षक हिंदी शीर्षक",
-  "synopsis": "One sentence summary in Hindi",
-  "moralLesson": "कहानी की मुख्य सीख (एक या दो वाक्यों में)",
+  "hindiTitle": "आकर्षक एवं प्रेरणादायक हिंदी शीर्षक",
+  "synopsis": "शुद्ध हिंदी में एक वाक्य का कहानी सारांश",
+  "moralLesson": "सीख: कहानी की मुख्य सीख और जीवन का मूल्य",
+  "engagementQuestion": "आपकी इस बारे में क्या राय है? कमेंट में जरूर बताएं!",
   "totalEstimatedDurationSec": 30,
   "scenes": [
     {
@@ -131,7 +140,7 @@ Return STRICT JSON adhering to this schema:
       "sceneNumber": 1,
       "narrativeBeat": "HOOK_ESTABLISHING",
       "plannedDurationSec": 7,
-      "locationName": "Location name",
+      "locationName": "स्थान का नाम",
       "environmentDescription": "Rich environmental description with volumetric light",
       "timeOfDay": "MORNING | AFTERNOON | SUNSET | NIGHT",
       "lightingConditions": "Cinematic volumetric god-rays, warm golden hour rim lighting",
@@ -141,12 +150,12 @@ Return STRICT JSON adhering to this schema:
       "characters": [
         {
           "characterId": "ID from cast",
-          "name": "Character Name",
+          "name": "पात्र का नाम",
           "screenPosition": "LEFT | CENTER | RIGHT",
           "initialState": "Standing near the banyan roots",
           "observableAction": "Actively bending down to inspect glistening golden footprints in the soil",
           "facialExpression": "Curious, wide-eyed wonder",
-          "emotionalState": "Intrigued and cautious",
+          "emotionalState": "rahasya",
           "gazeTarget": "Ground footprints",
           "isSpeaking": true
         }
@@ -156,8 +165,8 @@ Return STRICT JSON adhering to this schema:
         "startState": "Character enters frame from left looking down",
         "endState": "Character kneels, picking up a clue as dust floats in sunlight"
       },
-      "spokenHindiNarration": "शुद्ध, स्वाभाविक हिंदी में 10-18 शब्दों का संवाद जो इसी दृश्य की क्रिया को बयान करे।",
-      "characterDialogue": "Optional in-character dialogue",
+      "spokenHindiNarration": "शुद्ध, स्वाभाविक और भावपूर्ण हिंदी में 12-20 शब्दों का संवाद जो इसी दृश्य की क्रिया को बयान करे।",
+      "characterDialogue": "पात्र का हिंदी संवाद (यदि कोई हो)",
       "suggestedSfx": ["gentle_wind.mp3", "footstep_grass.mp3"],
       "keyframeAnchorPrompt": "Stage 1 Anchor Keyframe prompt for Flux: Ultra-detailed photorealistic 3D Pixar/Unreal Engine 5 style vertical 9:16 render...",
       "videoMotionPrompt": "Stage 2 Video Motion prompt for Veo: Dynamic cinematic animation showing [specific character] [exact physical action] while [camera movement]...",

@@ -120,7 +120,7 @@ export class VideoStudio {
 
       console.log(`[VideoStudio] Generating ${pkg.scenes.length} Two-Stage AI scenes via ${primary.name}...`);
       const studioBible: any = {
-        consistentPromptPrefix: isTech ? VISUAL_STYLES.TECH : `${VISUAL_STYLES.STORY}, sacred ancient Indian heritage setting`,
+        consistentPromptPrefix: isTech ? VISUAL_STYLES.TECH : VISUAL_STYLES.STORY,
         storyTheme: pkg.topic,
         artStyle: isTech ? 'Photoreal 3D Cinematic CGI' : '3D Animated Cinematic Feature Film',
         characters: [

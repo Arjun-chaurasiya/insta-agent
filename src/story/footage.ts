@@ -28,6 +28,134 @@ export const HINDI_NUMBERS: Record<string, string> = {
   '100': 'सौ', '500': 'पाँच सौ', '1000': 'हज़ार', '100000': 'लाख', '10000000': 'करोड़',
 };
 
+/** Common English loanwords converted to pure, natural conversational Hindi equivalents */
+export const HINDI_LOANWORD_REPLACEMENTS: [RegExp, string][] = [
+  [/\btime\b/gi, 'समय'],
+  [/\bproblem\b/gi, 'समस्या'],
+  [/\bking\b/gi, 'राजा'],
+  [/\bstory\b/gi, 'कहानी'],
+  [/\bmagic\b/gi, 'जादुई'],
+  [/\bfriend\b/gi, 'मित्र'],
+  [/\bquestion\b/gi, 'प्रश्न'],
+  [/\banswer\b/gi, 'उत्तर'],
+  [/\bforest\b/gi, 'जंगल'],
+  [/\bpalace\b/gi, 'महल'],
+  [/\bsecret\b/gi, 'रहस्य'],
+  [/\bdanger\b/gi, 'खतरा'],
+  [/\bpower\b/gi, 'शक्ति'],
+  [/\bworld\b/gi, 'दुनिया'],
+  [/\bvillage\b/gi, 'गाँव'],
+];
+
+/**
+ * 8 Configurable Authentic Indian Hindi Voice Profiles.
+ * Strictly uses authentic Indian Hindi neural voices (never British or American accents).
+ */
+export type HindiVoiceProfileId =
+  | 'natural_narrator'
+  | 'deep_cinematic'
+  | 'emotional_storyteller'
+  | 'mature_male'
+  | 'young_male'
+  | 'natural_female'
+  | 'suspenseful'
+  | 'soft_emotional';
+
+export interface HindiVoiceProfile {
+  id: HindiVoiceProfileId;
+  name: string;
+  description: string;
+  voice: 'hi-IN-MadhurNeural' | 'hi-IN-SwaraNeural';
+  rateOffset: number; // percentage
+  pitchOffset: number; // Hz
+  volumeOffset: number; // percentage
+}
+
+export const HINDI_VOICE_PROFILES: Record<HindiVoiceProfileId, HindiVoiceProfile> = {
+  natural_narrator: {
+    id: 'natural_narrator',
+    name: 'Natural Indian Hindi Narrator',
+    description: 'Authentic Indian Hindi narrator with balanced, conversational intonation',
+    voice: 'hi-IN-MadhurNeural',
+    rateOffset: 0,
+    pitchOffset: 0,
+    volumeOffset: 0,
+  },
+  deep_cinematic: {
+    id: 'deep_cinematic',
+    name: 'Deep Cinematic Hindi Narrator',
+    description: 'Deep, resonant, authoritative cinematic tone for grand and epic sagas',
+    voice: 'hi-IN-MadhurNeural',
+    rateOffset: -2,
+    pitchOffset: -3,
+    volumeOffset: 5,
+  },
+  emotional_storyteller: {
+    id: 'emotional_storyteller',
+    name: 'Emotional Hindi Storyteller',
+    description: 'Heartfelt, expressive cadence for engaging and dramatic folktales',
+    voice: 'hi-IN-SwaraNeural',
+    rateOffset: -2,
+    pitchOffset: 0,
+    volumeOffset: 2,
+  },
+  mature_male: {
+    id: 'mature_male',
+    name: 'Mature Hindi Male Voice',
+    description: 'Wise elder, seasoned royal advisor or sage narrator with grounded warmth',
+    voice: 'hi-IN-MadhurNeural',
+    rateOffset: -4,
+    pitchOffset: -2,
+    volumeOffset: 0,
+  },
+  young_male: {
+    id: 'young_male',
+    name: 'Young Hindi Male Voice',
+    description: 'Lively, energetic youthful hero / explorer cadence',
+    voice: 'hi-IN-MadhurNeural',
+    rateOffset: 4,
+    pitchOffset: 2,
+    volumeOffset: 2,
+  },
+  natural_female: {
+    id: 'natural_female',
+    name: 'Natural Hindi Female Voice',
+    description: 'Crisp, articulate and graceful Indian female storyteller',
+    voice: 'hi-IN-SwaraNeural',
+    rateOffset: 0,
+    pitchOffset: 0,
+    volumeOffset: 0,
+  },
+  suspenseful: {
+    id: 'suspenseful',
+    name: 'Suspenseful Hindi Narrator',
+    description: 'Slow, mysterious cadence with dramatic suspense pauses for thrillers',
+    voice: 'hi-IN-MadhurNeural',
+    rateOffset: -5,
+    pitchOffset: -4,
+    volumeOffset: -2,
+  },
+  soft_emotional: {
+    id: 'soft_emotional',
+    name: 'Soft and Emotional Hindi Narrator',
+    description: 'Soothing, gentle, compassionate delivery for heartfelt moral lessons',
+    voice: 'hi-IN-SwaraNeural',
+    rateOffset: -3,
+    pitchOffset: 1,
+    volumeOffset: -2,
+  },
+};
+
+/**
+ * Resolves a configured Hindi voice profile by ID or descriptive name.
+ * Defaults to 'deep_cinematic' for cinematic storytelling reels.
+ */
+export function getHindiVoiceProfile(profileOrId?: string): HindiVoiceProfile {
+  if (!profileOrId) return HINDI_VOICE_PROFILES.deep_cinematic;
+  const key = profileOrId.toLowerCase().replace(/[\s-]+/g, '_') as HindiVoiceProfileId;
+  return HINDI_VOICE_PROFILES[key] || HINDI_VOICE_PROFILES.deep_cinematic;
+}
+
 /**
  * Escapes XML special characters so Edge TTS SSML parser never crashes with broken XML.
  */
@@ -41,34 +169,63 @@ export function escapeXmlForSSML(text: string): string {
 /**
  * Normalizes Hindi / Hinglish text before sending to Edge TTS:
  * - Replaces Arabic numbers with natural Hindi word equivalents so they aren't read as English.
- * - Converts long dashes and hyphens into natural pauses / commas.
- * - Removes disruptive punctuation like internal quotes that cause TTS glitches.
+ * - Substitutes unnecessary English loanwords with natural conversational Hindi.
+ * - Converts long dashes and hyphens into natural dramatic pauses.
+ * - Strips all brackets, asterisks, hashtags and symbols so punctuation is never read aloud.
+ * - Preserves authentic Devanagari संयुक्त अक्षर, मात्रा, अनुस्वार, विसर्ग.
  * - Escapes XML special characters for safe SSML parsing.
  */
 export function normalizeHindiTextForTTS(text: string): string {
   let cleaned = text;
 
-  // Convert numbers
+  // Substitute common English loanwords with pure conversational Hindi
+  for (const [re, hindiWord] of HINDI_LOANWORD_REPLACEMENTS) {
+    cleaned = cleaned.replace(re, hindiWord);
+  }
+
+  // Convert numbers to natural Hindi words
   cleaned = cleaned.replace(/\b(\d+)\b/g, (match, numStr) => {
     return HINDI_NUMBERS[numStr] || match;
   });
 
-  // Convert dashes and em-dashes to natural pauses
+  // Convert ellipsis and long dashes to natural dramatic pauses
+  cleaned = cleaned.replace(/\.{3,}/g, ', ');
   cleaned = cleaned.replace(/[—–]/g, ', ');
   cleaned = cleaned.replace(/\s*--\s*/g, ', ');
 
-  // Clean disruptive quotes and brackets
+  // Strip disruptive punctuation marks so they are never pronounced aloud
   cleaned = cleaned.replace(/['"“”‘’]/g, '');
+  cleaned = cleaned.replace(/[\(\)\[\]\{\}\*\#\@\_\~\\\/]/g, ' ');
 
-  // Normalize excessive punctuation
+  // Normalize excessive punctuation into clean Hindi pauses
   cleaned = cleaned.replace(/[!！]{2,}/g, '!');
   cleaned = cleaned.replace(/[?？]{2,}/g, '?');
   cleaned = cleaned.replace(/[।\.]{2,}/g, '।');
+
+  // Convert Western periods inside Hindi to Purna Viram for authentic intonation
+  cleaned = cleaned.replace(/([^\d])\.(\s|$)/g, '$1।$2');
 
   // Escape XML entities
   cleaned = escapeXmlForSSML(cleaned);
 
   return cleaned.trim();
+}
+
+/**
+ * Validates that text is purely in Hindi (Devanagari script) with zero unwanted English words.
+ */
+export function validateHindiScript(text: string): { isHindi: boolean; devanagariRatio: number; englishWords: string[] } {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length === 0) return { isHindi: true, devanagariRatio: 1, englishWords: [] };
+
+  const devanagariChars = (text.match(/[\u0900-\u097F]/g) || []).length;
+  const totalLetters = (text.match(/[\p{L}]/gu) || []).length;
+  const devanagariRatio = totalLetters > 0 ? devanagariChars / totalLetters : 1;
+
+  const englishWords = (text.match(/\b[A-Za-z]{3,}\b/g) || []);
+  const isHindi = devanagariRatio >= 0.8 && englishWords.length === 0;
+
+  return { isHindi, devanagariRatio, englishWords };
 }
 
 export function probeVideo(file: string): { durationSec: number; fps: number } {
@@ -208,8 +365,15 @@ export async function synthesizeSpeech(
   options?: SpeechOptions,
   attempts = 4
 ): Promise<{ audioFilePath: string }> {
+  let actualVoice = voice;
+  if (voice in HINDI_VOICE_PROFILES) {
+    actualVoice = HINDI_VOICE_PROFILES[voice as HindiVoiceProfileId].voice;
+  } else if (!voice.toLowerCase().startsWith('hi-in-') && /[\u0900-\u097F]/.test(text)) {
+    actualVoice = 'hi-IN-MadhurNeural';
+  }
+
   // Normalize Hindi text if speaking in a Hindi voice, and always escape XML entities
-  const processedText = voice.toLowerCase().startsWith('hi-')
+  const processedText = actualVoice.toLowerCase().startsWith('hi-')
     ? normalizeHindiTextForTTS(text)
     : escapeXmlForSSML(text);
 
@@ -229,7 +393,7 @@ export async function synthesizeSpeech(
   for (let i = 1; i <= attempts; i++) {
     try {
       const format = formats[(i - 1) % formats.length];
-      const { audio } = await streamEdgeTTS(voice, processedText, prosodyOptions, false, format);
+      const { audio } = await streamEdgeTTS(actualVoice, processedText, prosodyOptions, false, format);
       const ext = format.startsWith('webm') ? '.webm' : '.mp3';
       const audioFilePath = path.join(outputDir, `voice_${Date.now()}_${Math.random().toString(36).slice(2, 7)}${ext}`);
       fs.writeFileSync(audioFilePath, audio);
@@ -244,34 +408,68 @@ export async function synthesizeSpeech(
 }
 
 
-export type SpeechEmotion = 'calm' | 'curious' | 'tense' | 'excited' | 'sad' | 'warm';
+export type SpeechEmotion =
+  | 'khushi'
+  | 'dukh'
+  | 'dar'
+  | 'gussa'
+  | 'rahasya'
+  | 'aashcharya'
+  | 'prem'
+  | 'prerna'
+  // Legacy aliases for backward compatibility
+  | 'calm'
+  | 'curious'
+  | 'tense'
+  | 'excited'
+  | 'sad'
+  | 'warm';
 
 /**
- * Edge's free endpoint takes rate/pitch/volume per request (nested SSML breaks the stream),
- * so emotion is carried by per-sentence prosody plus silence between sentences.
+ * 8 Official Hindi Emotional Voice Directions:
+ * - खुशी: उत्साहित और जीवंत आवाज़।
+ * - दुख: धीमी और भावुक आवाज़।
+ * - डर: घबराहट और हल्की कांपती आवाज़।
+ * - गुस्सा: मजबूत और तीखी आवाज़।
+ * - रहस्य: धीमी और रहस्यमयी आवाज़।
+ * - आश्चर्य: अचानक भावनात्मक प्रतिक्रिया।
+ * - प्रेम: कोमल और भावपूर्ण आवाज़।
+ * - प्रेरणा: आत्मविश्वास से भरी दमदार आवाज़।
  */
-export const EMOTION_PROSODY: Record<SpeechEmotion, { rate: number; pitch: number; volume: number; pauseSec: number }> = {
-  calm: { rate: 0, pitch: 0, volume: 0, pauseSec: 0.45 },
-  curious: { rate: 2, pitch: 2, volume: 0, pauseSec: 0.4 },
-  tense: { rate: -2, pitch: -2, volume: -2, pauseSec: 0.65 },
-  excited: { rate: 6, pitch: 4, volume: 5, pauseSec: 0.3 },
-  sad: { rate: -4, pitch: -3, volume: -4, pauseSec: 0.7 },
-  warm: { rate: 0, pitch: 1, volume: 0, pauseSec: 0.55 },
+export const HINDI_EMOTION_PROSODY: Record<SpeechEmotion, { rate: number; pitch: number; volume: number; pauseSec: number; label: string }> = {
+  khushi: { rate: 6, pitch: 4, volume: 5, pauseSec: 0.35, label: 'खुशी (उत्साहित और जीवंत)' },
+  dukh: { rate: -6, pitch: -3, volume: -4, pauseSec: 0.75, label: 'दुख (धीमी और भावुक)' },
+  dar: { rate: 3, pitch: 3, volume: -2, pauseSec: 0.5, label: 'डर (घबराहट और हल्की कांपती)' },
+  gussa: { rate: 5, pitch: -2, volume: 6, pauseSec: 0.4, label: 'गुस्सा (मजबूत और तीखी)' },
+  rahasya: { rate: -6, pitch: -4, volume: -2, pauseSec: 0.8, label: 'रहस्य (धीमी और रहस्यमयी)' },
+  aashcharya: { rate: 8, pitch: 6, volume: 4, pauseSec: 0.3, label: 'आश्चर्य (अचानक भावनात्मक प्रतिक्रिया)' },
+  prem: { rate: -3, pitch: 1, volume: -1, pauseSec: 0.6, label: 'प्रेम (कोमल और भावपूर्ण)' },
+  prerna: { rate: 2, pitch: 1, volume: 5, pauseSec: 0.5, label: 'प्रेरणा (आत्मविश्वास से भरी दमदार)' },
+  // Backward compatibility aliases
+  excited: { rate: 6, pitch: 4, volume: 5, pauseSec: 0.35, label: 'खुशी' },
+  sad: { rate: -6, pitch: -3, volume: -4, pauseSec: 0.75, label: 'दुख' },
+  tense: { rate: 3, pitch: 3, volume: -2, pauseSec: 0.5, label: 'डर' },
+  calm: { rate: 0, pitch: 0, volume: 0, pauseSec: 0.45, label: 'शांत' },
+  curious: { rate: -6, pitch: -4, volume: -2, pauseSec: 0.8, label: 'रहस्य' },
+  warm: { rate: 2, pitch: 1, volume: 5, pauseSec: 0.5, label: 'प्रेरणा' },
 };
 
-// First match wins, so the stronger emotions are listed first.
+export const EMOTION_PROSODY = HINDI_EMOTION_PROSODY;
+
+// First match wins, matching Hindi emotional keywords first
+// First match wins, matching Hindi and English emotional keywords
 const EMOTION_KEYWORDS: [SpeechEmotion, RegExp][] = [
-  ['sad', /sad|grief|sorrow|lonely|cry|tear|loss|despair|दुख|उदास/i],
-  ['tense', /fear|terrif|frighten|tremb|panic|scare|afraid|danger|tense|anxi|threat|cautious|nervous|suspens|anger|angry|worr|डर|खतर/i],
-  ['excited', /excit|joy|thrill|triumph|brave|courag|hero|energ|victor|celebrat|adventur|determin|खुश/i],
-  ['curious', /curio|intrigu|wonder|myster|puzzl|surpris/i],
-  ['warm', /warm|love|kind|harmon|peace|grateful|tender|gentle|proud|hope|content|relie/i],
+  ['excited', /खुशी|उत्साह|जीवंत|प्रसन्न|हर्ष|आनंद|खुश|excit|joy|thrill|celebrat|determin/i],
+  ['sad', /दुख|शोक|उदासी|आंसू|रो|रोना|दर्द|गमी|उदास|sad|grief|sorrow|tear|cry|depress/i],
+  ['tense', /डर|भय|घबराहट|कांप|खौफ|आतंक|खतरा|fear|scared|terror|panic|trembl|fright|terrifi|anger|angry|gussa|क्रोध/i],
+  ['curious', /रहस्य|सस्पेंस|अद्भुत|गूढ़|छुपा|mystery|suspens|secret|puzzl|enigmat|surpris|shock|wonder/i],
+  ['warm', /प्रेम|स्नेह|प्यार|कोमल|दुलार|वात्सल्य|love|affect|gentle|tender|warm|प्रेरणा|सीख|साहस|वीरता|inspira|courag|moral/i],
 ];
 
 const BEAT_EMOTION: Record<string, SpeechEmotion> = {
   HOOK_ESTABLISHING: 'curious',
   RISING_CONFLICT: 'tense',
-  CLIMAX_TURNING_POINT: 'excited',
+  CLIMAX_TURNING_POINT: 'warm',
   RESOLUTION_AND_MORAL: 'warm',
 };
 
@@ -310,14 +508,38 @@ export async function synthesizeExpressiveSpeech(
   emotion: SpeechEmotion,
   attempts = 4
 ): Promise<{ audioPath: string; words: SpokenWord[] }> {
-  const clean = escapeXmlForSSML(voice.toLowerCase().startsWith('hi-') ? normalizeHindiTextForTTS(text) : text);
-  const base = EMOTION_PROSODY[emotion] || EMOTION_PROSODY.calm;
+  // Resolve voice profile and enforce authentic Indian Hindi voice (no American/British accent for Hindi)
+  let actualVoice = voice;
+  let rateOffset = 0;
+  let pitchOffset = 0;
+  let volumeOffset = 0;
+
+  if (voice in HINDI_VOICE_PROFILES) {
+    const prof = HINDI_VOICE_PROFILES[voice as HindiVoiceProfileId];
+    actualVoice = prof.voice;
+    rateOffset = prof.rateOffset;
+    pitchOffset = prof.pitchOffset;
+    volumeOffset = prof.volumeOffset;
+  } else if (!voice.toLowerCase().startsWith('hi-in-')) {
+    const prof = getHindiVoiceProfile(voice);
+    actualVoice = prof.voice;
+    rateOffset = prof.rateOffset;
+    pitchOffset = prof.pitchOffset;
+    volumeOffset = prof.volumeOffset;
+  }
+
+  const clean = escapeXmlForSSML(normalizeHindiTextForTTS(text));
+  const base = HINDI_EMOTION_PROSODY[emotion] || HINDI_EMOTION_PROSODY.rahasya;
   const stamp = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const audioPath = path.join(outputDir, `narration_${stamp}.wav`);
 
-  const rateStr = `${base.rate >= 0 ? '+' : ''}${base.rate}%`;
-  const pitchStr = `${base.pitch >= 0 ? '+' : ''}${base.pitch}Hz`;
-  const volumeStr = `${base.volume >= 0 ? '+' : ''}${base.volume}%`;
+  const totalRate = base.rate + rateOffset;
+  const totalPitch = base.pitch + pitchOffset;
+  const totalVolume = base.volume + volumeOffset;
+
+  const rateStr = `${totalRate >= 0 ? '+' : ''}${totalRate}%`;
+  const pitchStr = `${totalPitch >= 0 ? '+' : ''}${totalPitch}Hz`;
+  const volumeStr = `${totalVolume >= 0 ? '+' : ''}${totalVolume}%`;
 
   const prosodyOptions: SpeechOptions = {
     rate: rateStr,
@@ -335,7 +557,7 @@ export async function synthesizeExpressiveSpeech(
   for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
       const format = formats[(attempt - 1) % formats.length];
-      const { audio, words } = await streamEdgeTTS(voice, clean, prosodyOptions, true, format);
+      const { audio, words } = await streamEdgeTTS(actualVoice, clean, prosodyOptions, true, format);
 
       // Write raw audio and convert to 44.1kHz PCM WAV
       const rawExt = format.startsWith('webm') ? '.webm' : '.mp3';

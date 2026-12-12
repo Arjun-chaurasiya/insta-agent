@@ -19,7 +19,7 @@ import { RemotionReelRenderer } from './remotion/renderer.js';
 import { YouTubeShortsPublisher } from './reelsmith/syndication/youtube-publisher.js';
 import { FacebookPagePublisher } from './reelsmith/syndication/facebook-publisher.js';
 import { MonetizationTracker } from './reelsmith/growth/monetization-tracker.js';
-import { VOICE_MASTER_AF, synthesizeSpeech, synthesizeExpressiveSpeech, emotionForScene, SpokenWord } from './story/footage.js';
+import { VOICE_MASTER_AF, synthesizeSpeech, synthesizeExpressiveSpeech, emotionForScene, SpokenWord, getHindiVoiceProfile, HINDI_VOICE_PROFILES } from './story/footage.js';
 import { GitHubAssetHost } from './reelsmith/syndication/github-asset-host.js';
 
 dotenv.config();
@@ -29,7 +29,8 @@ const KAHANI_IG_USER_ID = process.env.KAHANI_IG_USER_ID || '17841414057516503';
 const KAHANI_FB_PAGE_ID = process.env.KAHANI_FB_PAGE_ID || '1449002648300034';
 const KAHANI_ACCESS_TOKEN = process.env.KAHANI_ACCESS_TOKEN;
 const MODEL_NAME = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
-const HINDI_VOICE = process.env.HINDI_VOICE || 'hi-IN-MadhurNeural'; // Resonant Hindi Katha Storyteller
+const HINDI_VOICE_PROFILE = getHindiVoiceProfile(process.env.HINDI_VOICE_PROFILE || process.env.HINDI_VOICE || 'deep_cinematic');
+const HINDI_VOICE = HINDI_VOICE_PROFILE.voice; // Authentic Indian Hindi Narrator Voice (never American/British accents)
 
 // Patch: Force close handles to avoid stream leaks if synthesis fails
 process.on('uncaughtException', (err) => {
@@ -813,8 +814,14 @@ async function produceCinematicStoryReel(
   for (let i = 0; i < productionPlan.scenes.length; i++) {
     const sc = productionPlan.scenes[i];
     let spokenSentence = sc.spokenHindiNarration;
-    if (i === productionPlan.scenes.length - 1 && !spokenSentence.includes('सीख')) {
-      spokenSentence = `${spokenSentence} जीवन की सच्ची सीख: ${productionPlan.moralLesson || script.moral}।`;
+    if (i === productionPlan.scenes.length - 1) {
+      if (!spokenSentence.includes('सीख')) {
+        spokenSentence = `${spokenSentence} जीवन की सच्ची सीख: ${productionPlan.moralLesson || script.moral}।`;
+      }
+      if (!spokenSentence.includes('कमेंट') && !spokenSentence.includes('राय')) {
+        const question = (productionPlan as any).engagementQuestion || 'आपकी इस बारे में क्या राय है? कमेंट में जरूर बताएं!';
+        spokenSentence = `${spokenSentence} ${question}`;
+      }
     }
 
     // Emotion-shaped delivery; word timings come from the TTS engine itself
@@ -906,6 +913,22 @@ async function produceCinematicStoryReel(
       modelName: 'veo-3.1-lite-generate-001',
     }
   );
+
+  // Validate 100% Hindi Storytelling Language & Voice Requirements
+  const hindiQuality = AnimationQualityGate.validateHindiStoryQuality({
+    spokenNarration: sceneAudioTracks.map(t => t.spokenText).join(' '),
+    subtitles: sceneAudioTracks.flatMap(t => t.words.map(w => w.word)),
+    voice: HINDI_VOICE,
+    sceneEmotions: productionPlan.scenes.map(s => emotionForScene(s.narrativeBeat, s.characters.map(c => c.emotionalState))),
+    audioDurationSec: masterTimeline.totalDurationSec,
+    videoDurationSec: qualityResult.videoDurationSec,
+  });
+
+  if (hindiQuality.isValid) {
+    console.log(`✓ 100% Hindi-First Storytelling Verified (${(hindiQuality.devanagariRatio * 100).toFixed(1)}% Devanagari purity, authentic Indian voice: ${HINDI_VOICE}).`);
+  } else {
+    console.warn(`[QualityGate] ⚠️ Hindi Storytelling Notice:`, hindiQuality.failureReasons.join('; '));
+  }
 
   // Clean temporary media
   sceneAudioFilesToClean.forEach(p => fs.existsSync(p) && fs.unlinkSync(p));

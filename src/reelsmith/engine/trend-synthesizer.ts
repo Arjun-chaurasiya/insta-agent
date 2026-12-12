@@ -195,25 +195,24 @@ VIRAL BLUEPRINT:
 ${topicNoteText}
 
 MANDATORY DYNAMIC STORY & VISUAL DIRECTIVES:
-1. 100% FAITHFUL TO THE SOURCE TOPIC & CHARACTERS:
-   - Base the characters, premise, and narrative DIRECTLY on the source video.
-   - For Animal Fables / Cartoons (e.g. donkey, monkey, cat, dog, birds): create a charming 3D animated animal story with those EXACT animals as the expressive protagonists!
-   - For Heritage / Sacred Wisdom: use authentic 3D cinematic Indian heritage or Vedic realism with warm volumetric temple lighting and traditional attire.
-   - For Folk Tales / Everyday Morals: use warm, vibrant Indian village, home, or outdoor settings with relatable characters.
-   - NEVER force unrelated mythological characters or ancient royal courts onto funny animal, cartoon, or everyday human stories!
-2. 3D CINEMATIC ANIMATION AESTHETIC:
-   - Art Style: High-end 3D Cinematic Pixar/Studio Ghibli aesthetic with rich volumetric lighting, shallow depth of field, and expressive character acting.
-   - Absolutely NO flat slides, NO bullet points, NO PowerPoint cards, NO 2D comic doodles.
-3. CHARACTER CONSISTENCY:
+1. 100% FAITHFUL TO THE SOURCE TOPIC & CHARACTERS (100% DYNAMIC):
+   - Everything in the story—setting, environment, characters, species, era, and narrative—MUST be 100% dynamically adapted from the source video.
+   - If the source is about animals in a forest, set it in a lush 3D forest with those exact animals. If about villagers, set it in an authentic vibrant village. If modern, set it in a contemporary setting.
+   - NEVER inject ancient temples, Vedic lore, mythology, or royal courts unless that is literally what the source video is about!
+2. HINDI LANGUAGE & EXPRESSIVE VOICE (THE ONLY HARDCODED REQUIREMENT):
+   - The entire spoken voiceover script and all subtitle overlays MUST be in pure, natural, expressive Hindi (शुद्ध और भावपूर्ण हिंदी, कोई अंग्रेजी शब्द नहीं).
+   - 30-40 seconds of engaging narration, paced for storytelling with emotional highs and lows, concluding with an inspiring moral takeaway ("सीख: ...").
+3. 3D CINEMATIC ANIMATION AESTHETIC:
+   - High-end 3D Cinematic Pixar / Studio Ghibli visual fidelity, volumetric atmospheric lighting, rich textures, shallow depth of field, and expressive character acting.
+   - Absolutely NO flat 2D cartoons, NO PowerPoint slides, NO text on screen.
+4. CHARACTER CONSISTENCY:
    - Define the main 1-2 characters in the "characters" array with precise physical traits (name, species/role, skinTone/furColor, style/outfit, primaryColor, secondaryColor).
    - In EVERY scene's "visualPrompt", explicitly name and describe the character using these EXACT SAME traits so their appearance remains 100% consistent across all scenes.
-4. 4-SCENE COMPLETE NARRATIVE ARC:
+5. 4-SCENE COMPLETE NARRATIVE ARC:
    - Scene 1 (Beginning / Hook): Dynamic visual hook introducing the characters and the core dilemma.
    - Scene 2 (Rising Conflict): Confrontation, unexpected hurdle, or comedic/emotional dispute.
    - Scene 3 (Turning Point): The clever trick, heartwarming realization, or unexpected breakthrough.
    - Scene 4 (Heartwarming Resolution & Moral Payoff): Joyful resolution with a clear, memorable moral lesson ("सीख: ...").
-5. SCRIPT & VOICE:
-   - Pure, lively, conversational Hindi (शुद्ध और स्वाभाविक हिंदी). 30-40 seconds spoken.
 6. G-RATED & FAMILY-FRIENDLY (ZERO WEAPONS OR VIOLENCE):
    - Absolutely NO swords, blades, knives, weapons, blood, killing, death, poison, or gore. Express moral dilemma solely through shocked facial expressions, dramatic lighting, intense gazes, and dropped objects (Pixar / Ghibli animation standard) so prompts never trigger AI safety filters.
 
@@ -395,17 +394,15 @@ Return STRICT JSON:
 
     const isTech = plan.targetChannel === 'TECH_MEME_CHANNEL';
     const characterBible: any = {
-      consistentPromptPrefix: isTech
-        ? VISUAL_STYLES.TECH
-        : `${VISUAL_STYLES.STORY}, sacred ancient Indian heritage setting`,
+      consistentPromptPrefix: isTech ? VISUAL_STYLES.TECH : VISUAL_STYLES.STORY,
       storyTheme: plan.headline,
       artStyle: isTech ? '3D Cinematic CGI Animation' : '3D Animated Cinematic Feature Film',
       characters: plan.characters || [],
     };
 
     const negativePrompt = isTech
-      ? 'slideshow, powerpoint, infographic, 2D cartoon, flat, blurry, distorted face, bad anatomy'
-      : 'modern clothing, suits, t-shirt, robot, sci-fi, cockpit, fiber optic, neon, modern technology, 2D cartoon, anime, flat, blurry, distorted face, bad anatomy, extra limbs, slideshow, text, watermark';
+      ? 'slideshow, powerpoint, infographic, 2D cartoon, flat, blurry, distorted face, bad anatomy, watermark, text'
+      : 'slideshow, 2D flat drawing, anime, sketch, cartoon doodle, flat, blurry, low resolution, distorted face, bad anatomy, extra limbs, watermark, text, typography';
 
     for (let i = 0; i < plan.scenes.length; i++) {
       const sc = plan.scenes[i];

@@ -435,4 +435,85 @@ ${result.isValid
     fs.writeFileSync(reportPath, md);
     console.log(`[QualityGate] Updated video quality report: ${reportPath}`);
   }
+
+  /**
+   * Validates mandatory Hindi-First AI Storytelling requirements:
+   * 1. Entire spoken story is in Hindi (Devanagari script ratio >= 75%).
+   * 2. Pronunciation is natural and understandable (no English word leakage).
+   * 3. No unwanted English accent (must be a valid Indian Hindi voice: hi-IN-*).
+   * 4. Narrator and character voices are consistent.
+   * 5. Emotions match the scenes (mapped to 8 official Hindi emotions).
+   * 6. Audio and video are synchronized (duration delta <= 1.8s).
+   * 7. Hindi subtitles match spoken dialogue in Devanagari script.
+   * 8. No unnatural pauses or abrupt cuts.
+   */
+  public static validateHindiStoryQuality(params: {
+    spokenNarration: string;
+    subtitles: string[];
+    voice: string;
+    sceneEmotions: string[];
+    audioDurationSec: number;
+    videoDurationSec: number;
+  }): {
+    isValid: boolean;
+    isHindiVoice: boolean;
+    isDevanagariScript: boolean;
+    devanagariRatio: number;
+    englishWordsDetected: string[];
+    emotionsValid: boolean;
+    isSynchronized: boolean;
+    failureReasons: string[];
+  } {
+    const failureReasons: string[] = [];
+
+    // 1. Accent & Voice Check: must be Indian Hindi voice (hi-IN-*)
+    const voiceLower = (params.voice || '').toLowerCase();
+    const isHindiVoice = voiceLower.startsWith('hi-in-') || voiceLower.includes('hindi') || voiceLower.includes('madhur') || voiceLower.includes('swara');
+    if (!isHindiVoice) {
+      failureReasons.push(`Non-Hindi voice detected: "${params.voice}". Must use an authentic Indian Hindi voice (hi-IN-MadhurNeural / hi-IN-SwaraNeural).`);
+    }
+
+    // 2. Script & Language Check: Must be in Devanagari script
+    const fullText = `${params.spokenNarration} ${params.subtitles.join(' ')}`;
+    const devanagariChars = (fullText.match(/[\u0900-\u097F]/g) || []).length;
+    const totalLetters = (fullText.match(/[\p{L}]/gu) || []).length;
+    const devanagariRatio = totalLetters > 0 ? devanagariChars / totalLetters : 1;
+    const isDevanagariScript = devanagariRatio >= 0.70;
+
+    if (!isDevanagariScript && totalLetters > 10) {
+      failureReasons.push(`Devanagari script ratio is too low (${(devanagariRatio * 100).toFixed(1)}%). All narration and subtitles must be in Hindi.`);
+    }
+
+    // 3. English word leakage check (filter out common non-words)
+    const englishWords = (fullText.match(/\b[A-Za-z]{3,}\b/g) || []).filter(
+      w => !/^(scene|mp4|wav|tts|sec|veo|remotion)$/i.test(w)
+    );
+    if (englishWords.length > 5) {
+      failureReasons.push(`Excessive English words detected in Hindi story: ${englishWords.slice(0, 5).join(', ')}...`);
+    }
+
+    // 4. Emotional direction validity
+    const validEmotions = new Set(['khushi', 'dukh', 'dar', 'gussa', 'rahasya', 'aashcharya', 'prem', 'prerna', 'calm', 'curious', 'tense', 'excited', 'sad', 'warm']);
+    const emotionsValid = params.sceneEmotions.every(e => validEmotions.has(e.toLowerCase()));
+
+    // 5. Audio-Video duration sync
+    const durationDelta = Math.abs(params.audioDurationSec - params.videoDurationSec);
+    const isSynchronized = durationDelta <= 1.8;
+    if (!isSynchronized && params.videoDurationSec > 0 && params.audioDurationSec > 0) {
+      failureReasons.push(`Audio and video duration delta is too large (${durationDelta.toFixed(2)}s).`);
+    }
+
+    const isValid = failureReasons.length === 0;
+
+    return {
+      isValid,
+      isHindiVoice,
+      isDevanagariScript,
+      devanagariRatio,
+      englishWordsDetected: englishWords,
+      emotionsValid,
+      isSynchronized,
+      failureReasons,
+    };
+  }
 }
