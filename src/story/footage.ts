@@ -130,8 +130,76 @@ export interface SpeechOptions {
 }
 
 /**
- * Edge TTS synthesis with automatic retry, sentence-chunking for long text,
- * Hindi text normalization, XML entity escaping, and pitch/rate prosody options.
+ * Synthesizes text to an audio Buffer using Edge TTS WebSocket stream.
+ * Automatically recovers all transmitted audio chunks even if Microsoft's WebSocket
+ * drops or closes without sending a `turn.end` metadata message.
+ */
+async function streamEdgeTTS(
+  voice: string,
+  text: string,
+  options?: SpeechOptions,
+  enableWordBoundary = false,
+  format = 'audio-24khz-96kbitrate-mono-mp3'
+): Promise<{ audio: Buffer; words: SpokenWord[] }> {
+  const { MsEdgeTTS } = await import('msedge-tts');
+  const tts = new MsEdgeTTS();
+  await tts.setMetadata(voice, format as any, { wordBoundaryEnabled: enableWordBoundary });
+
+  const { audioStream, metadataStream } = tts.toStream(text, options);
+  const words: SpokenWord[] = [];
+  const chunks: Buffer[] = [];
+
+  metadataStream?.on('data', (c: Buffer) => {
+    try {
+      const parsed = JSON.parse(c.toString('utf-8'));
+      for (const e of parsed.Metadata || []) {
+        if (e.Type === 'WordBoundary') {
+          const w = String(e.Data?.text?.Text || '').trim();
+          if (w && /[A-Za-z0-9\u0900-\u097F]/.test(w)) {
+            const startMs = (e.Data?.Offset || 0) / 10000;
+            const endMs = startMs + (e.Data?.Duration || 0) / 10000;
+            words.push({ word: w, startMs, endMs, confidence: 1 });
+          }
+        }
+      }
+    } catch {}
+  });
+
+  audioStream.on('data', (c: Buffer) => chunks.push(c));
+
+  await new Promise<void>((resolve, reject) => {
+    let finished = false;
+    const complete = () => {
+      if (!finished) {
+        finished = true;
+        resolve();
+      }
+    };
+    audioStream.on('end', complete);
+    audioStream.on('close', complete);
+    audioStream.on('error', (err: any) => {
+      // If we already received substantial audio chunks, Microsoft sent the full audio
+      // but dropped the connection before turn.end. Don't discard good audio!
+      const totalBytes = chunks.reduce((acc, c) => acc + c.length, 0);
+      if (totalBytes > 1000 && (err?.message || '').includes('turn.end')) {
+        console.warn(`[TTS] Safely recovered ${totalBytes} bytes of complete audio despite missing turn.end packet.`);
+        complete();
+      } else {
+        reject(err);
+      }
+    });
+  });
+
+  const audio = Buffer.concat(chunks);
+  if (audio.length < 500) {
+    throw new Error(`Edge TTS returned empty or truncated audio stream (${audio.length} bytes)`);
+  }
+  return { audio, words };
+}
+
+/**
+ * Edge TTS synthesis with automatic retry, Hindi text normalization,
+ * and resilient streaming recovery against socket drops.
  */
 export async function synthesizeSpeech(
   voice: string,
@@ -140,8 +208,6 @@ export async function synthesizeSpeech(
   options?: SpeechOptions,
   attempts = 4
 ): Promise<{ audioFilePath: string }> {
-  const { MsEdgeTTS, OUTPUT_FORMAT } = await import('msedge-tts');
-
   // Normalize Hindi text if speaking in a Hindi voice, and always escape XML entities
   const processedText = voice.toLowerCase().startsWith('hi-')
     ? normalizeHindiTextForTTS(text)
@@ -153,81 +219,27 @@ export async function synthesizeSpeech(
     volume: options?.volume || '+0%',
   };
 
-  // If text contains multiple sentences, synthesize sentence-by-sentence to prevent WebSocket dropouts
-  const sentences = splitHindiSentences(processedText);
-  if (sentences.length > 1) {
-    const stamp = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    const tempSessionDir = path.join(outputDir, `tts_chunk_${stamp}`);
-    fs.mkdirSync(tempSessionDir, { recursive: true });
-
-    const chunkFiles: string[] = [];
-    try {
-      for (let i = 0; i < sentences.length; i++) {
-        const sentence = sentences[i];
-        const sentenceDir = path.join(tempSessionDir, `part_${i}`);
-        fs.mkdirSync(sentenceDir, { recursive: true });
-
-        let chunkSuccess = false;
-        let lastErr: any;
-        for (let attempt = 1; attempt <= attempts; attempt++) {
-          try {
-            const tts = new MsEdgeTTS();
-            await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
-            const res = await tts.toFile(sentenceDir, sentence, prosodyOptions);
-            if (res.audioFilePath && fs.existsSync(res.audioFilePath) && fs.statSync(res.audioFilePath).size > 300) {
-              chunkFiles.push(res.audioFilePath);
-              chunkSuccess = true;
-              break;
-            }
-          } catch (err: any) {
-            lastErr = err;
-            if (attempt < attempts) await new Promise(r => setTimeout(r, 1000 * attempt));
-          }
-        }
-        if (!chunkSuccess) {
-          throw new Error(`Edge TTS chunk ${i + 1}/${sentences.length} failed: ${lastErr?.message || lastErr}`);
-        }
-      }
-
-      // Concatenate sentence audio files losslessly via FFmpeg
-      const listFile = path.join(tempSessionDir, 'concat.txt');
-      fs.writeFileSync(listFile, chunkFiles.map(f => `file '${f}'`).join('\n'));
-      const finalAudioPath = path.join(outputDir, `voice_${stamp}.mp3`);
-      execSync(`ffmpeg -y -f concat -safe 0 -i "${listFile}" -c copy "${finalAudioPath}"`, { stdio: 'ignore' });
-
-      // Clean up temp parts
-      fs.rmSync(tempSessionDir, { recursive: true, force: true });
-      return { audioFilePath: finalAudioPath };
-    } catch (multiErr: any) {
-      fs.rmSync(tempSessionDir, { recursive: true, force: true });
-      console.warn(`[TTS] Multi-sentence synthesis note: ${multiErr.message}, trying single-pass...`);
-    }
-  }
-
-  // Single sentence or single-pass fallback using toFile
-  const singleStamp = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-  const singleDir = path.join(outputDir, `tts_single_${singleStamp}`);
-  fs.mkdirSync(singleDir, { recursive: true });
+  const formats = [
+    'audio-24khz-96kbitrate-mono-mp3',
+    'audio-24khz-48kbitrate-mono-mp3',
+    'webm-24khz-16bit-mono-opus',
+  ];
 
   let lastErr: any;
   for (let i = 1; i <= attempts; i++) {
     try {
-      const tts = new MsEdgeTTS();
-      await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
-      const res = await tts.toFile(singleDir, processedText, prosodyOptions);
-      const finalDest = path.join(outputDir, `voice_${singleStamp}.mp3`);
-      if (res.audioFilePath && fs.existsSync(res.audioFilePath)) {
-        fs.renameSync(res.audioFilePath, finalDest);
-        fs.rmSync(singleDir, { recursive: true, force: true });
-        return { audioFilePath: finalDest };
-      }
+      const format = formats[(i - 1) % formats.length];
+      const { audio } = await streamEdgeTTS(voice, processedText, prosodyOptions, false, format);
+      const ext = format.startsWith('webm') ? '.webm' : '.mp3';
+      const audioFilePath = path.join(outputDir, `voice_${Date.now()}_${Math.random().toString(36).slice(2, 7)}${ext}`);
+      fs.writeFileSync(audioFilePath, audio);
+      return { audioFilePath };
     } catch (err: any) {
       lastErr = err;
       console.warn(`[TTS] Attempt ${i}/${attempts} failed: ${err?.message || err}`);
       if (i < attempts) await new Promise(r => setTimeout(r, 1500 * i));
     }
   }
-  fs.rmSync(singleDir, { recursive: true, force: true });
   throw new Error(`Edge TTS failed after ${attempts} attempts: ${lastErr?.message || lastErr}`);
 }
 
@@ -298,7 +310,6 @@ export async function synthesizeExpressiveSpeech(
   emotion: SpeechEmotion,
   attempts = 4
 ): Promise<{ audioPath: string; words: SpokenWord[] }> {
-  const { MsEdgeTTS, OUTPUT_FORMAT } = await import('msedge-tts');
   const clean = escapeXmlForSSML(voice.toLowerCase().startsWith('hi-') ? normalizeHindiTextForTTS(text) : text);
   const base = EMOTION_PROSODY[emotion] || EMOTION_PROSODY.calm;
   const stamp = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -308,44 +319,30 @@ export async function synthesizeExpressiveSpeech(
   const pitchStr = `${base.pitch >= 0 ? '+' : ''}${base.pitch}Hz`;
   const volumeStr = `${base.volume >= 0 ? '+' : ''}${base.volume}%`;
 
+  const prosodyOptions: SpeechOptions = {
+    rate: rateStr,
+    pitch: pitchStr,
+    volume: volumeStr,
+  };
+
+  const formats = [
+    'audio-24khz-96kbitrate-mono-mp3',
+    'audio-24khz-48kbitrate-mono-mp3',
+    'webm-24khz-16bit-mono-opus',
+  ];
+
   let lastErr: any;
   for (let attempt = 1; attempt <= attempts; attempt++) {
-    const sessionDir = path.join(outputDir, `tts_${stamp}_${attempt}`);
     try {
-      fs.mkdirSync(sessionDir, { recursive: true });
-      const tts = new MsEdgeTTS();
-      // AUDIO_24KHZ_96KBITRATE_MONO_MP3 is supported across all platforms and network routes
-      await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3, { wordBoundaryEnabled: true });
+      const format = formats[(attempt - 1) % formats.length];
+      const { audio, words } = await streamEdgeTTS(voice, clean, prosodyOptions, true, format);
 
-      const res = await tts.toFile(sessionDir, clean, {
-        rate: rateStr,
-        pitch: pitchStr,
-        volume: volumeStr,
-      });
-
-      if (!res.audioFilePath || !fs.existsSync(res.audioFilePath) || fs.statSync(res.audioFilePath).size < 1000) {
-        throw new Error('Edge TTS returned incomplete audio file');
-      }
-
-      // Convert MP3 to 44.1kHz PCM WAV
-      execSync(`ffmpeg -y -i "${res.audioFilePath}" -c:a pcm_s16le -ar 44100 "${audioPath}"`, { stdio: 'ignore' });
-
-      // Extract WordBoundary timestamps from metadata JSON if available
-      const words: SpokenWord[] = [];
-      if (res.metadataFilePath && fs.existsSync(res.metadataFilePath)) {
-        try {
-          const meta = JSON.parse(fs.readFileSync(res.metadataFilePath, 'utf8'));
-          for (const e of meta.Metadata || []) {
-            const w = e.Type === 'WordBoundary' ? String(e.Data?.text?.Text || '').trim() : '';
-            if (!w || !/[A-Za-z0-9\u0900-\u097F]/.test(w)) continue;
-            const startMs = (e.Data?.Offset || 0) / 10000;
-            const endMs = startMs + (e.Data?.Duration || 0) / 10000;
-            words.push({ word: w, startMs, endMs, confidence: 1 });
-          }
-        } catch (metaErr: any) {
-          console.warn('[TTS] Metadata parse warning:', metaErr.message);
-        }
-      }
+      // Write raw audio and convert to 44.1kHz PCM WAV
+      const rawExt = format.startsWith('webm') ? '.webm' : '.mp3';
+      const rawFile = path.join(outputDir, `raw_${stamp}_${attempt}${rawExt}`);
+      fs.writeFileSync(rawFile, audio);
+      execSync(`ffmpeg -y -i "${rawFile}" -c:a pcm_s16le -ar 44100 "${audioPath}"`, { stdio: 'ignore' });
+      if (fs.existsSync(rawFile)) try { fs.unlinkSync(rawFile); } catch {}
 
       // If word boundaries are missing from Edge, generate distributed word timings
       if (words.length === 0) {
@@ -362,12 +359,9 @@ export async function synthesizeExpressiveSpeech(
         });
       }
 
-      // Clean up temporary session folder
-      fs.rmSync(sessionDir, { recursive: true, force: true });
       return { audioPath, words };
     } catch (err: any) {
       lastErr = err;
-      try { fs.rmSync(sessionDir, { recursive: true, force: true }); } catch {}
       console.warn(`[TTS] Expressive attempt ${attempt}/${attempts} failed: ${err?.message || err}`);
       if (attempt < attempts) await new Promise(r => setTimeout(r, 1500 * attempt));
     }
