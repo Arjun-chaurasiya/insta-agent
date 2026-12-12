@@ -18,12 +18,13 @@ import { MultiCharacterRenderer } from '../src/story/multi-character-renderer.js
 import { sanitizeAndParseJson, createFallbackStoryScript, findNextPendingRamayanaStory, distributeNarrationIntoScenes } from '../src/story-agent.js';
 import { ReelDeconstructor } from '../src/reelsmith/research/reel-deconstructor.js';
 import { TrendSynthesizer } from '../src/reelsmith/engine/trend-synthesizer.js';
-import { TelegramViralBot, escapeHtml } from '../src/reelsmith/bot/telegram-bot.js';
+import { TelegramViralBot, autoDetectChannel, escapeHtml } from '../src/reelsmith/bot/telegram-bot.js';
 import { formatImproverReport } from '../src/reelsmith/growth/telegram-report.js';
 import { WhisperAligner } from '../src/story/whisper-aligner.js';
 import { RemotionReelRenderer } from '../src/remotion/renderer.js';
 import { CodeEngineer } from '../src/reelsmith/bot/code-engineer.js';
 import { GitHubAssetHost } from '../src/reelsmith/syndication/github-asset-host.js';
+import { SoundscapeEngine } from '../src/story/soundscape-engine.js';
 
 async function runReelsmithTests() {
   console.log(`\n============================================================`);
@@ -513,9 +514,11 @@ async function runReelsmithTests() {
     const bot = new TelegramViralBot();
     assert(typeof bot.isConfigured === 'function', 'TelegramViralBot exposes isConfigured check');
     assert(typeof (bot as any).queueIncomingReel === 'function', 'TelegramViralBot exposes queueIncomingReel for multi-reel processing');
+    assert(typeof (bot as any).dispatchToGitHubActions === 'function', 'TelegramViralBot exposes dispatchToGitHubActions for cloud offloading');
     assert(Array.isArray((bot as any).reelQueue), 'TelegramViralBot maintains FIFO reel queue');
     const fakeDecon: any = { originalTitle: '', originalAuthor: '', hook: { firstSentenceSpoken: '' }, viralPsychologyTrigger: '' };
     assert(bot.autoDetectChannel(fakeDecon, 'https://www.instagram.com/reel/abc') === 'TECH_MEME_CHANNEL', 'Instagram URL alone does not force Story channel');
+    assert(autoDetectChannel(fakeDecon, 'https://www.instagram.com/reel/abc') === 'TECH_MEME_CHANNEL', 'Standalone autoDetectChannel export works');
     assert(bot.autoDetectChannel(fakeDecon, 'how to program a good API') === 'TECH_MEME_CHANNEL', 'Substrings like progRAM/GOOd do not trigger Story');
     assert(bot.autoDetectChannel(fakeDecon, 'Shri Ram and Hanuman katha') === 'STORY_CHANNEL', 'Story keywords route to Story channel');
     assert(bot.autoDetectChannel(fakeDecon, 'हनुमान जी की कहानी') === 'STORY_CHANNEL', 'Hindi story keywords route to Story channel');
@@ -644,10 +647,19 @@ async function runReelsmithTests() {
 
     // 2. Test Studio Vocal Mastering Audio Filter
     assert(VOICE_MASTER_AF.includes('highpass=f=80'), 'Mastering filter includes 80Hz rumble cut');
+    assert(VOICE_MASTER_AF.includes('afftdn=nf=-25'), 'Mastering filter includes FFT spectral denoiser');
+    assert(VOICE_MASTER_AF.includes('agate'), 'Mastering filter includes studio noise gate for clean silence');
     assert(VOICE_MASTER_AF.includes('3500'), 'Mastering filter includes 3.5kHz vocal presence boost');
     assert(VOICE_MASTER_AF.includes('220'), 'Mastering filter includes 220Hz warmth enhancement');
     assert(VOICE_MASTER_AF.includes('acompressor'), 'Mastering filter includes dynamic compressor');
     assert(VOICE_MASTER_AF.includes('loudnorm'), 'Mastering filter includes EBU R128 loudness normalization');
+
+    // 2a. Soundscape Engine: Procedural Indian Katha Soundscape & Sidechain Ducking
+    const soundscape = new SoundscapeEngine();
+    const testBgmPath = '/tmp/test_bgm_unit.wav';
+    soundscape.generateSoundscape(2.0, 'spiritual_katha', testBgmPath);
+    assert(fs.existsSync(testBgmPath) && fs.statSync(testBgmPath).size > 1000, 'SoundscapeEngine generates authentic procedural Indian Katha soundtrack');
+    if (fs.existsSync(testBgmPath)) fs.unlinkSync(testBgmPath);
 
     // 2b. Expressive narration: emotion from the scene plan, sentence split for per-line prosody
     assert(emotionForScene('CLIMAX_TURNING_POINT', ['Terrified and trembling']) === 'tense', 'Emotion: fear in character state overrides beat');

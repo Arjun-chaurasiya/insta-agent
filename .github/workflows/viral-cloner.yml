@@ -8,15 +8,20 @@ on:
         required: true
         type: string
       channel:
-        description: 'Target Channel (tech for @officeseghartak97, story for @kahanikiduniya58)'
+        description: 'Target Channel (auto, tech for @officeseghartak97, story for @kahanikiduniya58)'
         required: false
-        default: 'tech'
+        default: 'auto'
         type: choice
         options:
+          - auto
           - tech
           - story
       notes:
         description: 'Optional custom direction, angle, or topic notes'
+        required: false
+        type: string
+      chat_id:
+        description: 'Telegram chat ID to send progress and completion updates'
         required: false
         type: string
   repository_dispatch:
@@ -41,7 +46,7 @@ jobs:
       - name: Install FFmpeg & yt-dlp
         run: |
           sudo apt-get update -y
-          sudo apt-get install -y ffmpeg python3-pip
+          sudo apt-get install -y ffmpeg fonts-noto-color-emoji python3-pip
           pip3 install --break-system-packages yt-dlp
 
       - name: Install Dependencies
@@ -53,10 +58,11 @@ jobs:
       - name: Run Reelsmith Reel Cloner
         run: |
           REEL_URL="${{ inputs.reel_url || github.event.client_payload.reel_url }}"
-          CHANNEL="${{ inputs.channel || github.event.client_payload.channel || 'tech' }}"
+          CHANNEL="${{ inputs.channel || github.event.client_payload.channel || 'auto' }}"
           NOTES="${{ inputs.notes || github.event.client_payload.notes || '' }}"
+          CHAT_ID="${{ inputs.chat_id || github.event.client_payload.chat_id || '' }}"
           
-          npm run reelsmith:clone -- --url="$REEL_URL" --channel="$CHANNEL" --notes="$NOTES"
+          npm run reelsmith:clone -- --url="$REEL_URL" --channel="$CHANNEL" --notes="$NOTES" --chat-id="$CHAT_ID"
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}

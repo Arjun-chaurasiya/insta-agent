@@ -45,8 +45,10 @@ export class RemotionReelRenderer {
       });
     }
 
-    const voiceName = 'voice.m4a';
-    execSync(`ffmpeg -y -i "${props.audioPath}" -af "${VOICE_MASTER_AF}" -ar 48000 -ac 2 -c:a aac -b:a 192k "${path.join(publicDir, voiceName)}"`, { stdio: 'pipe' });
+    const voiceName = 'voice.wav';
+    const isAlreadyMastered = props.audioPath.includes('master_soundtrack');
+    const filter = isAlreadyMastered ? 'anull' : VOICE_MASTER_AF;
+    execSync(`ffmpeg -y -i "${props.audioPath}" -af "${filter}" -ar 48000 -ac 2 -c:a pcm_s16le "${path.join(publicDir, voiceName)}"`, { stdio: 'pipe' });
     props = { ...props, videoClips: clipNames, audioPath: voiceName, sceneTimings: remappedSceneTimings };
 
     try {

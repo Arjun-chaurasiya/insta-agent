@@ -831,9 +831,13 @@ async function produceCinematicStoryReel(
     });
   }
 
-  // 3. Assemble Audio-Video Synchronized Master Timeline via Whisper
+  // 3. Assemble Audio-Video Synchronized Master Timeline with Atmospheric Katha Soundscape
   const avSync = new AVSyncEngine(30);
-  const masterTimeline = await avSync.assembleMasterAudioTimeline(sceneAudioTracks, outputDir);
+  const masterTimeline = await avSync.assembleMasterAudioTimeline(sceneAudioTracks, outputDir, {
+    theme: 'spiritual_katha',
+    enableBgm: true,
+    bgmVolume: 0.18,
+  });
   console.log(`✓ Master Audio-Video Timeline assembled: ${masterTimeline.totalDurationSec.toFixed(2)}s across ${masterTimeline.scenes.length} scenes.`);
 
   // 4. Generate 100% Moving AI Video Clips for Each Scene
