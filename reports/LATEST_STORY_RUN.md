@@ -1,23 +1,23 @@
 # 📖 Latest Hindi Story Reel Run (@kahanikiduniya58)
-*Generated: 12/12/2026, 11:55:50 PM*
+*Generated: 12/13/2026, 12:10:54 PM*
 
 ---
 
 ## 🎬 Reel Overview
-- **Title**: कतरन
+- **Title**: चूहा सिकंदर, घर के अंदर
 - **Status / Part**: `संपूर्ण कहानी / FULL STORY`
-- **Moral (सीख)**: बिना सोचे-समझे की गई शरारतें मुसीबत लाती हैं, लेकिन गलती स्वीकारने से रिश्ते मजबूत होते हैं।
-- **Live Instagram Reel**: [Watch on Instagram](https://www.instagram.com/reel/Dg3iEerB5XA/)
-- **CDN Video URL**: [Download Release MP4](https://github.com/Arjun-chaurasiya/insta-agent/releases/download/kahani-1797119706290/story-animated-reel-1797119035104.mp4)
+- **Moral (सीख)**: बड़ी से बड़ी समस्या का समाधान घबराने से नहीं बल्कि सूझबूझ और समझदारी से ही संभव है।
+- **Live Instagram Reel**: [Watch on Instagram](https://www.instagram.com/reel/Dg42Lr-hYrz/)
+- **CDN Video URL**: [Download Release MP4](https://github.com/Arjun-chaurasiya/insta-agent/releases/download/kahani-1797163804384/story-animated-reel-1797162889392.mp4)
 - **Animation Engine**: `100% Complete AI Video Generation (Google Veo 3.1 Lite (Vertex AI)) + Co-Directed Remotion Engine`
 
 ---
 
 ## 🎭 Character Bible & Cast
-- **अवी** (PROTAGONIST): MALE human (Messy spiked hair, wearing Casual t-shirt and shorts)
-- **टोटो** (DEUTERAGONIST): MALE human (Bowl cut, wearing Overalls with a pocket)
-- **Art Style**: `Masterpiece 3D cinematic CGI rendering, Unreal Engine 5 aesthetic, Pixar and Studio Ghibli inspired hyper-expressive character fidelity, raytraced subsurface scattering, volumetric god rays, rich tactile fabric and paper textures`
-- **Theme**: Charming, vibrant, clutter-filled Indian home interior during golden hour, with warm sunbeams piercing through window shutters, volumetric dust motes, and a playful, mischievous atmosphere
+- **आर्यन** (PROTAGONIST): MALE human (Messy spikes, wearing Casual T-shirt and shorts)
+- **चूहा** (DEUTERAGONIST): MALE animal (Short fur, wearing Natural fur)
+- **Art Style**: `Masterpiece 3D cinematic CGI rendering, Unreal Engine 5 and Octane aesthetic, Pixar/Ghibli hyper-expressive character fidelity, raytraced subsurface scattering, rich fabric textures, and cinematic lighting`
+- **Theme**: Vibrant and cozy Indian household interior with warm golden afternoon sunlight, volumetric dust motes dancing in sunbeams, and a playful atmosphere of domestic chaos
 
 ---
 
@@ -25,41 +25,41 @@
 - **Quality Status**: ✅ PASSED
 - **Real Character Motion**: ✅ VERIFIED (Talking Mouth & Eye Blinks)
 - **Multi-Character Regions**: Detected `2` (Expected: `2`)
-- **Motion Score**: 99.8%
+- **Motion Score**: 100.0%
 - **Resolution**: `1080x1920` (9:16 Vertical)
-- **Duration**: `39.6s` (Audio Synced: `39.6s`)
+- **Duration**: `47.0s` (Audio Synced: `47.0s`)
 
 ---
 
 ## 🎙️ Spoken Hindi Narration
-> "अवी और टोटो को मेज पर पड़ी कैंची से एक अजीब शरारत सूझी। दोनों भाई बहन ने मिलकर मां के सुंदर कपड़ों को काटना शुरू कर दिया। जब मां ने कतरनें बिखरी देखीं, तो वे बहुत गुस्सा हुईं। तब दोनों बच्चों ने अपनी गलती मानकर नई पोशाक बनाने में मां की मदद की और प्यार से गले लग गए।"
+> "एक शांत घर में अचानक एक नटखट चूहा सिकंदर की तरह दाखिल हो जाता है। उसका आतंक देखकर सब लोग घबरा जाते हैं और अफरातफरी मच जाती है। लेकिन समझदारी दिखाते हुए घर के मालिक ने उसे पकड़ने के बजाय प्यार से एक बड़े बक्से में बंद कर दिया और सुरक्षित बाहर छोड़ दिया। इससे घर में फिर से शांति और सुकून लौट आया।"
 
 ---
 
 ## 🖼️ Visual Scene Breakdown (Audio-Synced 54px Bold Subtitles)
-### Scene 1: शरारत की शुरुआत (✨ शुरुआत)
-- **Subtitle Text**: "अवी और टोटो को हाथ में कैंची लेकर एक नया और खतरनाक खेल सूझा।"
+### Scene 1: शुरुआती मोड़ (✨ शुरुआत)
+- **Subtitle Text**: "शांत घर में अचानक एक नटखट चूहे ने सिकंदर की तरह धमाकेदार एंट्री मारी।"
 - **Animation**: Real 2D Animated Character with Talking Mouth, Blinking Eyes, and Dynamic Camera Tracking.
 
-### Scene 2: बड़ी मुसीबत (📖 बातचीत)
-- **Subtitle Text**: "देखते ही देखते दोनों ने मां के सुंदर कपड़ों को छोटे-छोटे टुकड़ों में काट डाला।"
+### Scene 2: बड़ी चुनौती (📖 बातचीत)
+- **Subtitle Text**: "चूहे के आतंक से पूरे घर में चीख पुकार मच गई और अफरातफरी फैल गई।"
 - **Animation**: Real 2D Animated Character with Talking Mouth, Blinking Eyes, and Dynamic Camera Tracking.
 
-### Scene 3: सुधार का मौका (⚡ समझदारी)
-- **Subtitle Text**: "अपनी गलती का अहसास होने पर दोनों ने मां से माफी मांगकर मदद करने की ठानी।"
+### Scene 3: रोमांचक मोड़ (⚡ समझदारी)
+- **Subtitle Text**: "घबराने के बजाय समझदारी दिखाते हुए चूहे को प्यार से एक डिब्बे में कैद कर लिया।"
 - **Animation**: Real 2D Animated Character with Talking Mouth, Blinking Eyes, and Dynamic Camera Tracking.
 
-### Scene 4: सुखद समाधान (🌟 सच्ची सीख)
-- **Subtitle Text**: "मां ने मुस्कुराकर बच्चों को गले लगाया और घर में फिर से खुशियां लौट आईं।"
+### Scene 4: सुखद अंत (🌟 सच्ची सीख)
+- **Subtitle Text**: "चूहे को सुरक्षित बाहर छोड़ दिया गया जिससे घर में फिर से शांति छा गई।"
 - **Animation**: Real 2D Animated Character with Talking Mouth, Blinking Eyes, and Dynamic Camera Tracking.
 
 
 ---
 
 ## 📚 Book Source & Attributions
-- **Original Book**: कतरन
-- **Authors**: Sandhya
-- **Illustrators**: Canato Jimo
+- **Original Book**: चूहा सिकंदर, घर के अंदर
+- **Authors**: Poonam S. Kudesia
+- **Illustrators**: Tanaya Vyas
 - **Publisher**: Pratham Books (CC-BY 4.0 compliant)
 - **Call to Action**: रोज़ाना ऐसी ही सुंदर और संपूर्ण कहानियों के लिए अभी फॉलो करें: @kahanikiduniya58
 
