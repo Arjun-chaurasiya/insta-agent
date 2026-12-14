@@ -404,7 +404,53 @@ export async function synthesizeSpeech(
       if (i < attempts) await new Promise(r => setTimeout(r, 1500 * i));
     }
   }
-  throw new Error(`Edge TTS failed after ${attempts} attempts: ${lastErr?.message || lastErr}`);
+
+  // Long single requests can drop mid-stream; short sentence requests survive that, and isolate one bad sentence
+  console.warn(`[TTS] Full narration failed ${attempts}x (${lastErr?.message || lastErr}). Retrying sentence by sentence...`);
+  return synthesizeBySentence(actualVoice, outputDir, processedText, prosodyOptions);
+}
+
+/** Synthesises each sentence separately (with its own retries) and joins them into one MP3. */
+async function synthesizeBySentence(
+  voice: string,
+  outputDir: string,
+  processedText: string,
+  options: SpeechOptions,
+  attemptsPerSentence = 3
+): Promise<{ audioFilePath: string }> {
+  const sentences = splitHindiSentences(processedText);
+  if (sentences.length === 0) throw new Error('Edge TTS failed: narration has no speakable sentences.');
+  const stamp = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const parts: string[] = [];
+  const list = path.join(outputDir, `tts_parts_${stamp}.txt`);
+  try {
+    for (let s = 0; s < sentences.length; s++) {
+      let lastErr: any;
+      for (let i = 1; i <= attemptsPerSentence; i++) {
+        try {
+          const { audio } = await streamEdgeTTS(voice, sentences[s], options);
+          const part = path.join(outputDir, `tts_part_${stamp}_${s}.mp3`);
+          fs.writeFileSync(part, audio);
+          parts.push(part);
+          lastErr = null;
+          break;
+        } catch (err: any) {
+          lastErr = err;
+          if (i < attemptsPerSentence) await new Promise(r => setTimeout(r, 2000 * i));
+        }
+      }
+      if (lastErr) {
+        throw new Error(`Edge TTS failed on sentence ${s + 1}/${sentences.length} ("${sentences[s].slice(0, 60)}"): ${lastErr?.message || lastErr}`);
+      }
+    }
+    const audioFilePath = path.join(outputDir, `voice_${stamp}.mp3`);
+    fs.writeFileSync(list, parts.map(p => `file '${p}'`).join('\n'));
+    execSync(`ffmpeg -y -f concat -safe 0 -i "${list}" -c:a libmp3lame -q:a 2 "${audioFilePath}"`, { stdio: 'pipe' });
+    console.log(`[TTS] ✓ Recovered narration from ${sentences.length} sentence requests.`);
+    return { audioFilePath };
+  } finally {
+    for (const p of [...parts, list]) if (fs.existsSync(p)) fs.unlinkSync(p);
+  }
 }
 
 
