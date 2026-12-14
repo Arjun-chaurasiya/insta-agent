@@ -1,8 +1,20 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { execSync, spawn } from 'child_process';
+import { execSync, execFileSync, spawn } from 'child_process';
 import axios from 'axios';
 import { CONFIG } from '../config.js';
+import { redactSecrets, resolveInsideRepo } from '../bot/code-engineer.js';
+
+/**
+ * Healer may only touch src/, tests/ and package.json inside the repo.
+ * .github/workflows is excluded by construction (GITHUB_TOKEN cannot push workflow files).
+ */
+export function isHealerEditablePath(filePath: string, root: string = process.cwd()): boolean {
+  const fullPath = resolveInsideRepo(root, filePath);
+  if (!fullPath) return false;
+  const rel = path.relative(path.resolve(root), fullPath).split(path.sep).join('/');
+  return rel === 'package.json' || rel.startsWith('src/') || rel.startsWith('tests/');
+}
 
 export interface WorkflowRun {
   id: number;
@@ -347,7 +359,6 @@ export class WorkflowHealer {
       'src/index.ts',
       'src/reelsmith/config.ts',
       'src/reelsmith/orchestrator.ts',
-      'src/reelsmith/engine/video-studio.ts',
       'src/reelsmith/devops/repo-improver.ts',
     ];
 
@@ -474,6 +485,10 @@ Return strictly valid JSON:
 
     try {
       for (const fix of fixes) {
+        if (!isHealerEditablePath(fix.filePath)) {
+          console.warn(`[WorkflowHealer] Refusing fix outside src/, tests/ or package.json: ${fix.filePath}`);
+          continue;
+        }
         const fullPath = path.resolve(fix.filePath);
         if (!fs.existsSync(fullPath) && fix.action !== 'REWRITE_FILE') {
           console.warn(`[WorkflowHealer] Target file does not exist: ${fix.filePath}`);
@@ -540,26 +555,19 @@ Return strictly valid JSON:
       execSync('git config user.name "github-actions[bot]" || true');
       execSync('git config user.email "github-actions[bot]@users.noreply.github.com" || true');
 
-      try {
-        execSync('git pull --rebase origin master || true', { stdio: 'ignore' });
-      } catch (_) {}
+      // No shell: file paths come from the model. Commit first so the rebase runs on a clean tree.
+      execFileSync('git', ['add', '--', ...files], { stdio: 'pipe' });
+      execFileSync('git', ['commit', '-F', '-'], { input: commitMessage, stdio: ['pipe', 'pipe', 'pipe'] });
 
-      for (const f of files) {
-        execSync(`git add "${f}"`);
-      }
-
-      execSync(`git commit -m "${commitMessage.replace(/"/g, '\\"')}"`);
-
-      if (this.token && this.repo) {
-        execSync(`git push https://x-access-token:${this.token}@github.com/${this.repo}.git master`);
-      } else {
-        execSync('git push origin master');
-      }
+      const remote = this.token && this.repo ? `https://x-access-token:${this.token}@github.com/${this.repo}.git` : 'origin';
+      execFileSync('git', ['pull', '--rebase', remote, 'master'], { stdio: 'pipe' });
+      execFileSync('git', ['push', remote, 'HEAD:master'], { stdio: 'pipe' });
 
       console.log('[WorkflowHealer] ✓ Successfully pushed fix to GitHub master!');
       return true;
     } catch (err: any) {
-      console.warn('[WorkflowHealer] Git commit/push note:', err.message);
+      console.warn('[WorkflowHealer] Git commit/push failed:', redactSecrets(`${err.message}\n${err.stderr?.toString() || ''}`));
+      try { execFileSync('git', ['rebase', '--abort'], { stdio: 'ignore' }); } catch {}
       return false;
     }
   }
@@ -726,6 +734,7 @@ ${session.details}
 
     let validated = false;
     let rerunSuccess = false;
+    let pushFailed = false;
 
     if (success) {
       validated = this.validateWorkspace();
@@ -733,10 +742,13 @@ ${session.details}
       if (validated) {
         // Commit and push
         const commitMsg = `fix(healer): auto-repair failure in ${targetRun.name} (run #${targetRun.id}) [skip ci]`;
-        this.commitAndPushFix(commitMsg, modifiedFiles);
-
-        // 5. Run the workflow again on the fixed master (a plain rerun would replay the old commit)
-        rerunSuccess = await this.dispatchFreshRun(targetRun);
+        if (this.commitAndPushFix(commitMsg, modifiedFiles)) {
+          // 5. Run the workflow again on the fixed master (a plain rerun would replay the old commit)
+          rerunSuccess = await this.dispatchFreshRun(targetRun);
+        } else {
+          pushFailed = true;
+          console.error(`[WorkflowHealer] Fix for run #${targetRun.id} was validated but not pushed; not re-running and not marking healed.`);
+        }
       }
     }
 
@@ -751,10 +763,10 @@ ${session.details}
       fixApplied: success,
       validationPassed: validated,
       rerunTriggered: rerunSuccess,
-      details: `Diagnosed: ${diagnosis.diagnosisSummary}. Applied fixes to [${modifiedFiles.join(', ')}]. Rerun triggered: ${rerunSuccess}.`,
+      details: `Diagnosed: ${diagnosis.diagnosisSummary}. Applied fixes to [${modifiedFiles.join(', ')}]. ${pushFailed ? 'Push FAILED. ' : ''}Rerun triggered: ${rerunSuccess}.`,
     };
 
-    this.markRunHealed(targetRun.id);
+    if (!pushFailed) this.markRunHealed(targetRun.id);
     this.recordSession(session);
     return session;
   }
