@@ -125,7 +125,7 @@
 
 ### C. AI Video Generation Pipeline (Google Veo & Remotion)
 * **Video Providers:** `src/story/ai-video-provider.ts`
-  - **Google Veo 3.1 Lite (`veo-3.1-lite-generate-001` on Vertex AI)** — Primary default provider.
+  - **Gemini Omni 1.2 Flash (`gemini-omni-1.2-flash` on Vertex AI)** — Primary default provider.
   - **Replicate:** Wan 2.1 (`wan-video/wan-2.1-t2v-14b`), MiniMax (`minimax/video-01`), Kling.
   - **Fal.ai & Luma Ray:** High-speed fallbacks.
 * **Keyframe-First Two-Stage Generation:**

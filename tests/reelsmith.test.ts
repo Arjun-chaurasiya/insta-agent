@@ -12,7 +12,7 @@ import { generateCharacterBible } from '../src/story/character-bible.js';
 import { SpeechAligner } from '../src/story/speech-aligner.js';
 import { fitFootageToDuration, probeVideo, normalizeHindiTextForTTS, VOICE_MASTER_AF, emotionForScene, splitHindiSentences } from '../src/story/footage.js';
 import { AIVideoProviderRegistry, buildCinematicScenePrompt, buildKeyframePrompt, buildNegativePrompt, colourName, veoDurationSeconds, VISUAL_STYLES } from '../src/story/ai-video-provider.js';
-import { AnimationQualityGate } from '../src/story/animation-quality-gate.js';
+import { AnimationQualityGate, analyzeMotion } from '../src/story/animation-quality-gate.js';
 import { StoryAnalyzer } from '../src/story/story-analyzer.js';
 import { MultiCharacterRenderer } from '../src/story/multi-character-renderer.js';
 import { sanitizeAndParseJson, createFallbackStoryScript, findNextPendingRamayanaStory, distributeNarrationIntoScenes } from '../src/story-agent.js';
@@ -652,6 +652,16 @@ async function runReelsmithTests() {
     assert(VOICE_MASTER_AF.includes('220'), 'Mastering filter includes 220Hz warmth enhancement');
     assert(VOICE_MASTER_AF.includes('acompressor'), 'Mastering filter includes dynamic compressor');
     assert(VOICE_MASTER_AF.includes('loudnorm'), 'Mastering filter includes EBU R128 loudness normalization');
+
+    // 2a. Motion analysis: frozen runs and static reels must be caught with timestamps
+    const still = Array.from({ length: 20 }, () => new Uint8Array(100).fill(120));
+    const moving = Array.from({ length: 20 }, (_, i) => new Uint8Array(100).fill(i * 10));
+    const stillMotion = analyzeMotion(still, 5);
+    assert(stillMotion.movingFraction === 0 && stillMotion.frozenSegments.length === 1, 'Motion: identical frames are reported as frozen');
+    assert(analyzeMotion(moving, 5).movingFraction === 1 && analyzeMotion(moving, 5).frozenSegments.length === 0, 'Motion: changing frames are moving, not frozen');
+    const half = [...moving.slice(0, 10), ...Array.from({ length: 10 }, () => new Uint8Array(100).fill(90))];
+    const halfMotion = analyzeMotion(half, 5);
+    assert(halfMotion.frozenSegments.length === 1 && halfMotion.frozenSegments[0].startSec > 1.5, 'Motion: frozen stretch in the second half gets its start time');
 
     // 2b. Expressive narration: emotion from the scene plan, sentence split for per-line prosody
     assert(emotionForScene('CLIMAX_TURNING_POINT', ['Terrified and trembling']) === 'tense', 'Emotion: fear in character state overrides beat');

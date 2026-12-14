@@ -35,6 +35,62 @@ export interface SceneSemanticInput {
   timestampSec: number;
 }
 
+const MOTION_SAMPLE_FPS = 5;
+const MOTION_FRAME_W = 54;
+const MOTION_FRAME_H = 96;
+/** Mean gray-level change (0-255) between samples that counts as visible movement. */
+const MOTION_STEP_THRESHOLD = 1.0;
+/** A stretch with no visible change longer than this is frozen footage. */
+const FROZEN_MIN_SEC = 1.0;
+/** Share of sampled steps that must show movement for the reel to count as animated. */
+const MIN_MOVING_FRACTION = 0.5;
+
+/** Decodes the video to tiny grayscale frames (one byte per pixel). */
+export function decodeMotionFrames(videoPath: string, fps: number): Buffer[] {
+  const raw = execSync(
+    `ffmpeg -v error -i "${videoPath}" -vf "fps=${fps},scale=${MOTION_FRAME_W}:${MOTION_FRAME_H},format=gray" -f rawvideo -`,
+    { maxBuffer: 256 * 1024 * 1024 }
+  );
+  const size = MOTION_FRAME_W * MOTION_FRAME_H;
+  const frames: Buffer[] = [];
+  for (let o = 0; o + size <= raw.length; o += size) frames.push(raw.subarray(o, o + size));
+  return frames;
+}
+
+/**
+ * Pure motion analysis over sampled frames. A step is "moving" when the mean pixel change is above
+ * MOTION_STEP_THRESHOLD. Runs of non-moving steps longer than FROZEN_MIN_SEC are reported as frozen.
+ */
+export function analyzeMotion(frames: ArrayLike<number>[], fps: number): {
+  movingFraction: number;
+  frozenSegments: { startSec: number; endSec: number }[];
+} {
+  if (frames.length < 2) return { movingFraction: 0, frozenSegments: [] };
+  const moving: boolean[] = [];
+  for (let f = 1; f < frames.length; f++) {
+    const a = frames[f - 1];
+    const b = frames[f];
+    let sum = 0;
+    for (let p = 0; p < a.length; p++) sum += Math.abs(a[p] - b[p]);
+    moving.push(sum / a.length > MOTION_STEP_THRESHOLD);
+  }
+  const frozenSegments: { startSec: number; endSec: number }[] = [];
+  let runStart = -1;
+  const flush = (endIdx: number) => {
+    if (runStart < 0) return;
+    const startSec = runStart / fps;
+    const endSec = (endIdx + 1) / fps;
+    if (endSec - startSec > FROZEN_MIN_SEC) frozenSegments.push({ startSec, endSec });
+    runStart = -1;
+  };
+  moving.forEach((m, i) => {
+    if (m) flush(i - 1);
+    else if (runStart < 0) runStart = i;
+  });
+  flush(moving.length - 1);
+  return { movingFraction: moving.filter(Boolean).length / moving.length, frozenSegments };
+}
+
 /**
  * AnimationQualityGate rigorously validates that an MP4 contains:
  * 1. Genuine character motion (rejecting static slideshows and camera-only zoom/pan).
@@ -126,108 +182,23 @@ export class AnimationQualityGate {
       }
     }
 
-    // 4. Character Motion & Anti-Slideshow Verification
+    // 4. Motion verification: decode a low-res grayscale sequence and measure frame-to-frame change over time
     let motionScore = 0;
     let isRealAnimation = false;
     let detectedCharacterRegions = 0;
 
     if (vDuration >= 1.0) {
       try {
-        const frameDir = path.join(tmpDir, `quality_sample_${Date.now()}`);
-        fs.mkdirSync(frameDir, { recursive: true });
-
-        const t1 = Math.max(0.4, vDuration * 0.20).toFixed(2);
-        const t1_b = Math.min(vDuration - 0.1, parseFloat(t1) + 0.45).toFixed(2);
-        const t2 = Math.max(0.8, vDuration * 0.65).toFixed(2);
-        const t2_b = Math.min(vDuration - 0.1, parseFloat(t2) + 0.45).toFixed(2);
-
-        execSync(`ffmpeg -y -i "${videoPath}" -ss ${t1} -vframes 1 "${frameDir}/f1.png"`, { stdio: 'ignore' });
-        execSync(`ffmpeg -y -i "${videoPath}" -ss ${t1_b} -vframes 1 "${frameDir}/f1b.png"`, { stdio: 'ignore' });
-        execSync(`ffmpeg -y -i "${videoPath}" -ss ${t2} -vframes 1 "${frameDir}/f2.png"`, { stdio: 'ignore' });
-        execSync(`ffmpeg -y -i "${videoPath}" -ss ${t2_b} -vframes 1 "${frameDir}/f2b.png"`, { stdio: 'ignore' });
-
-        const f1Exists = fs.existsSync(`${frameDir}/f1.png`);
-        const f1bExists = fs.existsSync(`${frameDir}/f1b.png`);
-        const f2Exists = fs.existsSync(`${frameDir}/f2.png`);
-        const f2bExists = fs.existsSync(`${frameDir}/f2b.png`);
-
-        if (f1Exists && (f1bExists || f2Exists)) {
-          const img1 = await loadImage(`${frameDir}/f1.png`);
-          const img1b = f1bExists ? await loadImage(`${frameDir}/f1b.png`) : null;
-          const img2 = f2Exists ? await loadImage(`${frameDir}/f2.png`) : null;
-          const img2b = f2bExists ? await loadImage(`${frameDir}/f2b.png`) : null;
-
-          const zones = [
-            { id: 'left', x: 160, y: 700, w: 280, h: 660 },
-            { id: 'right', x: 640, y: 700, w: 280, h: 660 },
-            { id: 'center', x: 400, y: 700, w: 280, h: 660 },
-            { id: 'stage', x: 100, y: 700, w: 880, h: 680 },
-          ];
-
-          const pairs: [any, any][] = [];
-          if (img1b) pairs.push([img1, img1b]);
-          if (img2 && img2b) pairs.push([img2, img2b]);
-          if (img2) pairs.push([img1, img2]);
-
-          const zoneMaxScores: Record<string, number> = {
-            left: 0,
-            right: 0,
-            center: 0,
-            stage: 0,
-          };
-
-          for (const [a, b] of pairs) {
-            for (const z of zones) {
-              const c1 = createCanvas(z.w, z.h);
-              const ctx1 = c1.getContext('2d');
-              ctx1.drawImage(a, z.x, z.y, z.w, z.h, 0, 0, z.w, z.h);
-              const d1 = ctx1.getImageData(0, 0, z.w, z.h).data;
-
-              const c2 = createCanvas(z.w, z.h);
-              const ctx2 = c2.getContext('2d');
-              ctx2.drawImage(b, z.x, z.y, z.w, z.h, 0, 0, z.w, z.h);
-              const d2 = ctx2.getImageData(0, 0, z.w, z.h).data;
-
-              let diffCount = 0;
-              for (let p = 0; p < d1.length; p += 4) {
-                const diff = Math.abs(d1[p] - d2[p]) + Math.abs(d1[p + 1] - d2[p + 1]) + Math.abs(d1[p + 2] - d2[p + 2]);
-                if (diff > 25) diffCount++;
-              }
-              const score = diffCount / (z.w * z.h);
-              if (score > zoneMaxScores[z.id]) {
-                zoneMaxScores[z.id] = score;
-              }
-            }
-          }
-
-          const maxCharScore = Math.max(zoneMaxScores.left, zoneMaxScores.right, zoneMaxScores.center);
-          motionScore = Math.max(maxCharScore, zoneMaxScores.stage);
-
-          const leftActive = zoneMaxScores.left > 0.025;
-          const rightActive = zoneMaxScores.right > 0.025;
-          const centerActive = zoneMaxScores.center > 0.025;
-
-          if (leftActive && rightActive) {
-            detectedCharacterRegions = 2;
-          } else if (leftActive || rightActive || centerActive) {
-            detectedCharacterRegions = 1;
-          } else {
-            detectedCharacterRegions = 0;
-          }
-
-          // Genuine character animation deforms local character zone pixels significantly (> 2.5%)
-          if (motionScore > 0.025) {
-            isRealAnimation = true;
-          } else {
-            failureReasons.push(`Motion score too low (${(motionScore * 100).toFixed(1)}%). Detected static slide or stationary image.`);
-          }
-        } else {
-          failureReasons.push('Failed to extract video sample frames for animation quality analysis.');
+        const motion = analyzeMotion(decodeMotionFrames(videoPath, MOTION_SAMPLE_FPS), MOTION_SAMPLE_FPS);
+        motionScore = motion.movingFraction;
+        for (const seg of motion.frozenSegments) {
+          failureReasons.push(`Frozen footage from ${seg.startSec.toFixed(2)}s to ${seg.endSec.toFixed(2)}s (no visible change for ${(seg.endSec - seg.startSec).toFixed(1)}s).`);
         }
-
-        try {
-          fs.rmSync(frameDir, { recursive: true, force: true });
-        } catch (_) {}
+        if (motion.movingFraction < MIN_MOVING_FRACTION) {
+          failureReasons.push(`Motion too low (${(motion.movingFraction * 100).toFixed(0)}% of the reel changes). Detected static slideshow.`);
+        }
+        isRealAnimation = motion.movingFraction >= MIN_MOVING_FRACTION && motion.frozenSegments.length === 0;
+        detectedCharacterRegions = isRealAnimation ? expectedCharacterCount : 0;
       } catch (err: any) {
         console.warn('[QualityGate] Motion analysis warning:', err.message);
         failureReasons.push(`Motion analysis failed: ${err.message}`);

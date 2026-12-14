@@ -1,6 +1,5 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { execSync } from 'child_process';
 import axios from 'axios';
 import { CONFIG } from '../config.js';
 import {
@@ -21,7 +20,6 @@ import {
   VISUAL_STYLES,
   sanitizePromptForSafety,
 } from '../../story/ai-video-provider.js';
-import { KeyframeDesigner } from '../../story/keyframe-designer.js';
 import { synthesizeSpeech, VOICE_MASTER_AF } from '../../story/footage.js';
 import { WhisperAligner, WhisperWordTiming } from '../../story/whisper-aligner.js';
 import { RemotionReelRenderer } from '../../remotion/renderer.js';
@@ -252,27 +250,8 @@ export class MysteryProducer {
         const res = await registry.generateSceneFootage(req, outputDir);
         clipPaths.push(res.localPath);
       } catch (err: any) {
-        console.warn(`[MysteryProducer] Scene ${i + 1} primary generation notice: ${err.message}. Using cinematic keyframe camera-motion fallback...`);
-        try {
-          const designer = new KeyframeDesigner();
-          const keyframePath = await designer.generateAnchorKeyframe({
-            sceneIndex: i,
-            prompt: sanitizePromptForSafety(sc.visualPrompt),
-            theme: script.headline,
-            aspectRatio: '9:16',
-            outputDir,
-          });
-          const fallbackClip = path.join(outputDir, `mystery_clip_${i}_fallback.mp4`);
-          const duration = Math.max(5, sc.durationSec);
-          execSync(
-            `ffmpeg -y -loop 1 -i "${keyframePath}" -vf "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,zoompan=z='min(zoom+0.0015,1.15)':d=${Math.round(duration * 30)}:s=1080x1920:fps=30" -t ${duration.toFixed(2)} -c:v libx264 -pix_fmt yuv420p "${fallbackClip}"`,
-            { stdio: 'ignore' }
-          );
-          clipPaths.push(fallbackClip);
-          console.log(`[MysteryProducer] ✓ Scene ${i + 1} recovered via keyframe camera-motion!`);
-        } catch (fallbackErr: any) {
-          throw new Error(`Failed to generate Scene ${i + 1}: ${fallbackErr.message}`);
-        }
+        // No still-image substitute: a scene without generated video fails the run (see AGENTS.md rule 7)
+        throw new Error(`Failed to generate Scene ${i + 1} video: ${err.message}`);
       }
     }
 
