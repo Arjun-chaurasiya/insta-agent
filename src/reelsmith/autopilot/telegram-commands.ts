@@ -4,7 +4,7 @@ import { autopilot } from './autopilot-orchestrator.js';
 import { AUTOPILOT } from './config.js';
 import * as drafts from './drafts.js';
 
-const SHORT: Record<string, string> = { TECH_MEME_CHANNEL: 'tech', STORY_CHANNEL: 'story' };
+const SHORT: Record<string, string> = { TECH_MEME_CHANNEL: 'tech', STORY_CHANNEL: 'story', MYSTERY_CHANNEL: 'mystery' };
 
 function trendLines(rows: any[]): string {
   if (!rows.length) return 'None yet.';

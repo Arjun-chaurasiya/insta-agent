@@ -1,4 +1,4 @@
-export type ChannelType = 'TECH_MEME_CHANNEL' | 'STORY_CHANNEL';
+export type ChannelType = 'TECH_MEME_CHANNEL' | 'STORY_CHANNEL' | 'MYSTERY_CHANNEL';
 
 export interface PostPerformance {
   id: string;

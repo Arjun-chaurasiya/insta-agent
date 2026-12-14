@@ -10,12 +10,14 @@ const UA = 'Reelsmith-TrendScout/1.0 (+https://github.com/Arjun-chaurasiya/insta
 export const NICHE_QUERIES: Record<ChannelType, string[]> = {
   TECH_MEME_CHANNEL: ['new AI tools', 'AI news', 'programmer humor', 'software engineer life', 'corporate office comedy', 'tech explained', 'startup news'],
   STORY_CHANNEL: ['रामायण कहानी', 'hindi moral story animation', 'hindu mythology story', 'hindi kahani cartoon', 'inspirational hindi story', 'panchatantra story'],
+  MYSTERY_CHANNEL: ['space mysteries unexplained', 'historical mysteries ancient civilizations', 'science discoveries secrets', 'ocean mysteries deep sea', 'unsolved mysteries true stories', 'psychology dark facts', 'universe black hole mystery'],
 };
 
 /** Cheap keyword pre-filter used before any paid analysis. */
 export const NICHE_KEYWORDS: Record<ChannelType, RegExp> = {
   TECH_MEME_CHANNEL: /\b(ai|gpt|llms?|claude|gemini|openai|agents?|chips?|robots?|tech\w*|software|develop\w*|programm\w*|coders?|coding|code|engineer\w*|startups?|apps?|google|apple|microsoft|nvidia|meta|office|boss|corporate|jobs?|layoffs?|salary|cyber\w*|data|cloud|linux|python|javascript)\b/i,
   STORY_CHANNEL: /\b(ram|ramayan\w*|sita|hanuman|ravan\w*|lakshman|krishna|shiv\w*|ganesh\w*|mahabharat\w*|mytholog\w*|hindu\w*|moral|kahani|stor(?:y|ies)|panchatantra|akbar|birbal|devotion\w*|bhakti|temple|diwali|festival)\b|कहानी|राम|सीता|हनुमान|कृष्ण|शिव/i,
+  MYSTERY_CHANNEL: /\b(space|universe|galaxy|black\s*hole|alien\s*signal|planet|cosmos|nasa|isro|mysteri\w*|unsolved|disappear\w*|ancient|civiliz\w*|archaeolog\w*|pyramid|lost\s*city|ocean|abyss|deep\s*sea|psycholog\w*|brain|mind|scientific|secret|discovery|shocking\s*facts?)\b|रहस्य|अंतरिक्ष|ब्रह्मांड|ब्लैक\s*होल|इतिहास|सभ्यता|समुद्र|खोज/i,
 };
 
 function isoDurationToSec(d: string | undefined): number | null {
@@ -171,6 +173,7 @@ export class GoogleTrendsSource implements TrendSource {
 const SUBREDDITS: Record<ChannelType, string[]> = {
   TECH_MEME_CHANNEL: ['ProgrammerHumor', 'artificial', 'technology'],
   STORY_CHANNEL: ['hinduism', 'IndianMythology'],
+  MYSTERY_CHANNEL: ['UnsolvedMysteries', 'space', 'history', 'Damnthatsinteresting', 'science'],
 };
 
 /**

@@ -1,11 +1,12 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { CONFIG } from '../config.js';
+import { ChannelType } from '../types.js';
 
 export interface DraftItem {
   id: string;
   topic: string;
-  channel: 'TECH_MEME_CHANNEL' | 'STORY_CHANNEL';
+  channel: ChannelType;
   format: 'REEL' | 'IMAGE_MEME';
   videoPath?: string;
   imagePath?: string;

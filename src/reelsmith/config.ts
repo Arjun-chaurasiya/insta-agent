@@ -25,6 +25,15 @@ export const CONFIG = {
       accessToken: process.env.KAHANI_ACCESS_TOKEN || '',
       voice: process.env.HINDI_VOICE || 'hi-IN-SwaraNeural',
     },
+    mystery: {
+      name: 'MysteryVerse Hindi',
+      handle: process.env.MYSTERY_HANDLE || '@mysteryversehindi',
+      igUserId: process.env.MYSTERY_IG_USER_ID || '',
+      fbPageId: process.env.MYSTERY_FB_PAGE_ID || '',
+      accessToken: process.env.MYSTERY_ACCESS_TOKEN || '',
+      voice: process.env.MYSTERY_VOICE_NAME || 'hi-IN-MadhurNeural', // Deep documentary narrator voice
+      mode: (process.env.MYSTERY_MODE || 'APPROVAL') as 'APPROVAL' | 'AUTOPILOT',
+    },
   },
   meta: {
     apiVersion: 'v22.0',
@@ -42,6 +51,10 @@ export const CONFIG = {
     trendsFile: path.resolve('data/reelsmith/trend_database.json'),
     learningMatrixFile: path.resolve('data/reelsmith/learning_matrix.json'),
     improvementsFile: path.resolve('data/reelsmith/repo_improvements.json'),
+    mysteryDatabaseFile: path.resolve('data/reelsmith/mystery_content_database.json'),
+    mysteryCalendarFile: path.resolve('reports/MYSTERY_CONTENT_CALENDAR.md'),
+    mysteryCostReportFile: path.resolve('reports/MYSTERY_COST_REPORT.md'),
+    mysteryLatestReport: path.resolve('reports/LATEST_MYSTERY_RUN.md'),
   },
   server: {
     port: parseInt(process.env.PORT || '3000', 10),

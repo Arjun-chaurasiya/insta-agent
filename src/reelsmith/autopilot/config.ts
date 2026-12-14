@@ -3,7 +3,7 @@ import { ChannelType } from '../types.js';
 
 dotenv.config();
 
-export const CHANNELS: ChannelType[] = ['TECH_MEME_CHANNEL', 'STORY_CHANNEL'];
+export const CHANNELS: ChannelType[] = ['TECH_MEME_CHANNEL', 'STORY_CHANNEL', 'MYSTERY_CHANNEL'];
 
 export type ScoreComponent = 'velocity' | 'engagement' | 'relevance' | 'quality' | 'feasibility' | 'freshness';
 
@@ -121,14 +121,17 @@ export function loadAutopilotConfig(env: NodeJS.ProcessEnv = process.env): Autop
     maxDailyPosts: {
       TECH_MEME_CHANNEL: int('MAX_DAILY_POSTS_TECH', 2, 0, 25),
       STORY_CHANNEL: int('MAX_DAILY_POSTS_STORY', 2, 0, 25),
+      MYSTERY_CHANNEL: int('MAX_DAILY_POSTS_MYSTERY', 1, 0, 25),
     },
     maxDailyProductions: {
       TECH_MEME_CHANNEL: int('MAX_DAILY_PRODUCTIONS_TECH', 3, 0, 50),
       STORY_CHANNEL: int('MAX_DAILY_PRODUCTIONS_STORY', 3, 0, 50),
+      MYSTERY_CHANNEL: int('MAX_DAILY_PRODUCTIONS_MYSTERY', 2, 0, 50),
     },
     dailyBudgetUsd: {
       TECH_MEME_CHANNEL: num('DAILY_BUDGET_USD_TECH', 10, 0, 10000),
       STORY_CHANNEL: num('DAILY_BUDGET_USD_STORY', 10, 0, 10000),
+      MYSTERY_CHANNEL: num('DAILY_BUDGET_USD_MYSTERY', 10, 0, 10000),
     },
     monthlyBudgetUsd: num('MONTHLY_BUDGET_USD', 0, 0, 100000),
     minPostIntervalMin: int('MIN_POST_INTERVAL_MINUTES', 180, 0, 10080),
@@ -143,11 +146,13 @@ export function loadAutopilotConfig(env: NodeJS.ProcessEnv = process.env): Autop
     referenceAccounts: {
       TECH_MEME_CHANNEL: list(env.REFERENCE_ACCOUNTS_TECH, []),
       STORY_CHANNEL: list(env.REFERENCE_ACCOUNTS_STORY, []),
+      MYSTERY_CHANNEL: list(env.REFERENCE_ACCOUNTS_MYSTERY, []),
     },
     // Instagram allows 30 unique hashtag searches per account per 7 days, so keep these lists short and stable
     hashtags: {
       TECH_MEME_CHANNEL: list(env.TREND_HASHTAGS_TECH, ['aitools', 'artificialintelligence', 'programmerhumor', 'developermemes', 'technews', 'corporatehumor']),
       STORY_CHANNEL: list(env.TREND_HASHTAGS_STORY, ['ramayan', 'hindustories', 'moralstories', 'kahani', 'hindumythology', 'animatedstory']),
+      MYSTERY_CHANNEL: list(env.TREND_HASHTAGS_MYSTERY, ['space', 'mystery', 'sciencefacts', 'unsolvedmysteries', 'hindifacts', 'ancienthistory']),
     },
     youtubeApiKey: env.YOUTUBE_API_KEY || '',
     apiToken: env.AUTOPILOT_API_TOKEN || '',

@@ -1,0 +1,142 @@
+import assert from 'assert';
+import * as fs from 'fs';
+import * as path from 'path';
+import { MysteryDatabase } from '../src/reelsmith/mystery/mystery-database.js';
+import { MysteryCalendar, WEEKLY_SCHEDULE } from '../src/reelsmith/mystery/mystery-calendar.js';
+import { MysteryQualityGate } from '../src/reelsmith/mystery/mystery-quality-gate.js';
+import { MysteryProducer } from '../src/reelsmith/mystery/mystery-producer.js';
+import { CONFIG } from '../src/reelsmith/config.js';
+import { MysteryTopic, MysteryScript } from '../src/reelsmith/mystery/types.js';
+
+async function runMysteryVerseTests() {
+  console.log(`\n============================================================`);
+  console.log(`   🌌 RUNNING MYSTERYVERSE HINDI VERIFICATION SUITE`);
+  console.log(`============================================================\n`);
+
+  // --- Test 1: Configuration & Channel Setup ---
+  console.log('[Test 1] Testing MysteryVerse Channel Configuration...');
+  assert(CONFIG.accounts.mystery.name === 'MysteryVerse Hindi', 'Channel name is MysteryVerse Hindi');
+  assert(CONFIG.accounts.mystery.handle.includes('mystery'), 'Handle is configured');
+  assert(CONFIG.accounts.mystery.voice === 'hi-IN-MadhurNeural', 'Default voice is deep documentary hi-IN-MadhurNeural');
+  console.log('  ✓ PASS: MysteryVerse configuration verified.');
+
+  // --- Test 2: Persistent Content Database & Duplicate Prevention ---
+  console.log('[Test 2] Testing Mystery Database & Duplicate Topic Prevention...');
+  const db = new MysteryDatabase();
+  const initialData = db.getDatabase();
+  assert(typeof initialData.channelMode === 'string', 'Channel mode is stored in DB');
+  assert(Array.isArray(initialData.publishedTopics), 'Published topics list exists');
+
+  // Test Duplicate Detection
+  const testTitle = 'क्या ब्लैक होल इंसान को जिंदा निगल सकता है?';
+  db.recordPublishedTopic(
+    {
+      id: 'test_top_1',
+      title: testTitle,
+      headline: testTitle,
+      category: 'SPACE',
+      curiosityScore: 95,
+      audienceRelevanceScore: 90,
+      uniquenessScore: 90,
+      factualReliabilityScore: 95,
+      storytellingPotentialScore: 90,
+      visualGenerationScore: 90,
+      trendRelevanceScore: 85,
+      totalScore: 92,
+      hookConcept: testTitle,
+      whyItStopsTheScroll: 'High curiosity',
+      factCheck: {
+        verifiedFacts: ['Black holes possess intense gravitational pull'],
+        scientificTheories: ['Spaghettification'],
+        historicalInterpretations: [],
+        unverifiedClaims: [],
+        speculation: [],
+      },
+      citations: ['NASA'],
+      status: 'PUBLISHED',
+      discoveredAt: new Date().toISOString(),
+    },
+    {
+      cost: { videoGenerationUsd: 0.60, geminiTokensUsd: 0.005, ttsSynthesisUsd: 0, totalCostUsd: 0.605, currency: 'USD', timestamp: new Date().toISOString() },
+      qualityScore: 92,
+    }
+  );
+
+  assert(db.isDuplicateTopic('क्या ब्लैक होल इंसान को जिंदा निगल सकता है?'), 'Identifies exact duplicate topic');
+  assert(db.isDuplicateTopic('ब्लैक होल इंसान को निगल सकता है'), 'Identifies high similarity duplicate topic');
+  assert(!db.isDuplicateTopic('Mariana Trench Abyssal Discovery 2026'), 'Allows non-duplicate topic');
+  console.log('  ✓ PASS: Persistent database and duplicate prevention verified.');
+
+  // --- Test 3: Channel Mode Toggle ---
+  console.log('[Test 3] Testing Channel Mode (APPROVAL vs AUTOPILOT)...');
+  db.setChannelMode('APPROVAL');
+  assert(db.getChannelMode() === 'APPROVAL', 'Channel mode successfully set to APPROVAL');
+  db.setChannelMode('AUTOPILOT');
+  assert(db.getChannelMode() === 'AUTOPILOT', 'Channel mode successfully set to AUTOPILOT');
+  console.log('  ✓ PASS: Mode toggle verified.');
+
+  // --- Test 4: 7-Day Category Calendar Distribution ---
+  console.log('[Test 4] Testing 7-Day Content Rotation Calendar...');
+  const calendar = new MysteryCalendar();
+  assert(WEEKLY_SCHEDULE.length === 7, 'Calendar has exactly 7 days mapped');
+  
+  // Verify specific days
+  const monday = new Date('2026-12-14T12:00:00Z'); // 2026-12-14 is Monday
+  assert(calendar.getCategoryForDate(monday) === 'SPACE', 'Monday maps to SPACE mysteries');
+
+  const plans = calendar.generateSevenDayPlan();
+  assert(plans.length === 7, 'Generates full 7-day schedule');
+  assert(fs.existsSync(CONFIG.paths.mysteryCalendarFile), 'Exports MYSTERY_CONTENT_CALENDAR.md');
+  console.log('  ✓ PASS: 7-Day calendar rotation verified.');
+
+  // --- Test 5: Quality Gate Evaluation ---
+  console.log('[Test 5] Testing Mystery Quality Gate Evaluator...');
+  const qGate = new MysteryQualityGate();
+  const mockScript: MysteryScript = {
+    topicId: 'top_1',
+    headline: 'ब्लैक होल का रहस्य',
+    category: 'SPACE',
+    hook: 'क्या ब्लैक होल में समय रुक जाता है?',
+    mysteryIntro: 'वैज्ञानिक मानते हैं...',
+    contextBackground: '1915 में आइंस्टीन ने...',
+    interestingFacts: ['अत्यधिक गुरुत्वाकर्षण'],
+    suspenseDevelopment: 'घटना क्षितिज पर क्या होता है?',
+    scientificOrHistoricalExplanation: 'भौतिकी के नियम...',
+    satisfyingConclusion: 'यही ब्रह्मांड का सबसे बड़ा रहस्य है।',
+    callToAction: 'क्या आप ब्लैक होल में जाना चाहेंगे? कमेंट करें!',
+    fullNarration: 'क्या ब्लैक होल में समय रुक जाता है? अत्यधिक गुरुत्वाकर्षण के कारण प्रकाश भी वापस नहीं लौट सकता। वैज्ञानिक मानते हैं कि इवेंट होराइजन पर समय की गति धीमी हो जाती है। यही ब्रह्मांड का सबसे बड़ा रहस्य है। क्या आप ब्लैक होल में जाना चाहेंगे? कमेंट करें!',
+    scenes: [],
+    targetDurationSec: 50,
+  };
+
+  // Test missing video rejection
+  const report = qGate.evaluate('/tmp/non_existent.mp4', '/tmp/non_existent.wav', mockScript, []);
+  assert(!report.passed, 'Rejects missing media');
+  assert(report.failingComponents.includes('video_render_missing'), 'Flags missing video');
+  assert(report.failingComponents.includes('audio_file_missing_or_silent'), 'Flags missing audio');
+  console.log('  ✓ PASS: Quality gate safeguards verified.');
+
+  // --- Test 6: Cost Report Generation ---
+  console.log('[Test 6] Testing Cost-Aware Reporting & Dashboard...');
+  db.updateCostReport();
+  assert(fs.existsSync(CONFIG.paths.mysteryCostReportFile), 'Generates MYSTERY_COST_REPORT.md');
+  const reportContent = fs.readFileSync(CONFIG.paths.mysteryCostReportFile, 'utf-8');
+  assert(reportContent.includes('MysteryVerse Hindi'), 'Cost report contains channel branding');
+  assert(reportContent.includes('Cumulative Production Expenditure'), 'Cost report tracks expenditure');
+  console.log('  ✓ PASS: Cost tracking dashboard verified.');
+
+  // --- Test 7: Producer Instantiation & Interface ---
+  console.log('[Test 7] Testing MysteryProducer Engine Interface...');
+  const producer = new MysteryProducer();
+  assert(typeof producer.produceReel === 'function', 'MysteryProducer exposes produceReel');
+  console.log('  ✓ PASS: MysteryProducer engine verified.');
+
+  console.log(`\n============================================================`);
+  console.log(`   🎉 ALL MYSTERYVERSE HINDI TESTS PASSED (7/7)`);
+  console.log(`============================================================\n`);
+}
+
+runMysteryVerseTests().catch(err => {
+  console.error('MysteryVerse Test Suite Error:', err);
+  process.exit(1);
+});

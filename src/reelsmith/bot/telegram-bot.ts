@@ -8,11 +8,16 @@ import dotenv from 'dotenv';
 import { ReelDeconstructor, ReelDeconstruction } from '../research/reel-deconstructor.js';
 import { TrendSynthesizer } from '../engine/trend-synthesizer.js';
 import { ChannelType } from '../types.js';
+import { CONFIG } from '../config.js';
 import { CodeEngineer } from './code-engineer.js';
 import { AIVideoProviderRegistry } from '../../story/ai-video-provider.js';
 import { handleAutopilotCommand } from '../autopilot/telegram-commands.js';
 import { hasCommandCenterBuild, mountCommandCenter } from '../dashboard/server.js';
 import { scheduler } from '../autopilot/autopilot-scheduler.js';
+import { MysteryDatabase } from '../mystery/mystery-database.js';
+import { MysteryCalendar } from '../mystery/mystery-calendar.js';
+import { MysteryResearcher } from '../mystery/mystery-researcher.js';
+import { MysteryProducer } from '../mystery/mystery-producer.js';
 
 const TELEGRAM_MAX_MESSAGE = 4000; // API hard limit is 4096
 const PUBLIC_MEDIA_EXT = /\.(mp4|mov|jpe?g|png|webp)$/i;
@@ -30,22 +35,28 @@ export function autoDetectChannel(deconstruction: ReelDeconstruction, userText =
     .replace(/https?:\/\/\S+/gi, ' ')
     .toLowerCase();
 
-  const techSignals = /\b(tech|code|coding|software|developer|programming|gadget|iphone|android|computer|gpu|cpu|chip|robot|robotics|ai|model|server|cloud|github|python|javascript|engineer|engineering|bridge|construction|megastructure|tunnel|infrastructure|dam|skyscraper|machine|physics|space|quantum|science|bug|deploy|linux|docker)\b|तकनीक|सॉफ्टवेयर|इंजीनियर|कंप्यूटर|रोबोट|कोडिंग|मशीन|विज्ञान/;
+  const techSignals = /\b(tech|code|coding|software|developer|programming|gadget|iphone|android|computer|gpu|cpu|chip|robot|robotics|ai|model|server|cloud|github|python|javascript|engineer|engineering|bridge|construction|megastructure|tunnel|infrastructure|dam|skyscraper|machine|bug|deploy|linux|docker)\b|तकनीक|सॉफ्टवेयर|इंजीनियर|कंप्यूटर|रोबोट|कोडिंग|मशीन/;
 
   const storySignals = /\b(cartoon|animation|animated|anime|pixar|disney|animal|animals|monkey|gadha|donkey|horse|tiger|lion|cat|dog|bird|kid|kids|child|children|funny|comedy|joke|chutkule|kahani|story|katha|moral|fable|tale|panchatantra|mythology|ram|ramayan|krishna|hanuman|shiva|mahadev|mandir|temple|dharma|bhagwan|sanatan|god|spiritual|maa|mother|father|parents|family|emotional|pyaar|seekh|sanskar|gyan|wisdom)\b|कहानी|कथा|किस्सा|कार्टून|एनिमेशन|जानवर|बंदर|गधा|घोड़ा|शेर|बच्चे|सीख|ज्ञान|मजाकिया|हंसी|भगवान|राम|कृष्ण|हनुमान|माँ|माता|पिता|संस्कार|प्यार/;
 
+  const mysterySignals = /\b(space|universe|galaxy|black\s*hole|alien|planet|cosmos|nasa|isro|mysteri\w*|unsolved|disappear\w*|ancient|civiliz\w*|archaeolog\w*|pyramid|atlantis|ocean|abyss|deep\s*sea|psycholog\w*|brain|quantum|dark\s*matter|bermuda|voynich)\b|अंतरिक्ष|ब्रह्मांड|ब्लैक\s*होल|ग्रह|रहस्य|गायब|सभ्यता|पिरामिड|समुद्र|गहराई|मनोविज्ञान|वैज्ञानिक/;
+
   const hasTech = techSignals.test(text);
   const hasStory = storySignals.test(text);
+  const hasMystery = mysterySignals.test(text);
 
-  if (hasStory && !hasTech) return 'STORY_CHANNEL';
-  if (hasTech && !hasStory) return 'TECH_MEME_CHANNEL';
+  if (hasMystery && !hasTech && !hasStory) return 'MYSTERY_CHANNEL';
+  if (hasStory && !hasTech && !hasMystery) return 'STORY_CHANNEL';
+  if (hasTech && !hasStory && !hasMystery) return 'TECH_MEME_CHANNEL';
 
-  // If both or neither match, check counts
+  // If multiple match, check match counts
   const techMatches = (text.match(new RegExp(techSignals, 'g')) || []).length;
   const storyMatches = (text.match(new RegExp(storySignals, 'g')) || []).length;
+  const mysteryMatches = (text.match(new RegExp(mysterySignals, 'g')) || []).length;
 
-  if (storyMatches > techMatches) return 'STORY_CHANNEL';
-  if (techMatches > storyMatches) return 'TECH_MEME_CHANNEL';
+  if (mysteryMatches > techMatches && mysteryMatches > storyMatches) return 'MYSTERY_CHANNEL';
+  if (storyMatches > techMatches && storyMatches > mysteryMatches) return 'STORY_CHANNEL';
+  if (techMatches > storyMatches && techMatches > mysteryMatches) return 'TECH_MEME_CHANNEL';
 
   // Default to story channel for animated content, tech for others
   return deconstruction.visualStyle?.artStyle === '3D_ANIMATION' ? 'STORY_CHANNEL' : 'TECH_MEME_CHANNEL';
@@ -405,6 +416,38 @@ export class TelegramViralBot {
       return;
     }
 
+    if (lower === 'mystery' || lower === '3' || lower === '/clone_mystery') {
+      await this.requestChannelRun(chatId, 'MYSTERY_CHANNEL');
+      return;
+    }
+
+    // MysteryVerse Hindi Commands
+    if (text === '/mystery_status' || text === '/mystery') {
+      await this.sendMysteryStatus(chatId);
+      return;
+    }
+
+    if (text === '/mystery_next') {
+      await this.sendMysteryNextTopic(chatId);
+      return;
+    }
+
+    if (text === '/mystery_calendar') {
+      await this.sendMysteryCalendar(chatId);
+      return;
+    }
+
+    if (text.startsWith('/mystery_generate')) {
+      const customTopic = text.replace(/^\/mystery_generate\s*/i, '').trim() || undefined;
+      await this.triggerMysteryGeneration(chatId, customTopic);
+      return;
+    }
+
+    if (text === '/mystery_mode') {
+      await this.toggleMysteryMode(chatId);
+      return;
+    }
+
     // Check for Instagram / Video URL
     const urlMatch = text.match(/https?:\/\/(www\.)?(instagram\.com|youtube\.com|tiktok\.com)\S+/i);
     if (urlMatch) {
@@ -415,6 +458,8 @@ export class TelegramViralBot {
         targetChannel = 'tech';
       } else if (lower.includes('story') || lower.includes('kahani') || lower.includes('ramayan')) {
         targetChannel = 'story';
+      } else if (lower.includes('mystery') || lower.includes('space') || lower.includes('universe') || lower.includes('history')) {
+        targetChannel = 'mystery';
       }
 
       // Offload to GitHub Actions (16 GB RAM runner) to keep Cloud Run light and prevent OOM
@@ -470,6 +515,13 @@ export class TelegramViralBot {
 • <code>/status</code> - Studio health & queue status
 • <code>/help</code> - Display instructions
 
+<b>🌌 MysteryVerse Hindi:</b>
+• <code>/mystery_status</code> - Channel status, published count & cost ROI
+• <code>/mystery_next</code> - Preview next researched topic & fact check
+• <code>/mystery_calendar</code> - View 7-day category rotation schedule
+• <code>/mystery_generate [topic]</code> - Trigger autonomous documentary creation
+• <code>/mystery_mode</code> - Toggle between APPROVAL & AUTOPILOT
+
 <b>Autopilot:</b>
 • <code>/autopilot_status</code> · <code>/autopilot_report</code> · <code>/trends</code> · <code>/top_trends</code>
 • <code>/production_queue</code> · <code>/published_today</code>
@@ -484,10 +536,14 @@ export class TelegramViralBot {
       ? `${this.reelQueue.length} Reel(s) queued (Currently Processing: ${this.isProcessingQueue ? 'Yes' : 'No'})`
       : 'Idle (0 queued)';
 
+    const db = new MysteryDatabase();
+    const mysteryStats = db.getDatabase();
+
     const status = `📊 <b>Reelsmith Studio Status</b>
 • <b>Production Queue:</b> ${queueStatus}
 • <b>Tech Channel:</b> @officeseghartak97 (Active)
 • <b>Story Channel:</b> @kahanikiduniya58 (Active)
+• <b>Mystery Channel:</b> @mysteryversehindi (${mysteryStats.channelMode} mode, ${mysteryStats.totalVideosPublished} reels)
 • <b>Facebook Pages:</b> Connected (Permanent Access Token)
 • <b>Autonomous Mode:</b> Enabled (Zero typing needed)
 • <b>AI Video Provider:</b> ${escapeHtml(new AIVideoProviderRegistry().getPrimaryProvider()?.name || 'None configured')}
@@ -495,6 +551,151 @@ export class TelegramViralBot {
 • <b>Cloud Host:</b> Google Cloud Run 24/7 (us-central1)`;
 
     await this.sendMessage(chatId, status);
+  }
+
+  private async sendMysteryStatus(chatId: number | string): Promise<void> {
+    const db = new MysteryDatabase();
+    const data = db.getDatabase();
+    const calendar = new MysteryCalendar();
+    const todayCategory = calendar.getCategoryForDate(new Date());
+
+    const msg = `🌌 <b>MysteryVerse Hindi: Channel Status</b>
+
+📍 <b>Channel:</b> <code>${escapeHtml(CONFIG.accounts.mystery.handle)}</code>
+⚙️ <b>Operating Mode:</b> <code>${data.channelMode}</code>
+🎯 <b>Today's Category:</b> ${calendar.getCategoryLabel(todayCategory)}
+🎬 <b>Total Published:</b> <b>${data.totalVideosPublished}</b>
+💰 <b>Total Expenditure:</b> <b>$${data.totalExpenditureUsd.toFixed(2)} USD</b>
+
+<b>Recent Topic:</b>
+${data.publishedTopics.length > 0 ? `• "${escapeHtml(data.publishedTopics[data.publishedTopics.length - 1].title)}"` : '• No videos produced yet'}
+
+<b>Commands:</b>
+• <code>/mystery_next</code> - View next planned topic
+• <code>/mystery_calendar</code> - 7-day category rotation schedule
+• <code>/mystery_generate</code> - Trigger autonomous documentary creation
+• <code>/mystery_mode</code> - Toggle between APPROVAL & AUTOPILOT`;
+
+    await this.sendMessage(chatId, msg);
+  }
+
+  private async sendMysteryNextTopic(chatId: number | string): Promise<void> {
+    const calendar = new MysteryCalendar();
+    const category = calendar.getCategoryForDate(new Date());
+    await this.sendMessage(
+      chatId,
+      `⏳ <i>Researching and scoring next optimal mystery topic for ${calendar.getCategoryLabel(category)}...</i>`
+    );
+
+    try {
+      const researcher = new MysteryResearcher();
+      const topic = await researcher.selectBestTopicForToday(category);
+      if (!topic) {
+        await this.sendMessage(chatId, `⚠️ No planned topics found for today.`);
+        return;
+      }
+
+      const msg = `🌌 <b>Next Planned Mystery Topic:</b>
+
+📌 <b>Title:</b> <b>${escapeHtml(topic.title)}</b>
+🏷️ <b>Category:</b> <code>${topic.category}</code> (${calendar.getCategoryLabel(topic.category)})
+🎯 <b>Curiosity Score:</b> <b>${topic.totalScore}/100</b>
+🎣 <b>Hook Concept:</b> "${escapeHtml(topic.hookConcept)}"
+
+🔬 <b>Key Facts:</b>
+${topic.factCheck.verifiedFacts.slice(0, 2).map(f => `• ✓ ${escapeHtml(f)}`).join('\n')}
+
+🚀 <i>Type <code>/mystery_generate</code> to start producing this video now!</i>`;
+
+      await this.sendMessage(chatId, msg);
+    } catch (err: any) {
+      await this.sendMessage(chatId, `❌ Research error: ${escapeHtml(err.message)}`);
+    }
+  }
+
+  private async sendMysteryCalendar(chatId: number | string): Promise<void> {
+    const calendar = new MysteryCalendar();
+    const db = new MysteryDatabase();
+    const plans = calendar.generateSevenDayPlan(db.getDatabase().plannedTopics);
+
+    const scheduleLines = plans
+      .map(p => `• <b>${p.dayOfWeek} (${p.dateStr.slice(5)}):</b> ${p.categoryLabel}\n  ↳ <i>${p.assignedTopic ? escapeHtml(p.assignedTopic.title) : escapeHtml(p.exampleTheme)}</i>`)
+      .join('\n\n');
+
+    const msg = `📅 <b>MysteryVerse Hindi: 7-Day Content Calendar</b>
+
+${scheduleLines}
+
+⏰ <b>Daily Schedule (Asia/Kolkata):</b>
+• <b>07:30 PM IST</b> (14:00 UTC) - Prime-time Documentary Reel`;
+
+    await this.sendMessage(chatId, msg);
+  }
+
+  private async triggerMysteryGeneration(chatId: number | string, customTopic?: string): Promise<void> {
+    await this.sendMessage(
+      chatId,
+      `🚀 <b>MysteryVerse Production Initiated!</b>\n` +
+      `Topic: ${customTopic ? `"${escapeHtml(customTopic)}"` : '<i>Selecting best daily calendar topic...</i>'}\n` +
+      `<i>Researching facts, writing 8-part script, generating 3D AI video & Remotion composition (3-5 minutes)...</i>`
+    );
+
+    const producer = new MysteryProducer();
+    producer
+      .produceReel({
+        topic: customTopic,
+        onProgress: async (stage, percent) => {
+          if (percent === 40 || percent === 80) {
+            await this.sendMessage(chatId, `⚙️ [MysteryVerse] Progress: ${stage} (${percent}%)...`);
+          }
+        },
+      })
+      .then(async res => {
+        const costStr = `$${res.cost.totalCostUsd.toFixed(2)}`;
+        const qScore = `${res.quality?.overallScore || 0}/100`;
+
+        if (res.published && res.instagramUrl) {
+          await this.sendMessage(
+            chatId,
+            `🎉 <b>MYSTERY REEL PUBLISHED LIVE!</b>\n\n` +
+            `📌 <b>Headline:</b> ${escapeHtml(res.topic.headline)}\n` +
+            `🎯 <b>Category:</b> <code>${res.topic.category}</code>\n` +
+            `💰 <b>Cost:</b> ${costStr} USD\n` +
+            `🛡️ <b>Quality Score:</b> ${qScore}\n\n` +
+            `🔗 <a href="${res.instagramUrl}">Watch on Instagram (@mysteryversehindi)</a>\n` +
+            `📹 <a href="${res.publicAssetUrl}">Download Video MP4</a>`
+          );
+        } else {
+          await this.sendMessage(
+            chatId,
+            `🎬 <b>MYSTERY REEL PRODUCED & READY FOR REVIEW!</b>\n\n` +
+            `📌 <b>Headline:</b> ${escapeHtml(res.topic.headline)}\n` +
+            `🏷️ <b>Category:</b> <code>${res.topic.category}</code>\n` +
+            `💰 <b>Cost:</b> ${costStr} USD\n` +
+            `🛡️ <b>Quality Score:</b> ${qScore} (Passed: ${res.quality?.passed})\n\n` +
+            `📹 <b>Preview Video CDN:</b>\n<a href="${res.publicAssetUrl}">Watch Generated Video MP4</a>\n\n` +
+            `<i>Operating in APPROVAL mode. Ready for review!</i>`
+          );
+        }
+      })
+      .catch(async err => {
+        await this.sendMessage(chatId, `❌ <b>MysteryVerse Production Error:</b> ${escapeHtml(err.message)}`);
+      });
+  }
+
+  private async toggleMysteryMode(chatId: number | string): Promise<void> {
+    const db = new MysteryDatabase();
+    const current = db.getChannelMode();
+    const next = current === 'APPROVAL' ? 'AUTOPILOT' : 'APPROVAL';
+    db.setChannelMode(next);
+
+    await this.sendMessage(
+      chatId,
+      `⚙️ <b>MysteryVerse Mode Updated:</b> <code>${next}</code>\n\n` +
+      (next === 'AUTOPILOT'
+        ? `🟢 <b>Full Autopilot Active:</b> Daily videos will publish automatically at 7:30 PM IST without requiring manual approval.`
+        : `🟡 <b>Approval Mode Active:</b> Videos will be generated and sent here as previews for verification before publishing.`)
+    );
   }
 
   /**

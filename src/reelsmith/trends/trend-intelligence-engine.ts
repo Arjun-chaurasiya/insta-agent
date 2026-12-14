@@ -3,6 +3,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { CONFIG } from '../config.js';
+import { ChannelType } from '../types.js';
 import { ReelDeconstructor, ReelDeconstruction } from '../research/reel-deconstructor.js';
 
 export type ContentType = 'EDUCATIONAL' | 'ENTERTAINING' | 'EMOTIONAL' | 'INSPIRATIONAL' | 'NEWS' | 'HUMOROUS' | 'STORY_DRIVEN' | 'PROMOTIONAL';
@@ -29,7 +30,7 @@ export interface TrendAnalysis {
   avoidCopying: string[];
   betterOriginalVersion: string;
   scores: {
-    relevance: { TECH_MEME_CHANNEL: number; STORY_CHANNEL: number };
+    relevance: Record<ChannelType, number>;
     contentQuality: number;
     productionFeasibility: number;
   };
@@ -82,7 +83,7 @@ Return STRICT JSON:
   "durationSec": number|null, "endingStructure": string|null, "callToAction": string|null,
   "contentTypes": ["EDUCATIONAL"|"ENTERTAINING"|"EMOTIONAL"|"INSPIRATIONAL"|"NEWS"|"HUMOROUS"|"STORY_DRIVEN"|"PROMOTIONAL"],
   "whyItPerforms": string, "adaptableElements": [string], "avoidCopying": [string], "betterOriginalVersion": string,
-  "scores": { "relevance": { "TECH_MEME_CHANNEL": number, "STORY_CHANNEL": number }, "contentQuality": number, "productionFeasibility": number },
+  "scores": { "relevance": { "TECH_MEME_CHANNEL": number, "STORY_CHANNEL": number, "MYSTERY_CHANNEL": number }, "contentQuality": number, "productionFeasibility": number },
   "deconstruction": {
     "hook": { "first3SecondsVisual": string, "firstSentenceSpoken": string, "hookCategory": "CURIOSITY_GAP"|"SHOCK_VALUE"|"QUESTION"|"VISUAL_SPECTACLE"|"RELATABLE_PAIN"|"AUTHORITY", "patternInterruptType": string, "predictedRetentionScore": number, "whyItStopsTheScroll": string },
     "pacing": { "estimatedDurationSec": number, "sceneCutFrequencySec": number, "speakingRateWPM": number, "narrativeArc": { "hook": string, "risingAction": string, "turningPoint": string, "resolutionOrPayoff": string, "callToAction": string } },
@@ -106,6 +107,9 @@ export function validateAnalysis(a: any): TrendAnalysis {
     n(a.scores?.contentQuality) && n(a.scores?.productionFeasibility) &&
     a.deconstruction?.hook && a.deconstruction?.pacing && a.deconstruction?.adaptations?.tech && a.deconstruction?.adaptations?.story;
   if (!ok) throw new Error('Gemini analysis is missing required fields');
+  if (typeof a.scores.relevance.MYSTERY_CHANNEL !== 'number') {
+    a.scores.relevance.MYSTERY_CHANNEL = 0;
+  }
   for (const k of ['emotionalTriggers', 'engagementTechniques', 'contentTypes', 'adaptableElements', 'avoidCopying']) {
     if (!Array.isArray(a[k])) a[k] = [];
   }

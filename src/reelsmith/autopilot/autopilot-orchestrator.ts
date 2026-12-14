@@ -48,7 +48,11 @@ function scoringInput(v: VideoRow, channel: ChannelType, ai?: ScoringInput['ai']
   };
 }
 
-const CHANNEL_LABEL: Record<ChannelType, string> = { TECH_MEME_CHANNEL: '@officeseghartak97', STORY_CHANNEL: '@kahanikiduniya58' };
+const CHANNEL_LABEL: Record<ChannelType, string> = {
+  TECH_MEME_CHANNEL: '@officeseghartak97',
+  STORY_CHANNEL: '@kahanikiduniya58',
+  MYSTERY_CHANNEL: '@mysteryversehindi',
+};
 
 export class AutopilotOrchestrator {
   readonly discovery = new TrendDiscoveryEngine();
@@ -113,9 +117,18 @@ export class AutopilotOrchestrator {
 
         // Route to whichever channel the trend fits best, not only the one whose search found it
         const rel = analysis.scores.relevance;
-        const channel: ChannelType = rel.STORY_CHANNEL > rel.TECH_MEME_CHANNEL ? 'STORY_CHANNEL' : 'TECH_MEME_CHANNEL';
+        const mysteryRel = rel.MYSTERY_CHANNEL || 0;
+        const storyRel = rel.STORY_CHANNEL || 0;
+        const techRel = rel.TECH_MEME_CHANNEL || 0;
+        let channel: ChannelType = 'TECH_MEME_CHANNEL';
+        if (mysteryRel > storyRel && mysteryRel > techRel) {
+          channel = 'MYSTERY_CHANNEL';
+        } else if (storyRel > techRel) {
+          channel = 'STORY_CHANNEL';
+        }
+
         const score = scoreTrend(scoringInput(v, channel, {
-          relevance: rel[channel],
+          relevance: rel[channel] || 0,
           quality: analysis.scores.contentQuality,
           feasibility: analysis.scores.productionFeasibility,
         }));
@@ -234,7 +247,16 @@ export class AutopilotOrchestrator {
     }
     const analysis = row.analysis;
     const rel = analysis.scores.relevance;
-    const channel: ChannelType = channelOverride || (rel.STORY_CHANNEL > rel.TECH_MEME_CHANNEL ? 'STORY_CHANNEL' : 'TECH_MEME_CHANNEL');
+    const mysteryRel = rel.MYSTERY_CHANNEL || 0;
+    const storyRel = rel.STORY_CHANNEL || 0;
+    const techRel = rel.TECH_MEME_CHANNEL || 0;
+    let autoChannel: ChannelType = 'TECH_MEME_CHANNEL';
+    if (mysteryRel > storyRel && mysteryRel > techRel) {
+      autoChannel = 'MYSTERY_CHANNEL';
+    } else if (storyRel > techRel) {
+      autoChannel = 'STORY_CHANNEL';
+    }
+    const channel: ChannelType = channelOverride || autoChannel;
 
     const [existing] = await query<{ id: string; status: string; job_id: string | null }>(
       `SELECT ci.id, ci.status, pj.id AS job_id FROM content_ideas ci LEFT JOIN production_jobs pj ON pj.idea_id = ci.id WHERE ci.video_id = $1 AND ci.channel = $2`,
@@ -243,7 +265,7 @@ export class AutopilotOrchestrator {
     if (existing?.job_id) return { jobId: existing.job_id, decision: null, existing: true };
     if (existing) await query('DELETE FROM content_ideas WHERE id = $1', [existing.id]); // a passed-on idea, now explicitly requested
 
-    const score = scoreTrend(scoringInput(v, channel, { relevance: rel[channel], quality: analysis.scores.contentQuality, feasibility: analysis.scores.productionFeasibility }));
+    const score = scoreTrend(scoringInput(v, channel, { relevance: rel[channel] || 0, quality: analysis.scores.contentQuality, feasibility: analysis.scores.productionFeasibility }));
     const candidate: TrendCandidate = { videoId, url: v.url, title: v.title || v.caption, analysis, score, channel };
     const decision = await this.strategist.decide(candidate, await this.learning.learningsFor(channel));
     // The owner asked for it explicitly, so the strategist shapes the concept but does not veto it
