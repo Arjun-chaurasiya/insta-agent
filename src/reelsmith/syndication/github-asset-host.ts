@@ -232,6 +232,7 @@ export class GitHubAssetHost {
    * before passing it to Meta / Instagram crawlers, preventing transient 500 / code 1 ingestion errors.
    */
   public static async warmupCdnAsset(url: string, maxAttempts = 6): Promise<void> {
+    // Throws if the asset never becomes reachable so a dead URL is never sent to Meta.
     console.log(`[GitHubAssetHost] Warming up CDN and verifying asset accessibility...`);
     for (let i = 1; i <= maxAttempts; i++) {
       try {
@@ -252,6 +253,37 @@ export class GitHubAssetHost {
         console.log(`[GitHubAssetHost] CDN propagation in progress (attempt ${i}/${maxAttempts}). Waiting...`);
       }
       await new Promise(r => setTimeout(r, 2500));
+    }
+    throw new Error(`Hosted asset is not reachable after ${maxAttempts} checks: ${url}`);
+  }
+
+  /**
+   * Deletes the GitHub release + tag behind a URL returned by hostAssetOnGitHub.
+   * Call only after a successful publish. Non-GitHub URLs (webhook fallback) are ignored.
+   * Never throws: cleanup must not turn a successful publish into a failure.
+   */
+  public static async deleteHostedAsset(publicUrl: string, options?: { token?: string }): Promise<void> {
+    const m = publicUrl.match(/github\.com\/([^/]+\/[^/]+)\/releases\/download\/([^/]+)\//);
+    if (!m) return;
+    const [, repo, tag] = m;
+    const token = options?.token || process.env.GH_TOKEN || process.env.GITHUB_TOKEN || CONFIG.github?.token || '';
+    try {
+      if (token) {
+        const headers = {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28',
+          'User-Agent': 'insta-agent',
+        };
+        const rel = await axios.get(`https://api.github.com/repos/${repo}/releases/tags/${tag}`, { headers, timeout: 20000 });
+        await axios.delete(`https://api.github.com/repos/${repo}/releases/${rel.data.id}`, { headers, timeout: 20000 });
+        await axios.delete(`https://api.github.com/repos/${repo}/git/refs/tags/${tag}`, { headers, timeout: 20000 });
+      } else {
+        execSync(`gh release delete "${tag}" --cleanup-tag -y -R "${repo}"`, { stdio: 'pipe', timeout: 60000 });
+      }
+      console.log(`[GitHubAssetHost] ✓ Deleted release "${tag}" on ${repo}.`);
+    } catch (err: any) {
+      console.warn(`[GitHubAssetHost] Could not delete release "${tag}": ${err.response?.data?.message || err.message}`);
     }
   }
 }

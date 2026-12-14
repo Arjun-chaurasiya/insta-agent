@@ -2,7 +2,6 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { execSync } from 'child_process';
 import axios from 'axios';
-import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 import { createCanvas, SKRSContext2D, GlobalFonts } from '@napi-rs/canvas';
 import { CONFIG } from '../config.js';
 import { ReelDeconstruction } from '../research/reel-deconstructor.js';
@@ -16,6 +15,7 @@ import { VOICE_MASTER_AF, synthesizeSpeech } from '../../story/footage.js';
 import { WhisperAligner, WhisperWordTiming } from '../../story/whisper-aligner.js';
 import { RemotionReelRenderer } from '../../remotion/renderer.js';
 import { GitHubAssetHost } from '../syndication/github-asset-host.js';
+import { CustomVideoPublisher } from '../syndication/custom-video-publisher.js';
 
 // Register Hindi Devanagari font for clean subtitles
 const fontPath = path.resolve('assets/fonts/NotoSansDevanagari.ttf');
@@ -466,33 +466,10 @@ Return STRICT JSON:
 
     if (canonicalTokens.length === 0) return words;
 
-    // Check if Whisper produced foreign/Urdu characters (Arabic unicode range \u0600-\u06FF)
-    const hasUrduOrForeign = words.some(w => /[\u0600-\u06FF]/.test(w.word));
-
-    if (hasUrduOrForeign || words.length === 0) {
-      console.log(`[Audio Aligner] Replacing foreign/Urdu tokens with ${canonicalTokens.length} clean Devanagari words on audio timeline...`);
-      if (words.length > 0) {
-        return canonicalTokens.map((token, idx) => {
-          const mappedIdx = Math.min(words.length - 1, Math.floor((idx / canonicalTokens.length) * words.length));
-          return {
-            word: token,
-            startMs: words[mappedIdx].startMs,
-            endMs: words[mappedIdx].endMs,
-            confidence: 1.0,
-          };
-        });
-      }
-    } else if (words.length > 0 && Math.abs(words.length - canonicalTokens.length) <= 10) {
-      // 1-to-1 word alignment: swap the Whisper word with canonical Devanagari spelling
-      return words.map((w, idx) => {
-        if (canonicalTokens[idx]) {
-          return { ...w, word: canonicalTokens[idx] };
-        }
-        return w;
-      });
-    }
-
-    return words;
+    // Swap in script spelling only on an exact 1:1 count match; any split/merged word would
+    // shift every later subtitle, so otherwise Whisper's own words and timings are kept.
+    if (words.length !== canonicalTokens.length) return words;
+    return words.map((w, idx) => ({ ...w, word: canonicalTokens[idx] }));
   }
 
   /**
@@ -644,16 +621,19 @@ Return STRICT JSON:
     const isTech = channel === 'TECH_MEME_CHANNEL';
 
     let totalDur = 30.0;
+    let probedShort: number | null = null;
     try {
       const probeOut = execSync(`ffprobe -i "${audioPath}" -show_entries format=duration -v quiet -of csv="p=0"`, { encoding: 'utf-8' });
       const val = parseFloat(probeOut.trim());
       if (!isNaN(val) && val >= 10.0) {
         totalDur = val;
-      } else if (!isNaN(val) && val < 10.0) {
-        console.warn(`[Trend Synthesizer] Warning: Probed audio is only ${val}s. Enforcing minimum 24.0s reel duration.`);
-        totalDur = Math.max(24.0, val);
+      } else if (!isNaN(val)) {
+        probedShort = val;
       }
     } catch {}
+    if (probedShort !== null) {
+      throw new Error(`Voiceover is only ${probedShort.toFixed(1)}s (< 10s): TTS likely failed. Refusing to render a padded reel.`);
+    }
 
     // 2b. Transcribe Audio with Whisper for Exact Word-Level Timestamps
     await onStage('audio_sync');
@@ -726,42 +706,21 @@ Return STRICT JSON:
     const fullCaption = `${plan.headline}\n\n${plan.caption}\n\n${plan.engagementQuestion}\n\n.\n.\n${plan.hashtags}`;
 
     let liveInstagramUrl = '';
+    let igPublished = false;
     let fbVideoId: string | undefined = undefined;
 
     if (igUserId && accessToken) {
       try {
         console.log(`\n[Publishing] Publishing Reel to Instagram...`);
-        const containerRes = await axios.post(`https://graph.facebook.com/v22.0/${igUserId}/media`, {
-          media_type: 'REELS',
-          video_url: publicAssetUrl,
-          caption: fullCaption,
-          share_to_feed: true,
-          access_token: accessToken,
-        });
-
-        const creationId = containerRes.data.id;
-        let isReady = false;
-        let attempts = 0;
-        while (!isReady && attempts < 35) {
-          attempts++;
-          await new Promise(r => setTimeout(r, 4000));
-          const stRes = await axios.get(`https://graph.facebook.com/v22.0/${creationId}`, {
-            params: { fields: 'status_code,status', access_token: accessToken },
-          });
-          const st = stRes.data.status_code;
-          if (st === 'FINISHED') isReady = true;
-          else if (st === 'ERROR') throw new Error('Instagram Reel processing failed');
-        }
-
-        const pubRes = await axios.post(`https://graph.facebook.com/v22.0/${igUserId}/media_publish`, {
-          creation_id: creationId,
-          access_token: accessToken,
-        });
-
-        const postMeta = await axios.get(`https://graph.facebook.com/v22.0/${pubRes.data.id}`, {
-          params: { fields: 'permalink', access_token: accessToken },
-        });
-        liveInstagramUrl = postMeta.data?.permalink || '';
+        const ig = await CustomVideoPublisher.publishInstagramReel(
+          igUserId,
+          accessToken,
+          publicAssetUrl,
+          fullCaption,
+          isTech ? '@officeseghartak97' : '@kahanikiduniya58'
+        );
+        liveInstagramUrl = ig.permalink;
+        igPublished = true;
         console.log(`[Publishing] ✓ Live Instagram Reel: ${liveInstagramUrl}`);
       } catch (err: any) {
         console.error(`[Publishing] Instagram publish error:`, err.response?.data?.error?.message || err.message);
@@ -769,33 +728,30 @@ Return STRICT JSON:
     }
 
     if (fbPageId && accessToken) {
-      try {
-        const id = await FacebookPagePublisher.publishVideo(
-          fbPageId,
-          accessToken,
-          publicAssetUrl,
-          plan.headline,
-          fullCaption
-        );
-        if (id) fbVideoId = id;
-      } catch (err: any) {
-        console.error(`[Publishing] Facebook publish error:`, err.message);
-      }
+      const id = await FacebookPagePublisher.publishVideo(
+        fbPageId,
+        accessToken,
+        publicAssetUrl,
+        plan.headline,
+        fullCaption
+      );
+      if (id) fbVideoId = id;
+      else console.error(`[Publishing] ✗ Facebook cross-post FAILED (see warning above).`);
     }
+    if (igPublished) await GitHubAssetHost.deleteHostedAsset(publicAssetUrl);
 
     // 6. YouTube Shorts Syndication
     let youtubeShortUrl: string | undefined = undefined;
-    try {
-      const ytPublisher = new YouTubeShortsPublisher();
-      const ytRes = await ytPublisher.uploadShort({
-        videoPath,
-        title: plan.headline,
-        description: fullCaption,
-        tags: isTech ? ['Tech', 'Engineering', 'Shorts'] : ['Ramayana', 'HindiStory', 'Shorts'],
-        channelType: isTech ? 'TECH' : 'STORY',
-      });
-      if (ytRes) youtubeShortUrl = ytRes.shortUrl;
-    } catch {}
+    const ytPublisher = new YouTubeShortsPublisher();
+    const ytRes = await ytPublisher.uploadShort({
+      videoPath,
+      title: plan.headline,
+      description: fullCaption,
+      tags: isTech ? ['Tech', 'Engineering', 'Shorts'] : ['Ramayana', 'HindiStory', 'Shorts'],
+      channelType: isTech ? 'TECH' : 'STORY',
+    });
+    if (ytRes) youtubeShortUrl = ytRes.shortUrl;
+    else if (ytPublisher.isConfigured()) console.error(`[Publishing] ✗ YouTube Shorts upload FAILED (see warning above).`);
 
     // 7. Update Monetization Dashboard
     const tracker = new MonetizationTracker();
@@ -814,7 +770,7 @@ Return STRICT JSON:
 - **Engine Mode:** \`${engineUsed}\`
 - **Source Reference:** ${deconstruction.sourceUrl}
 - **Predicted Retention Score:** **${deconstruction.hook.predictedRetentionScore}/100**
-- **Live Instagram Reel:** ${liveInstagramUrl ? `[Watch on Instagram](${liveInstagramUrl})` : 'Simulated / Staged'}
+- **Live Instagram Reel:** ${liveInstagramUrl ? `[Watch on Instagram](${liveInstagramUrl})` : igPublished ? 'Published (permalink unavailable)' : accessToken ? 'FAILED (see run logs)' : 'Dry run: not published (no access token)'}
 - **Facebook Video ID:** \`${fbVideoId || 'N/A'}\`
 - **YouTube Short:** ${youtubeShortUrl ? `[Watch on YouTube Shorts](${youtubeShortUrl})` : 'N/A'}
 - **Public Video CDN:** [Download Video](${publicAssetUrl})
