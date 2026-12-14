@@ -463,8 +463,8 @@ function renderMemeCard(plan: ContentPlan, outputPath: string) {
   ctx.font = '19px sans-serif';
   ctx.fillText('Daily Tech Humor & AI News For Your Commute 🚇', width / 2, curY + 28);
 
-  fs.writeFileSync(outputPath, canvas.toBuffer('image/png'));
-  console.log(`Meme card rendered at: ${outputPath}`);
+  fs.writeFileSync(outputPath, canvas.toBuffer('image/jpeg', 92));
+  console.log(`Meme card rendered as JPEG at: ${outputPath}`);
 }
 
 // ---------------------------------------------------------
@@ -651,11 +651,26 @@ async function publishToSocialMedia(plan: ContentPlan, mediaUrl: string) {
   if (plan.contentType === 'IMAGE_MEME') {
     // ----------------- IMAGE MEME POSTING -----------------
     console.log("Publishing Image Meme to Instagram...");
-    const containerRes = await axios.post(`https://graph.facebook.com/v22.0/${IG_USER_ID}/media`, {
-      image_url: mediaUrl,
-      caption: fullCaption,
-      access_token: IG_ACCESS_TOKEN
-    });
+    let containerRes: any = null;
+    let containerAttempts = 0;
+    while (!containerRes && containerAttempts < 4) {
+      containerAttempts++;
+      try {
+        containerRes = await axios.post(`https://graph.facebook.com/v22.0/${IG_USER_ID}/media`, {
+          image_url: mediaUrl,
+          caption: fullCaption,
+          access_token: IG_ACCESS_TOKEN
+        });
+      } catch (cErr: any) {
+        const errObj = cErr.response?.data?.error || {};
+        console.warn(`[Instagram] Container creation attempt ${containerAttempts}/4 failed (code ${errObj.code}, subcode ${errObj.error_subcode}): ${errObj.message || cErr.message}`);
+        if (containerAttempts < 4) {
+          await new Promise(r => setTimeout(r, 4000 * containerAttempts));
+        } else {
+          throw cErr;
+        }
+      }
+    }
 
     const creationId = containerRes.data.id;
     console.log(`Image container created: ${creationId}. Waiting for Meta crawler to finish ingest...`);
@@ -708,13 +723,28 @@ async function publishToSocialMedia(plan: ContentPlan, mediaUrl: string) {
   } else {
     // ----------------- VIDEO REEL POSTING -----------------
     console.log("Publishing Reel to Instagram...");
-    const containerRes = await axios.post(`https://graph.facebook.com/v22.0/${IG_USER_ID}/media`, {
-      media_type: 'REELS',
-      video_url: mediaUrl,
-      caption: fullCaption,
-      share_to_feed: true,
-      access_token: IG_ACCESS_TOKEN
-    });
+    let containerRes: any = null;
+    let containerAttempts = 0;
+    while (!containerRes && containerAttempts < 4) {
+      containerAttempts++;
+      try {
+        containerRes = await axios.post(`https://graph.facebook.com/v22.0/${IG_USER_ID}/media`, {
+          media_type: 'REELS',
+          video_url: mediaUrl,
+          caption: fullCaption,
+          share_to_feed: true,
+          access_token: IG_ACCESS_TOKEN
+        });
+      } catch (cErr: any) {
+        const errObj = cErr.response?.data?.error || {};
+        console.warn(`[Instagram] Reel container creation attempt ${containerAttempts}/4 failed (code ${errObj.code}, subcode ${errObj.error_subcode}): ${errObj.message || cErr.message}`);
+        if (containerAttempts < 4) {
+          await new Promise(r => setTimeout(r, 4000 * containerAttempts));
+        } else {
+          throw cErr;
+        }
+      }
+    }
 
     const creationId = containerRes.data.id;
     console.log("Reel Container created:", creationId);
@@ -821,7 +851,7 @@ ${plan.hashtags}
 // Sub-Pipelines: Meme & Video Post Processors
 // ---------------------------------------------------------
 async function processMemePost(forcedPlan?: ContentPlan, tmpDir = '/tmp'): Promise<void> {
-  const memeCardPath = path.join(tmpDir, `meme-${Date.now()}.png`);
+  const memeCardPath = path.join(tmpDir, `meme-${Date.now()}.jpg`);
   try {
     const plan = forcedPlan || (await planDailyContent('IMAGE_MEME'));
     console.log(`\n[Meme Engine] Headline: ${plan.headline}`);
