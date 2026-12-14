@@ -312,6 +312,11 @@ async function commandCenterTests(assert: (c: boolean, n: string) => void, query
     await post('/autopilot/resume');
     const [{ value: stopped }] = await query(`SELECT value FROM autopilot_state WHERE key = 'emergency_stop'`);
     assert(stopped === false, 'resume clears the emergency stop');
+
+    const paused = await post('/autopilot/pause');
+    assert(paused.status === 200 && (await paused.json()).paused === true && (await (await get('/autopilot/status')).json()).paused === true, 'pause really pauses');
+    const resumed = await post('/autopilot/resume');
+    assert(resumed.status === 200 && (await (await get('/autopilot/status')).json()).paused === false, 'resume un-pauses');
     fs.rmSync(video, { force: true });
   } finally {
     server.close();

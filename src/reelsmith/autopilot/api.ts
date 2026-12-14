@@ -93,7 +93,7 @@ export function createAutopilotRouter(): express.Router {
         engines: { leases: {}, discovery: { ok_runs: 0, failed_runs: 0, new_items: 0, sources: [], recent_errors: [] }, analysis: { analyzed: 0, selected: 0, failures: 0, models: [] }, queue: { producing: 0, production_queue: 0, publishing: 0, publish_queue: 0 }, production: { generated: 0, failed: 0, published: 0, publish_failed: 0, scheduled: 0 }, learning: [] },
       });
     }
-    if (path === '/trends' || path === '/content/ideas') return res.json({ items: [], total: 0, limit: 30, offset: 0 });
+    if (path === '/trends') return res.json({ items: [], total: 0, limit: 30, offset: 0 });
     if (path.startsWith('/studio/') || path === '/drafts' || path === '/published') return res.json([]);
     if (path === '/calendar') return res.json({ timezone: AUTOPILOT.timezone, items: [] });
     if (path === '/activity') return res.json([]);
@@ -106,41 +106,22 @@ export function createAutopilotRouter(): express.Router {
   });
 
   // ---- Overview & autopilot ----
-  r.get('/dashboard/overview', handle(async () => {
-    if (!AUTOPILOT.databaseUrl) {
-      return {
-        channels: [],
-        spendTodayUsd: {},
-        spendMonthUsd: 0,
-        budgetUsd: AUTOPILOT.dailyBudgetUsd,
-        monthlyBudgetUsd: AUTOPILOT.monthlyBudgetUsd,
-        status: await autopilot.status(),
-      };
-    }
-    return { status: await autopilot.status(), ...(await q.overview()) };
-  }));
+  r.get('/dashboard/overview', handle(async () => ({ status: await autopilot.status(), ...(await q.overview()) })));
   r.get('/autopilot/status', handle(async () => ({
     ...(await autopilot.status()),
     emergencyStop: AUTOPILOT.databaseUrl ? await getState<boolean>('emergency_stop', false) : false,
     engines: await engines(),
   })));
-  r.get('/trends', handle(async req => {
-    if (!AUTOPILOT.databaseUrl) return { items: [], total: 0, limit: 30, offset: 0 };
-    return q.trends(req.query);
-  }));
-  r.get('/studio/jobs', handle(async req => {
-    if (!AUTOPILOT.databaseUrl) return [];
-    return q.studioJobs(req.query);
-  }));
-  r.get('/studio/drafts', handle(async req => {
-    if (!AUTOPILOT.databaseUrl) return [];
-    return q.drafts(req.query);
-  }));
-  r.get('/studio/published', handle(async req => {
-    if (!AUTOPILOT.databaseUrl) return [];
-    return q.published(req.query);
-  }));
+  r.get('/trends', handle(req => q.trends(req.query)));
+  r.get('/studio/jobs', handle(req => q.studioJobs(req.query)));
+  r.get('/studio/drafts', handle(req => q.drafts(req.query)));
+  r.get('/studio/published', handle(req => q.published(req.query)));
   r.post('/autopilot/pause', handle(async req => {
+    await autopilot.setPaused(true);
+    await logActivity('audit', `Autopilot paused by ${req.actor}`, { actor: req.actor });
+    return { paused: true };
+  }));
+  r.post('/autopilot/resume', handle(async req => {
     await autopilot.setEmergencyStop(false);
     await autopilot.setPaused(false);
     await logActivity('audit', `Autopilot resumed by ${req.actor}`, { actor: req.actor });
@@ -170,18 +151,14 @@ export function createAutopilotRouter(): express.Router {
   r.post('/autopilot/tick', handle(async () => ({ ran: await scheduler.tick({ awaitWorkers: true }) })));
 
   // ---- Trends ----
-  r.get('/trends', handle(req => q.trends(req.query)));
   r.get('/trends/:id', handle(req => q.trendDetail(String(req.params.id))));
   r.post('/trends/:id/create-content', sensitive, handle(async req => {
     const channel = req.body?.channel as ChannelType | undefined;
     return autopilot.createContentFromTrend(String(req.params.id), req.actor!, channel);
   }));
-  r.get('/content/ideas', handle(req => autopilot.ideas(Number(req.query.limit) || 50)));
 
   // ---- Studio & drafts ----
-  r.get('/studio/jobs', handle(req => q.studioJobs(req.query)));
   r.get('/studio/jobs/:id', handle(req => q.jobDetail(String(req.params.id))));
-  r.get('/production/jobs', handle(req => q.studioJobs(req.query))); // kept for API clients of the first autopilot release
   r.get('/drafts', handle(req => q.drafts(req.query)));
   r.get('/drafts/:id', handle(req => q.jobDetail(String(req.params.id))));
   r.post('/drafts/:id/approve', handle(async req => (await drafts.approve(String(req.params.id), req.actor!), { ok: true })));

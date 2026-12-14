@@ -3,7 +3,7 @@ import { CONFIG } from '../config.js';
 import { AUTOPILOT } from '../autopilot/config.js';
 import { jobQueue } from '../autopilot/job-queue.js';
 import { ChannelType } from '../types.js';
-import { query, recordCost, spentToday, startOfLocalDay } from './trend-database.js';
+import { query, recordCost, spentToday, startOfLocalDay, transaction } from './trend-database.js';
 import type { TrendAnalysis } from './trend-intelligence-engine.js';
 import type { TrendScore } from './trend-scoring-engine.js';
 
@@ -110,36 +110,39 @@ Return STRICT JSON:
    * Unique keys (video, channel) and (idea) make this safe to call again for the same trend.
    */
   async commit(c: TrendCandidate, d: StrategyDecision, selected: boolean): Promise<string | null> {
-    const [idea] = await query<{ id: string }>(
-      `INSERT INTO content_ideas (video_id, channel, decision, status) VALUES ($1, $2, $3, $4)
-       ON CONFLICT (video_id, channel) DO NOTHING RETURNING id`,
-      [c.videoId, c.channel, JSON.stringify(d), selected ? 'selected' : 'rejected']
-    );
-    if (!idea || !selected) return null;
+    // One transaction: a failure after the idea insert must not leave it stranded behind ON CONFLICT DO NOTHING
+    return transaction(async tx => {
+      const { rows: [idea] } = await tx.query<{ id: string }>(
+        `INSERT INTO content_ideas (video_id, channel, decision, status) VALUES ($1, $2, $3, $4)
+         ON CONFLICT (video_id, channel) DO NOTHING RETURNING id`,
+        [c.videoId, c.channel, JSON.stringify(d), selected ? 'selected' : 'rejected']
+      );
+      if (!idea || !selected) return null;
 
-    const payload: ProductionPayload = {
-      sourceTrendIds: [c.videoId],
-      sourceUrl: c.url,
-      channel: c.channel,
-      concept: d.originalConcept,
-      hook: d.hook,
-      approach: d.storytellingApproach,
-      style: d.style,
-      avoidCopying: c.analysis.avoidCopying,
-      deconstruction: c.analysis.deconstruction,
-      expectedDurationSec: Math.min(60, Math.max(24, c.analysis.durationSec || 35)),
-      trendScore: c.score.total,
-    };
-    const [job] = await query<{ id: string }>(
-      `INSERT INTO production_jobs (idea_id, channel, payload) VALUES ($1, $2, $3)
-       ON CONFLICT (idea_id) DO NOTHING RETURNING id`,
-      [idea.id, c.channel, JSON.stringify(payload)]
-    );
-    if (!job) return null;
-    await jobQueue.enqueue('produce', `produce:${job.id}`, { productionJobId: job.id }, {
-      priority: c.score.total,
-      maxAttempts: AUTOPILOT.maxVideoGenerationAttempts,
+      const payload: ProductionPayload = {
+        sourceTrendIds: [c.videoId],
+        sourceUrl: c.url,
+        channel: c.channel,
+        concept: d.originalConcept,
+        hook: d.hook,
+        approach: d.storytellingApproach,
+        style: d.style,
+        avoidCopying: c.analysis.avoidCopying,
+        deconstruction: c.analysis.deconstruction,
+        expectedDurationSec: Math.min(60, Math.max(24, c.analysis.durationSec || 35)),
+        trendScore: c.score.total,
+      };
+      const { rows: [job] } = await tx.query<{ id: string }>(
+        `INSERT INTO production_jobs (idea_id, channel, payload) VALUES ($1, $2, $3)
+         ON CONFLICT (idea_id) DO NOTHING RETURNING id`,
+        [idea.id, c.channel, JSON.stringify(payload)]
+      );
+      if (!job) return null;
+      await jobQueue.enqueue('produce', `produce:${job.id}`, { productionJobId: job.id }, {
+        priority: c.score.total,
+        maxAttempts: AUTOPILOT.maxVideoGenerationAttempts,
+      }, tx);
+      return job.id;
     });
-    return job.id;
   }
 }
