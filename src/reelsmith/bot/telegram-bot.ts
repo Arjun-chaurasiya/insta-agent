@@ -663,7 +663,7 @@ ${scheduleLines}
             `💰 <b>Cost:</b> ${costStr} USD\n` +
             `🛡️ <b>Quality Score:</b> ${qScore}\n\n` +
             `🔗 <a href="${res.instagramUrl}">Watch on Instagram (@mysteryversehindi)</a>\n` +
-            `📹 <a href="${res.publicAssetUrl}">Download Video MP4</a>`
+            (res.publicAssetUrl ? `📹 <a href="${res.publicAssetUrl}">Download Video MP4</a>` : '')
           );
         } else {
           await this.sendMessage(
@@ -673,8 +673,10 @@ ${scheduleLines}
             `🏷️ <b>Category:</b> <code>${res.topic.category}</code>\n` +
             `💰 <b>Cost:</b> ${costStr} USD\n` +
             `🛡️ <b>Quality Score:</b> ${qScore} (Passed: ${res.quality?.passed})\n\n` +
-            `📹 <b>Preview Video CDN:</b>\n<a href="${res.publicAssetUrl}">Watch Generated Video MP4</a>\n\n` +
-            `<i>Operating in APPROVAL mode. Ready for review!</i>`
+            // Rejected reels are not uploaded, so there is only a link when the gate passed
+            (res.publicAssetUrl
+              ? `📹 <b>Preview Video CDN:</b>\n<a href="${res.publicAssetUrl}">Watch Generated Video MP4</a>\n\n<i>Not published yet. Ready for review!</i>`
+              : `⛔ <b>Not uploaded:</b> the quality gate failed.\n<i>${escapeHtml((res.error || res.publishErrors?.join(' | ') || 'See the run report for the failing checks.').slice(0, 300))}</i>`)
           );
         }
       })
