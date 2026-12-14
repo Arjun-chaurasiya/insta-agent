@@ -24,7 +24,7 @@
 ### 2. 100% Complete AI Video Generation Pipeline
 - **No Programmatic/Scripted Drawing:** Programmatic canvas shape-drawing is strictly disabled in favor of true AI video generation.
 - **Supported AI Video Models:**
-  1. **Gemini Omni 1.2 Flash (`gemini-omni-1.2-flash` on Google Cloud Vertex AI)** — Primary default provider.
+  1. **Google Veo 3.1 (`veo-3.1-generate-001` on Google Cloud Vertex AI)** — Primary default provider.
   2. **Replicate (`wan-video/wan-2.1-t2v-14b`, `minimax/video-01`, Kling)**.
   3. **Luma Dream Machine (Ray 1 / Ray 2)**.
   4. **Fal.ai (Wan2.1 / Minimax / Kling)**.

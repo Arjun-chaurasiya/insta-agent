@@ -142,7 +142,7 @@ export class MysteryProducer {
 
     await onProgress('video_generation', 65);
 
-    // 5. AI Video Generation (Google Veo 3.1 Lite with Ken Burns Keyframe Fallback)
+    // 5. AI Video Generation (Google Veo 3.1; a failed scene fails the run)
     const clipPaths = await this.renderScenes(script, sessionDir);
 
     await onProgress('remotion_rendering', 80);
@@ -158,7 +158,8 @@ export class MysteryProducer {
 
     // 8. Cost Accounting
     const numScenes = script.scenes.length;
-    const veoCost = numScenes * 0.15; // $0.15 per clip on Veo 3.1 Lite
+    // shortcut: $0.15/clip was the Veo 3.1 Lite estimate; veo-3.1-generate-001 costs more and its price is not verified here, update from the Vertex AI pricing page
+    const veoCost = numScenes * 0.15;
     const geminiCost = 0.003; // Scriptwriting + research tokens
     const ttsCost = 0.000;
     const cost: MysteryCostBreakdown = {

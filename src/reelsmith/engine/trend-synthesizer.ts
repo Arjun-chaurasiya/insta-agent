@@ -373,7 +373,7 @@ Return STRICT JSON:
   }
 
   /**
-   * Generates 100% prompt-based 3D cinematic AI video clips using Google Veo 3.1 Lite or other configured providers.
+   * Generates 100% prompt-based 3D cinematic AI video clips using Google Veo 3.1 or other configured providers.
    */
   public async renderAIVideoScenes(
     plan: SynthesizedReelPlan,
@@ -673,7 +673,7 @@ Return STRICT JSON:
       console.warn('[Whisper] Transcribe note:', e.message);
     }
 
-    // 3. Attempt 100% True 3D AI Video Generation (Google Veo 3.1 Lite)
+    // 3. Attempt 100% True 3D AI Video Generation (Google Veo 3.1)
     const aiProviderName = new AIVideoProviderRegistry().getPrimaryProvider()?.name || 'no AI provider';
     const engineUsed = `100% True 3D AI Video Generation (${aiProviderName}) + Whisper Kinetic Subtitles`;
     await onStage('video_generation');

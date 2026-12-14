@@ -8,7 +8,7 @@ import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 import { saveStoryMarkdownReport } from './reelsmith/growth/markdown-reporter.js';
 import { generateCharacterBible, CharacterBible } from './story/character-bible.js';
 import { SpeechAligner, AlignedSpeechResult } from './story/speech-aligner.js';
-import { AIVideoProvider, AIVideoProviderRegistry, VideoGenerationRequest, VideoGenerationResult, VISUAL_STYLES } from './story/ai-video-provider.js';
+import { veoModel, AIVideoProvider, AIVideoProviderRegistry, VideoGenerationRequest, VideoGenerationResult, VISUAL_STYLES } from './story/ai-video-provider.js';
 import { AnimationQualityGate, QualityValidationResult } from './story/animation-quality-gate.js';
 import { VideoComposer, SceneCompositionInput } from './story/video-composer.js';
 import { StoryAnalyzer, AnalyzedStoryPackage } from './story/story-analyzer.js';
@@ -910,7 +910,7 @@ async function produceCinematicStoryReel(
     {
       storyId: String(story.id),
       videoProvider: primaryProvider.name,
-      modelName: 'gemini-omni-1.2-flash',
+      modelName: veoModel(),
     }
   );
 

@@ -183,7 +183,7 @@ async function generateCinematicSample() {
     {
       storyId: 'panchatantra-clever-rabbit-lion',
       videoProvider: 'Google Vertex AI & Remotion Cinematic Engine',
-      modelName: 'gemini-omni-1.2-flash',
+      modelName: 'none (ffmpeg testsrc clips, no AI video model)',
     }
   );
 

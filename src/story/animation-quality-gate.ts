@@ -362,7 +362,7 @@ Return STRICT JSON:
 ## 📊 Quality Summary: **${statusBadge}**
 - **Story / Topic ID:** \`${metadata?.storyId || 'viral-reel'}\`
 - **AI Video Provider:** \`${metadata?.videoProvider || 'Google Vertex AI'}\`
-- **AI Model:** \`${metadata?.modelName || 'gemini-omni-1.2-flash'}\`
+- **AI Model:** \`${metadata?.modelName || 'unknown'}\`
 - **Video Duration:** **${result.videoDurationSec.toFixed(2)}s**
 - **Audio Duration:** **${result.audioDurationSec.toFixed(2)}s**
 - **Resolution:** **${result.resolution.width}x${result.resolution.height} (9:16 Vertical)**

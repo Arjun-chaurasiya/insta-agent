@@ -480,10 +480,15 @@ export class FalVideoProvider implements AIVideoProvider {
 }
 
 // ---------------------------------------------------------
-// 5. Google Cloud Vertex AI Provider (Veo 3.1 Lite)
+// 5. Google Cloud Vertex AI Provider (Veo 3.1)
 // ---------------------------------------------------------
+/** The Vertex video model used for every scene; VEO_MODEL overrides it. Read at call time so dotenv has loaded. */
+export function veoModel(): string {
+  return process.env.VEO_MODEL || 'veo-3.1-generate-001';
+}
+
 export class GoogleVeoVideoProvider implements AIVideoProvider {
-  public name = 'Google Veo 3.1 Lite (Vertex AI)';
+  public name = 'Google Veo 3.1 (Vertex AI)';
   public maxClipSec = 8;
   private projectId: string;
   private location: string;
@@ -553,7 +558,7 @@ export class GoogleVeoVideoProvider implements AIVideoProvider {
 
   public async generateSceneVideo(req: VideoGenerationRequest, outputDir: string): Promise<VideoGenerationResult> {
     const token = await this.getAccessToken();
-    const model = process.env.VEO_MODEL || 'gemini-omni-1.2-flash';
+    const model = veoModel();
     const modelBase = `https://${this.location}-aiplatform.googleapis.com/v1/projects/${this.projectId}/locations/${this.location}/publishers/google/models/${model}`;
     const endpoint = `${modelBase}:predictLongRunning`;
     const fetchEndpoint = `${modelBase}:fetchPredictOperation`;

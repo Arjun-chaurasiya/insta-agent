@@ -28,7 +28,7 @@
 
 ### Core Architectural Mandates:
 * **Zero-Cliffhanger Hindi Storytelling:** Stories for `@kahanikiduniya58` strictly follow a complete 4-scene narrative arc (Beginning ➔ Conflict ➔ Climax ➔ Resolution & Moral). Stories never end on cliffhangers or deferred episodes.
-* **100% Native AI Video Pipeline:** No programmatic canvas shape-drawing; all scenes use cinematic 3D generative video (Google Veo 3.1 Lite, Replicate, Fal.ai, Luma Ray) directed by keyframe anchor images.
+* **100% Native AI Video Pipeline:** No programmatic canvas shape-drawing; all scenes use cinematic 3D generative video (Google Veo 3.1, Replicate, Fal.ai, Luma Ray) directed by keyframe anchor images.
 * **Broadcast Audio & Kinetic Typography:** Multimodal subtitle alignment via Remotion and Whisper, with voiceovers upmixed to 44.1 kHz stereo AAC with a +6.8dB mobile speaker volume boost.
 * **Autonomous Self-Healing & Evolution:** Automated workflows run hourly to self-audit, repair broken GitHub actions, and push tested enhancements to the codebase.
 
@@ -67,7 +67,7 @@
 │   ┌───────────────────────────────────────────────────────────────────────────────────────┐   │
 │   │                      Two-Stage Keyframe-First Video Synthesis                         │   │
 │   │   1. Anchor Keyframes: FLUX.1 / Imagen 3 generates character-consistent frame         │   │
-│   │   2. Image-to-Video: Google Veo 3.1 Lite (Vertex AI) / Wan2.1 / Kling / Luma Ray      │   │
+│   │   2. Image-to-Video: Google Veo 3.1 (Vertex AI) / Wan2.1 / Kling / Luma Ray           │   │
 │   └───────────────────────────────────────────────────────────────────────────────────────┘   │
 └──────────────────────────────────────────────┬────────────────────────────────────────────────┘
                                                │
@@ -125,7 +125,7 @@
 
 ### C. AI Video Generation Pipeline (Google Veo & Remotion)
 * **Video Providers:** `src/story/ai-video-provider.ts`
-  - **Gemini Omni 1.2 Flash (`gemini-omni-1.2-flash` on Vertex AI)** — Primary default provider.
+  - **Google Veo 3.1 (`veo-3.1-generate-001` on Vertex AI)** — Primary default provider.
   - **Replicate:** Wan 2.1 (`wan-video/wan-2.1-t2v-14b`), MiniMax (`minimax/video-01`), Kling.
   - **Fal.ai & Luma Ray:** High-speed fallbacks.
 * **Keyframe-First Two-Stage Generation:**
