@@ -64,7 +64,12 @@ export class PublishingWorker {
       if (err instanceof DeferJob) {
         await jobQueue.release(job, err.until, err.message);
       } else {
-        const dead = await jobQueue.fail(job, err.message);
+        const outcome = await jobQueue.fail(job, err.message);
+        if (outcome === 'lost') {
+          console.warn(`[Publishing] Job for #${job.payload.productionJobId} was taken over by another worker; leaving it.`);
+          return false;
+        }
+        const dead = outcome === 'dead';
         // Only a job still on its way out goes back to ready; a draft rejected or deleted meanwhile stays so
         await query(`UPDATE production_jobs SET status = $2, error = $3, updated_at = now() WHERE id = $1 AND status IN ('ready', 'publishing')`, [
           job.payload.productionJobId, dead ? 'publish_failed' : 'ready', err.message,

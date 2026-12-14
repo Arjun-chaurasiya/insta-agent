@@ -92,26 +92,27 @@ export class JobQueue {
   }
 
   /** Retries with exponential backoff (2, 4, 8… minutes, capped at 2h), or dead-letters after max_attempts. Returns true if dead. */
-  async fail(job: QueueJob, error: string): Promise<boolean> {
+  /** 'dead' = out of attempts, 'retry' = queued again, 'lost' = another worker holds the lock, nothing changed. */
+  async fail(job: QueueJob, error: string): Promise<'dead' | 'retry' | 'lost'> {
     if (job.attempts >= job.max_attempts) {
       const owned = await query(
         `UPDATE job_queue SET status = 'dead', locked_until = NULL, last_error = $2, updated_at = now() WHERE id = $1 AND locked_by = $3 RETURNING id`,
         [job.id, error, WORKER_ID]
       );
-      if (!owned.length) return false;
+      if (!owned.length) return 'lost';
       await query(
         `INSERT INTO failed_jobs (job_id, kind, payload, error, attempts) VALUES ($1, $2, $3, $4, $5)`,
         [job.id, job.kind, JSON.stringify(job.payload), error, job.attempts]
       );
-      return true;
+      return 'dead';
     }
     const backoffMin = Math.min(2 ** job.attempts, 120);
-    await query(
+    const requeued = await query(
       `UPDATE job_queue SET status = 'queued', run_after = now() + make_interval(mins => $2),
-              locked_until = NULL, last_error = $3, updated_at = now() WHERE id = $1 AND locked_by = $4`,
+              locked_until = NULL, last_error = $3, updated_at = now() WHERE id = $1 AND locked_by = $4 RETURNING id`,
       [job.id, backoffMin, error, WORKER_ID]
     );
-    return false;
+    return requeued.length ? 'retry' : 'lost';
   }
 }
 

@@ -53,7 +53,12 @@ export class ProductionWorker {
         await jobQueue.release(job, err.until, err.message);
       } else {
         const id = job.payload.productionJobId;
-        const dead = await jobQueue.fail(job, err.message);
+        const outcome = await jobQueue.fail(job, err.message);
+        if (outcome === 'lost') {
+          console.warn(`[Production] Job #${id} lock was taken over by another worker; leaving it to that worker.`);
+          return true;
+        }
+        const dead = outcome === 'dead';
         await query(`UPDATE production_jobs SET status = $2, error = $3, updated_at = now() WHERE id = $1`, [id, dead ? 'failed' : 'queued', err.message]);
         await notify(
           `❌ <b>Production job #${id} ${dead ? 'failed permanently' : `failed (attempt ${job.attempts}/${job.max_attempts}), will retry`}</b>\n${escapeHtml(err.message.slice(0, 500))}`,

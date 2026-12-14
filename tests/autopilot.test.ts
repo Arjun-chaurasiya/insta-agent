@@ -115,12 +115,12 @@ async function dbTests(assert: (c: boolean, n: string) => void) {
   await jobQueue.release(job);
   const again = await jobQueue.claim('produce', 30);
   assert(again?.attempts === 1, 'released job is reclaimable without spending an attempt');
-  assert(!(await jobQueue.fail(again!, 'boom')), 'first failure is retried');
+  assert((await jobQueue.fail(again!, 'boom')) === 'retry', 'first failure is retried');
   const [{ run_after }] = await query(`SELECT run_after FROM job_queue WHERE dedupe_key = 'produce:t1'`);
   assert(new Date(run_after).getTime() > Date.now() + 60_000, 'retry is delayed with backoff');
   await query(`UPDATE job_queue SET run_after = now() WHERE dedupe_key = 'produce:t1'`);
   const last = await jobQueue.claim('produce', 30);
-  assert(await jobQueue.fail(last!, 'boom again'), 'job is dead after max attempts');
+  assert((await jobQueue.fail(last!, 'boom again')) === 'dead', 'job is dead after max attempts');
   const dl = await query(`SELECT * FROM failed_jobs`);
   assert(dl.length === 1 && dl[0].attempts === 2, 'dead job lands in failed_jobs');
 
