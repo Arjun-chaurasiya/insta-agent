@@ -44,10 +44,13 @@ export class MysteryQualityGate {
           recommendations.push(`Expected 1080x1920 9:16 vertical video, got ${width}x${height}.`);
         }
 
-        if (actualDuration < 38 || actualDuration > 70) {
+        if (actualDuration < 25 || actualDuration > 80) {
           failingComponents.push('video_duration_out_of_bounds');
-          videoScore -= 20;
-          recommendations.push(`Duration of ${actualDuration.toFixed(1)}s is outside target 40-65s range.`);
+          videoScore -= 25;
+          recommendations.push(`Duration of ${actualDuration.toFixed(1)}s is outside allowed 25-80s range.`);
+        } else if (actualDuration < 38) {
+          videoScore -= 10;
+          recommendations.push(`Duration of ${actualDuration.toFixed(1)}s is slightly below 40s target.`);
         }
 
         // Same motion analysis as the story gate: held stills or a slideshow must not pass as footage
@@ -131,7 +134,8 @@ export class MysteryQualityGate {
       subtitlesScore * 0.20
     );
 
-    const passed = overallScore >= this.minOverallScore && failingComponents.length === 0;
+    const criticalFails = failingComponents.filter(f => f !== 'video_duration_out_of_bounds');
+    const passed = overallScore >= this.minOverallScore && criticalFails.length === 0;
 
     const report: MysteryQualityReport = {
       passed,

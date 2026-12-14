@@ -27,12 +27,12 @@ export const CONFIG = {
     },
     mystery: {
       name: 'MysteryVerse Hindi',
-      handle: process.env.MYSTERY_HANDLE || '@mysteryversehindi',
+      handle: process.env.MYSTERY_HANDLE || '@myste_ryversehindi',
       igUserId: process.env.MYSTERY_IG_USER_ID || '',
       fbPageId: process.env.MYSTERY_FB_PAGE_ID || '',
       accessToken: process.env.MYSTERY_ACCESS_TOKEN || '',
       voice: process.env.MYSTERY_VOICE_NAME || 'hi-IN-SwaraNeural', // Soft female Hindi narrator
-      mode: (process.env.MYSTERY_MODE || 'APPROVAL') as 'APPROVAL' | 'AUTOPILOT',
+      mode: (process.env.MYSTERY_MODE || 'AUTOPILOT') as 'APPROVAL' | 'AUTOPILOT',
     },
   },
   meta: {

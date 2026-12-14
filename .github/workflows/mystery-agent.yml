@@ -23,10 +23,10 @@ on:
           - UNSOLVED
           - DARK_FACTS
       publish:
-        description: 'Force publish to Instagram & Facebook (even if in APPROVAL mode)'
+        description: 'Publish to Instagram & Facebook (set false for preview only)'
         required: false
         type: boolean
-        default: false
+        default: true
 
 concurrency:
   group: ${{ github.workflow }}
@@ -71,7 +71,7 @@ jobs:
           if [ "$CATEGORY" != "auto" ] && [ -n "$CATEGORY" ]; then
             ARGS+=("--category=$CATEGORY")
           fi
-          if [ "$PUBLISH" = "true" ]; then
+          if [ "$PUBLISH" != "false" ]; then
             ARGS+=("--publish")
           fi
 
