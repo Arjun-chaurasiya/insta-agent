@@ -20,8 +20,11 @@ import {
   VISUAL_STYLES,
   sanitizePromptForSafety,
 } from '../../story/ai-video-provider.js';
-import { synthesizeSpeech, VOICE_MASTER_AF } from '../../story/footage.js';
-import { WhisperAligner, WhisperWordTiming } from '../../story/whisper-aligner.js';
+import { synthesizeExpressiveSpeech, SpeechEmotion } from '../../story/footage.js';
+import { WhisperWordTiming } from '../../story/whisper-aligner.js';
+import { mixReelAudio } from './sound-design.js';
+import { isSarvamConfigured, sarvamSpeaker, synthesizeSarvamSpeech, SARVAM_MODEL } from '../../story/sarvam-tts.js';
+import { execSync } from 'child_process';
 import { RemotionReelRenderer } from '../../remotion/renderer.js';
 import { hostAssetOnGitHub } from '../syndication/github-asset-host.js';
 import { FacebookPagePublisher } from '../syndication/facebook-publisher.js';
@@ -115,35 +118,25 @@ export class MysteryProducer {
 
     await onProgress('voice_synthesis', 40);
 
-    // 3. Audio Narration Synthesis (hi-IN-MadhurNeural with suspenseful profile or configured voice)
-    const voice = process.env.MYSTERY_VOICE_NAME || CONFIG.accounts.mystery.voice || 'hi-IN-MadhurNeural';
-    console.log(`[MysteryProducer] 🎙️ Synthesizing documentary narration with voice: ${voice}...`);
-    const audioRes = await synthesizeSpeech(
-      voice,
-      sessionDir,
-      script.fullNarration,
-      { rate: '-3%', pitch: '-2Hz', volume: '+1%' }
-    );
-    const audioPath = audioRes.audioFilePath;
-
-    await onProgress('audio_sync', 50);
-
-    // 4. Whisper Exact Word Timestamps & Devanagari Script Alignment
-    const whisper = new WhisperAligner();
-    let words: WhisperWordTiming[] = [];
-    try {
-      const wRes = await whisper.transcribeAudio(audioPath, 'hi');
-      words = wRes.words;
-      // Align canonical Hindi Devanagari words to prevent any foreign script
-      words = this.alignDevanagariWords(words, script.fullNarration);
-    } catch (e: any) {
-      console.warn(`[MysteryProducer] Whisper notice:`, e.message);
-    }
+    // 3. Narration, scene by scene: each scene gets its own emotion, and its length becomes the scene length
+    const voice = process.env.MYSTERY_VOICE_NAME || CONFIG.accounts.mystery.voice;
+    const engine = isSarvamConfigured() ? `Sarvam ${SARVAM_MODEL} (${sarvamSpeaker()})` : `Edge TTS (${voice})`;
+    console.log(`[MysteryProducer] 🎙️ Narrating ${script.scenes.length} scenes with ${engine}...`);
+    const { narrationPath, words } = await this.narrateScenes(script, voice, sessionDir);
 
     await onProgress('video_generation', 65);
 
-    // 5. AI Video Generation (Google Veo 3.1; a failed scene fails the run)
-    const clipPaths = await this.renderScenes(script, sessionDir);
+    // 4. AI Video Generation (Google Veo 3.1 with its own synced sound; a failed scene fails the run)
+    const { clipPaths, ambiencePaths } = await this.renderScenes(script, sessionDir);
+
+    await onProgress('audio_sync', 75);
+
+    // 5. Soundtrack: narration over ducked scene ambience, with a whoosh on every cut
+    const sceneStarts = sceneStartTimes(script.scenes.map(sc => sc.durationSec));
+    const totalSec = script.scenes.reduce((acc, sc) => acc + sc.durationSec, 0);
+    const ambiencePath = path.join(sessionDir, `ambience_all_${Date.now()}.wav`);
+    concatAudio(ambiencePaths, ambiencePath);
+    const audioPath = mixReelAudio(narrationPath, ambiencePath, sceneStarts, totalSec, path.join(sessionDir, `soundtrack_${Date.now()}.wav`));
 
     await onProgress('remotion_rendering', 80);
 
@@ -223,12 +216,48 @@ export class MysteryProducer {
   /**
    * Generates AI visual clips for each scene in the script.
    */
-  private async renderScenes(script: MysteryScript, outputDir: string): Promise<string[]> {
+  /**
+   * Speaks each scene with its emotion, pads it with a short breath, and sets the scene's duration to that
+   * length, so visuals change exactly when the narration moves on. Word timings come from Edge TTS.
+   */
+  private async narrateScenes(
+    script: MysteryScript,
+    voice: string,
+    outputDir: string
+  ): Promise<{ narrationPath: string; words: WhisperWordTiming[] }> {
+    const padded: string[] = [];
+    const words: WhisperWordTiming[] = [];
+    let offsetSec = 0;
+    for (let i = 0; i < script.scenes.length; i++) {
+      const sc = script.scenes[i];
+      // One engine for the whole reel, so the voice never changes between scenes
+      const { audioPath, words: sceneWords } = isSarvamConfigured()
+        ? await synthesizeSarvamSpeech(sc.spokenHindiPart, sc.emotion as SpeechEmotion, path.join(outputDir, `sarvam_${i}_${Date.now()}.wav`))
+        : await synthesizeExpressiveSpeech(voice, outputDir, sc.spokenHindiPart, sc.emotion as SpeechEmotion);
+      const spokenSec = probeSeconds(audioPath);
+      const isLast = i === script.scenes.length - 1;
+      const sceneSec = Math.max(MIN_SCENE_SEC, spokenSec + (isLast ? END_TAIL_SEC : SCENE_BREATH_SEC));
+      const out = path.join(outputDir, `scene_voice_${i}_${Date.now()}.wav`);
+      execSync(`ffmpeg -y -i "${audioPath}" -af "aresample=48000,aformat=channel_layouts=stereo,apad,atrim=0:${sceneSec.toFixed(3)}" -c:a pcm_s16le "${out}"`, { stdio: 'pipe' });
+      padded.push(out);
+      for (const w of sceneWords) words.push({ ...w, startMs: Math.round(w.startMs + offsetSec * 1000), endMs: Math.round(w.endMs + offsetSec * 1000) });
+      console.log(`[MysteryProducer]   Scene ${i + 1}: ${sc.emotion}, ${spokenSec.toFixed(1)}s spoken → ${sceneSec.toFixed(1)}s scene`);
+      sc.durationSec = sceneSec;
+      offsetSec += sceneSec;
+    }
+    const narrationPath = path.join(outputDir, `narration_all_${Date.now()}.wav`);
+    concatAudio(padded, narrationPath);
+    console.log(`[MysteryProducer] ✓ Narration ${offsetSec.toFixed(1)}s with ${words.length} timed words.`);
+    return { narrationPath, words };
+  }
+
+  private async renderScenes(script: MysteryScript, outputDir: string): Promise<{ clipPaths: string[]; ambiencePaths: string[] }> {
     const registry = new AIVideoProviderRegistry();
     const provider = registry.getPrimaryProvider();
     console.log(`[MysteryProducer] Generating ${script.scenes.length} scenes via ${provider?.name || 'Primary AI Video Provider'}...`);
 
     const clipPaths: string[] = [];
+    const ambiencePaths: string[] = [];
     for (let i = 0; i < script.scenes.length; i++) {
       const sc = script.scenes[i];
       const req: VideoGenerationRequest = {
@@ -237,6 +266,8 @@ export class MysteryProducer {
         negativePrompt: 'on-screen text, cartoon, 2D drawing, anime, blurry, low resolution, distorted face',
         durationSec: sc.durationSec,
         aspectRatio: '9:16',
+        generateAudio: true,
+        soundDesign: sc.soundDesign,
         characterBible: {
           consistentPromptPrefix: VISUAL_STYLES.MYSTERY,
           storyTheme: script.headline,
@@ -250,13 +281,18 @@ export class MysteryProducer {
         console.log(`[MysteryProducer] Generating Scene ${i + 1}/${script.scenes.length}: "${sc.title}"...`);
         const res = await registry.generateSceneFootage(req, outputDir);
         clipPaths.push(res.localPath);
+        if (!res.ambiencePath) {
+          // Providers other than Veo return no sound; keep the scene silent rather than fail it
+          console.warn(`[MysteryProducer] Scene ${i + 1}: ${res.providerName} returned no scene sound; using silence.`);
+        }
+        ambiencePaths.push(res.ambiencePath || silenceWav(sc.durationSec, outputDir, i));
       } catch (err: any) {
         // No still-image substitute: a scene without generated video fails the run (see AGENTS.md rule 7)
         throw new Error(`Failed to generate Scene ${i + 1} video: ${err.message}`);
       }
     }
 
-    return clipPaths;
+    return { clipPaths, ambiencePaths };
   }
 
   /**
@@ -282,11 +318,18 @@ export class MysteryProducer {
     });
 
     const totalDur = script.scenes.reduce((acc, s) => acc + s.durationSec, 0);
+    const sceneCaptions = script.scenes.map((sc, idx) => ({
+      text: sc.onScreenText,
+      startFrame: sceneTimings[idx].startFrame,
+      durationFrames: sceneTimings[idx].durationFrames,
+    }));
 
     await renderer.renderReel(
       {
         videoClips: clipPaths,
         sceneTimings,
+        sceneCaptions,
+        sceneZoom: true,
         audioPath,
         words,
         headline: script.headline,
@@ -457,4 +500,33 @@ ${result.topic.factCheck.unverifiedClaims.map(c => `- ⚠️ ${c}`).join('\n')}
 `;
     fs.writeFileSync(reportPath, md, 'utf-8');
   }
+}
+
+const MIN_SCENE_SEC = 4;
+const SCENE_BREATH_SEC = 0.45;
+const END_TAIL_SEC = 1.0;
+
+/** Start time of each scene from the scene durations. */
+export function sceneStartTimes(durationsSec: number[]): number[] {
+  const starts: number[] = [];
+  let t = 0;
+  for (const d of durationsSec) { starts.push(t); t += d; }
+  return starts;
+}
+
+function probeSeconds(file: string): number {
+  const sec = parseFloat(execSync(`ffprobe -v error -show_entries format=duration -of csv=p=0 "${file}"`, { encoding: 'utf-8' }).trim());
+  if (!(sec > 0)) throw new Error(`[MysteryProducer] Could not read duration of ${file}`);
+  return sec;
+}
+
+function concatAudio(inputs: string[], outputPath: string): void {
+  const filter = `${inputs.map((_, i) => `[${i}:a]aresample=48000,aformat=channel_layouts=stereo[a${i}]`).join(';')};${inputs.map((_, i) => `[a${i}]`).join('')}concat=n=${inputs.length}:v=0:a=1[out]`;
+  execSync(`ffmpeg -y ${inputs.map(p => `-i "${p}"`).join(' ')} -filter_complex "${filter}" -map "[out]" -c:a pcm_s16le "${outputPath}"`, { stdio: 'pipe' });
+}
+
+function silenceWav(durationSec: number, outputDir: string, idx: number): string {
+  const out = path.join(outputDir, `silence_sc_${idx}_${Date.now()}.wav`);
+  execSync(`ffmpeg -y -f lavfi -t ${durationSec.toFixed(3)} -i anullsrc=r=48000:cl=stereo -c:a pcm_s16le "${out}"`, { stdio: 'pipe' });
+  return out;
 }

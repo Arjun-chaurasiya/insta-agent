@@ -31,7 +31,7 @@ export const CONFIG = {
       igUserId: process.env.MYSTERY_IG_USER_ID || '',
       fbPageId: process.env.MYSTERY_FB_PAGE_ID || '',
       accessToken: process.env.MYSTERY_ACCESS_TOKEN || '',
-      voice: process.env.MYSTERY_VOICE_NAME || 'hi-IN-MadhurNeural', // Deep documentary narrator voice
+      voice: process.env.MYSTERY_VOICE_NAME || 'hi-IN-SwaraNeural', // Soft female Hindi narrator
       mode: (process.env.MYSTERY_MODE || 'APPROVAL') as 'APPROVAL' | 'AUTOPILOT',
     },
   },
