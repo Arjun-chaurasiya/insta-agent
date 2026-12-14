@@ -1,37 +1,38 @@
 # ⚡ Latest Tech & Meme Run (@officeseghartak97)
-*Generated: 12/14/2026, 6:23:31 AM*
+*Generated: 12/14/2026, 7:54:09 PM*
 
 ---
 
 ## 🚀 Post Overview
-- **Headline**: Bro thinks VLOOKUP is full-stack development 😭📊
-- **Format**: `IMAGE_MEME`
-- **Engine Mode**: High-Res Portrait Meme Card (1080x1350)
-- **Summary**: Software engineers react to the viral realization that Microsoft Excel technically functions as a UI generator, programming language, database, and IDE all at once.
-- **Live Instagram Post**: [Watch on Instagram](https://www.instagram.com/p/Dg6zQktIJ8l/)
-- **Media CDN Link**: [Download Asset](https://github.com/Arjun-chaurasiya/insta-agent/releases/download/post-1797229386992/meme-1797229383196.jpg)
+- **Headline**: Amazon and Google Declare War on Microsoft Office With AI Agents 🤖🔥
+- **Format**: `REEL_NEWS`
+- **Engine Mode**: 100% Prompt-based AI Video (Google Veo 3.1 (Vertex AI))
+- **Summary**: Big Tech is rolling out advanced AI-native productivity tools and workplace agents to completely automate docs, spreadsheets, and office workflows. Your daily corporate routine is about to get a massive high-tech upgrade whether you like it or not.
+- **Live Instagram Post**: [Watch on Instagram](https://www.instagram.com/reel/Dg8P_NeCf13/)
+- **Media CDN Link**: [Download Asset](https://github.com/Arjun-chaurasiya/insta-agent/releases/download/post-1797277996099/tech-animated-reel-1797277761627.mp4)
 
 ---
 
 ## 📝 Script / Narration
-> "Software engineers react to the viral realization that Microsoft Excel technically functions as a UI generator, programming language, database, and IDE all at once."
+> "Amazon and Google just launched AI-native docs and sheets to crush Microsoft Office. Autonomous agents are taking over corporate slide decks and spreadsheets. Are we finally free from manual reporting, or just training our digital replacement?"
 
 ---
 
-## 🎭 Meme Details
-- **Setup**: "🧑‍💻 Me updating my resume after automating our entire corporate finance pipeline using a single heavily nested Excel formula 📈☕"
-- **Punchline**: "💀 HR: 'We need a senior React and Node.js architect.' Me: 'Best I can do is a spreadsheet that crashes every Friday at 5 PM 🤡🔥'"
+## 💡 Key Bullet Points & Scene Takeaways
+1. AI-native productivity tools launched
+2. Autonomous agents replace manual docs
+3. Big tech workspace rivalry heats up
 
 
 ---
 
 ## 🏷️ Caption & Hashtags
 ```
-Bro thinks VLOOKUP is full-stack development 😭📊
+Amazon and Google Declare War on Microsoft Office With AI Agents 🤖🔥
 
-• Excel is the ultimate full-stack framework
-• VBA macros count as production code
-• Pivot tables are basically distributed databases
+• AI-native productivity tools launched
+• Autonomous agents replace manual docs
+• Big tech workspace rivalry heats up
 
 #OfficeSeGharTak #ProgrammerHumor #DeveloperMemes #CorporateLife #TechNews #AI #CodingLife
 ```
