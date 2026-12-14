@@ -11,7 +11,6 @@ import { FacebookPagePublisher } from '../syndication/facebook-publisher.js';
 import { YouTubeShortsPublisher } from '../syndication/youtube-publisher.js';
 import { MonetizationTracker } from '../growth/monetization-tracker.js';
 import { AIVideoProviderRegistry, VideoGenerationRequest, VISUAL_STYLES, VISUAL_PROMPT_RULES } from '../../story/ai-video-provider.js';
-import { KeyframeDesigner } from '../../story/keyframe-designer.js';
 import { VOICE_MASTER_AF, synthesizeSpeech } from '../../story/footage.js';
 import { WhisperAligner, WhisperWordTiming } from '../../story/whisper-aligner.js';
 import { RemotionReelRenderer } from '../../remotion/renderer.js';
@@ -425,28 +424,9 @@ Return STRICT JSON:
         const res = await registry.generateSceneFootage(req, outputDir);
         clipPaths.push(res.localPath);
       } catch (err: any) {
-        console.warn(`[Trend Synthesizer - AI Video] Scene ${i + 1} primary generation failed: ${err.message}. Attempting keyframe camera motion recovery...`);
-        try {
-          const designer = new KeyframeDesigner();
-          const keyframePath = await designer.generateAnchorKeyframe({
-            sceneIndex: i,
-            prompt: sc.visualPrompt,
-            theme: plan.headline,
-            aspectRatio: '9:16',
-            outputDir,
-          });
-          const fallbackVideoPath = path.join(outputDir, `fallback_clip_${i}_${Date.now()}.mp4`);
-          const duration = Math.max(3, sceneDur);
-          execSync(
-            `ffmpeg -y -loop 1 -i "${keyframePath}" -vf "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,zoompan=z='min(zoom+0.0015,1.15)':d=${Math.round(duration * 30)}:s=1080x1920:fps=30" -t ${duration.toFixed(2)} -c:v libx264 -pix_fmt yuv420p "${fallbackVideoPath}"`,
-            { stdio: 'ignore' }
-          );
-          clipPaths.push(fallbackVideoPath);
-          console.log(`[Trend Synthesizer - AI Video] ✓ Scene ${i + 1} recovered with cinematic keyframe camera motion clip!`);
-        } catch (fallbackErr: any) {
-          console.error(`[Trend Synthesizer - AI Video] Scene ${i + 1} fallback error:`, fallbackErr.message);
-          return null;
-        }
+        // No zoomed-still substitute: a scene without generated video fails (see AGENTS.md rule 7)
+        console.error(`[Trend Synthesizer - AI Video] Scene ${i + 1} video generation failed: ${err.message}`);
+        return null;
       }
     }
 

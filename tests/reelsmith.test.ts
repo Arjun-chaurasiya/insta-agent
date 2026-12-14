@@ -11,7 +11,7 @@ import { WorkflowHealer } from '../src/reelsmith/devops/workflow-healer.js';
 import { generateCharacterBible } from '../src/story/character-bible.js';
 import { SpeechAligner } from '../src/story/speech-aligner.js';
 import { fitFootageToDuration, probeVideo, normalizeHindiTextForTTS, VOICE_MASTER_AF, emotionForScene, splitHindiSentences } from '../src/story/footage.js';
-import { AIVideoProviderRegistry, buildCinematicScenePrompt, buildKeyframePrompt, buildNegativePrompt, colourName, veoDurationSeconds, VISUAL_STYLES } from '../src/story/ai-video-provider.js';
+import { AIVideoProviderRegistry, buildCinematicScenePrompt, buildNegativePrompt, colourName, veoDurationSeconds, VISUAL_STYLES } from '../src/story/ai-video-provider.js';
 import { AnimationQualityGate, analyzeMotion } from '../src/story/animation-quality-gate.js';
 import { StoryAnalyzer } from '../src/story/story-analyzer.js';
 import { MultiCharacterRenderer } from '../src/story/multi-character-renderer.js';
@@ -194,8 +194,6 @@ async function runReelsmithTests() {
     assert(p.includes('No on-screen text'), 'Video prompt carries no-text rule');
     assert(p.includes('saffron orange') && !p.includes('#ea580c'), 'Hex colours become colour names');
     assert(p.includes('Camera:') && p.includes('lip') === false, 'Default camera added, no lip-sync filler');
-    assert(buildKeyframePrompt(req).includes('Raju (male child human'), 'Keyframe prompt keeps the character anchor');
-    assert(buildKeyframePrompt({ ...req, prompt: 'x'.repeat(5000) + ' end' }).length <= 700, 'Keyframe prompt is capped for URL use');
     assert(!buildCinematicScenePrompt({ ...req, characterBible: { ...bible, characters: [] } }).includes('Cast'), 'No cast line when scene has no characters');
     assert(buildNegativePrompt(req).startsWith('scary') && buildNegativePrompt(req).includes('subtitles'), 'Negative prompt merges specific + base text guard');
     assert(colourName('deep saffron', 'x') === 'deep saffron', 'Named colours pass through');

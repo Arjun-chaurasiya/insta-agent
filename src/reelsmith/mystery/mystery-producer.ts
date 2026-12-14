@@ -177,22 +177,33 @@ export class MysteryProducer {
 
     let instagramUrl: string | undefined;
     let facebookPostId: string | undefined;
+    let publishErrors: string[] = [];
 
     if (shouldPublish) {
       console.log(`[MysteryProducer] 🚀 Autopilot Active: Publishing to Instagram & Facebook...`);
       const pubResult = await this.publishToSocial(script, publicUrl);
       instagramUrl = pubResult.instagramUrl;
       facebookPostId = pubResult.facebookPostId;
+      publishErrors = pubResult.errors;
+      for (const e of publishErrors) console.error(`[MysteryProducer] ✗ ${e}`);
 
-      this.database.recordPublishedTopic(topic, {
-        instagramUrl,
-        facebookPostId,
-        cost,
-        qualityScore: qualityReport.overallScore,
-      });
+      // Only a real post uses up the topic; a failed attempt leaves it free to be produced again
+      if (instagramUrl || facebookPostId) {
+        this.database.recordPublishedTopic(topic, {
+          instagramUrl,
+          facebookPostId,
+          cost,
+          qualityScore: qualityReport.overallScore,
+        });
+      }
+    } else if (!qualityReport.passed) {
+      console.log(`[MysteryProducer] ⛔ Not published: quality gate failed (${qualityReport.overallScore}/100).`);
+    } else if (options.dryRun) {
+      console.log(`[MysteryProducer] ⏸️ Dry run: not published.`);
     } else {
       console.log(`[MysteryProducer] ⏸️ Operating in APPROVAL Mode. Video ready for Telegram preview.`);
     }
+    const published = Boolean(instagramUrl || facebookPostId);
 
     const result: MysteryProductionResult = {
       success: true,
@@ -204,8 +215,10 @@ export class MysteryProducer {
       facebookPostId,
       cost,
       quality: qualityReport,
-      published: Boolean(shouldPublish),
-      previewPending: !shouldPublish,
+      published,
+      previewPending: !published,
+      publishErrors,
+      error: shouldPublish && !published ? `Publishing failed: ${publishErrors.join(' | ') || 'no platform returned a post'}` : undefined,
     };
 
     this.saveRunReport(result);
@@ -263,11 +276,13 @@ export class MysteryProducer {
       const req: VideoGenerationRequest = {
         sceneIndex: i,
         prompt: sanitizePromptForSafety(sc.visualPrompt),
-        negativePrompt: 'on-screen text, cartoon, 2D drawing, anime, blurry, low resolution, distorted face',
+        negativePrompt: 'on-screen text, cartoon, 2D drawing, anime, blurry, low resolution, distorted face, CGI look, video game graphics, plastic textures',
         durationSec: sc.durationSec,
         aspectRatio: '9:16',
         generateAudio: true,
         soundDesign: sc.soundDesign,
+        shotPrompts: sc.shotPrompts,
+        resolution: '1080p',
         characterBible: {
           consistentPromptPrefix: VISUAL_STYLES.MYSTERY,
           storyTheme: script.headline,
@@ -347,15 +362,18 @@ export class MysteryProducer {
   private async publishToSocial(
     script: MysteryScript,
     mediaUrl: string
-  ): Promise<{ instagramUrl?: string; facebookPostId?: string }> {
+  ): Promise<{ instagramUrl?: string; facebookPostId?: string; errors: string[] }> {
     const account = CONFIG.accounts.mystery;
+    const errors: string[] = [];
     const caption = `${script.headline}\n\n${script.fullNarration.slice(0, 300)}...\n\n${script.callToAction}\n\n#MysteryVerseHindi #HindiMysteries #SpaceMysteries #UnsolvedMysteries #ScienceFacts #AncientHistory #Documentary`;
 
     let instagramUrl: string | undefined;
     let facebookPostId: string | undefined;
 
     // 1. Instagram Reel
-    if (account.igUserId && account.accessToken) {
+    if (!account.igUserId || !account.accessToken) {
+      errors.push('Instagram: MYSTERY_IG_USER_ID or access token is not configured');
+    } else {
       try {
         console.log(`[MysteryProducer] Publishing Reel to Instagram (${account.handle})...`);
         const cRes = await axios.post(`https://graph.facebook.com/v22.0/${account.igUserId}/media`, {
@@ -367,6 +385,7 @@ export class MysteryProducer {
         });
 
         const creationId = cRes.data?.id;
+        if (!creationId) errors.push('Instagram: no media container id returned');
         if (creationId) {
           // Poll until ready
           let ready = false;
@@ -379,7 +398,9 @@ export class MysteryProducer {
               ready = true;
               break;
             }
+            if (sRes.data?.status_code === 'ERROR') break;
           }
+          if (!ready) errors.push('Instagram: media container did not finish processing (status ERROR or timeout)');
           if (ready) {
             const pRes = await axios.post(`https://graph.facebook.com/v22.0/${account.igUserId}/media_publish`, {
               creation_id: creationId,
@@ -394,12 +415,14 @@ export class MysteryProducer {
           }
         }
       } catch (err: any) {
-        console.error(`[MysteryProducer] Instagram publish error:`, err.response?.data || err.message);
+        errors.push(`Instagram: ${err.response?.data?.error?.message || err.message}`);
       }
     }
 
     // 2. Facebook Page Cross-Posting
-    if (account.fbPageId && account.accessToken) {
+    if (!account.fbPageId || !account.accessToken) {
+      errors.push('Facebook: MYSTERY_FB_PAGE_ID or access token is not configured');
+    } else {
       try {
         facebookPostId = (await FacebookPagePublisher.publishVideo(
           account.fbPageId,
@@ -408,12 +431,14 @@ export class MysteryProducer {
           script.headline,
           caption
         )) || undefined;
+        // The publisher logs its own errors and returns null on failure
+        if (!facebookPostId) errors.push('Facebook: video was not posted (see Facebook Syndication log above)');
       } catch (fbErr: any) {
-        console.warn(`[MysteryProducer] Facebook cross-post note:`, fbErr.message);
+        errors.push(`Facebook: ${fbErr.message}`);
       }
     }
 
-    return { instagramUrl, facebookPostId };
+    return { instagramUrl, facebookPostId, errors };
   }
 
   /**
