@@ -1,7 +1,19 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { execSync } from 'child_process';
-import { AlignedWord, AlignedSentence } from './speech-aligner.js';
+
+export interface AlignedWord {
+  word: string;
+  startMs: number;
+  endMs: number;
+}
+
+export interface AlignedSentence {
+  text: string;
+  startMs: number;
+  endMs: number;
+  words: AlignedWord[];
+}
 
 export interface WhisperWordTiming {
   word: string;

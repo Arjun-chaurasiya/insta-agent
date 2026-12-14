@@ -33,7 +33,6 @@
   "dependencies": {
     "@napi-rs/canvas": "^1.2.1",
     "@remotion/bundler": "^4.0.549",
-    "@remotion/install-whisper-cpp": "^4.0.549",
     "@remotion/renderer": "^4.0.549",
     "axios": "^1.7.9",
     "dotenv": "^16.4.7",

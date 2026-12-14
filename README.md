@@ -46,12 +46,9 @@ Analytics Engine        Hook Matrix                 Studio                Self-I
   * **Hook A (Curiosity):** Withholds crucial information to force watch time.
   * **Hook B (Shock / Contrarian):** Pattern interrupt challenging common assumptions.
   * **Hook C (Relatable POV):** Workplace & daily life empathy connection.
-* Cross-checks claims with AI Fact-Checker (`fact-checker.ts`).
 
-### 3. Video Studio & Pacing Engine (`src/reelsmith/engine/`)
-* Renders 9:16 vertical video reels with Ken Burns camera zoom (`zoompan`), audio-synced text pop-in at 0.35s, and animated progress bars.
-* Automatically upmixes voiceovers to **44.1 kHz stereo AAC** with `volume=2.2` boost (+6.8dB) for mobile speakers.
-* Manages pre-generated draft reels in `data/reelsmith/drafts/`.
+### 3. Trend Synthesizer (`src/reelsmith/engine/`)
+* Turns deconstructed viral reels into tech/story production plans (`trend-synthesizer.ts`).
 
 ### 4. Autonomous GitHub Self-Improver (`src/reelsmith/devops/`)
 * Runs an automated self-enhancement loop **every 1 hour** on GitHub Actions (`.github/workflows/reelsmith-improver.yml`).
