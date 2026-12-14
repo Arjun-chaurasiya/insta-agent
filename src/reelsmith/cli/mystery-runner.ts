@@ -15,11 +15,19 @@ async function main() {
       options.category = arg.split('=')[1].toUpperCase().replace(/["']/g, '') as MysteryCategory;
     } else if (arg === '--publish' || arg === '--force-publish') {
       options.forcePublish = true;
+    } else if (arg === '--preview' || arg === '--no-publish') {
+      options.forcePublish = false;
+      options.mode = 'APPROVAL';
     } else if (arg === '--dry-run') {
       options.dryRun = true;
     } else if (arg.startsWith('--mode=')) {
       options.mode = arg.split('=')[1].toUpperCase().replace(/["']/g, '') as 'APPROVAL' | 'AUTOPILOT';
     }
+  }
+
+  // Publish live by default on autopilot unless explicitly requested otherwise
+  if (options.forcePublish === undefined && !options.dryRun && options.mode !== 'APPROVAL') {
+    options.forcePublish = true;
   }
 
   const producer = new MysteryProducer();

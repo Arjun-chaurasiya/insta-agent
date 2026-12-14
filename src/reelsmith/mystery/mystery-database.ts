@@ -27,7 +27,7 @@ export class MysteryDatabase {
     if (!fs.existsSync(this.dbPath)) {
       const initial: MysteryDatabaseData = {
         lastUpdated: new Date().toISOString(),
-        channelMode: (process.env.MYSTERY_MODE as any) || 'APPROVAL',
+        channelMode: (process.env.MYSTERY_MODE as any) || 'AUTOPILOT',
         publishedTopics: [],
         plannedTopics: [],
         totalVideosPublished: 0,
@@ -44,7 +44,7 @@ export class MysteryDatabase {
     } catch {
       return {
         lastUpdated: new Date().toISOString(),
-        channelMode: 'APPROVAL',
+        channelMode: 'AUTOPILOT',
         publishedTopics: [],
         plannedTopics: [],
         totalVideosPublished: 0,
