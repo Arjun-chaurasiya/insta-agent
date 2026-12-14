@@ -17,7 +17,7 @@ on:
           - video
 
 concurrency:
-  group: master-writer
+  group: ${{ github.workflow }}
   cancel-in-progress: false
 
 jobs:

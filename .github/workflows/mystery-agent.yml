@@ -29,7 +29,7 @@ on:
         default: false
 
 concurrency:
-  group: master-writer
+  group: ${{ github.workflow }}
   cancel-in-progress: false
 
 jobs:

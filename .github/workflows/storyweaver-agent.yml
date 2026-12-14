@@ -6,7 +6,7 @@ on:
   workflow_dispatch: # Allows manual trigger from GitHub Actions tab
 
 concurrency:
-  group: master-writer
+  group: ${{ github.workflow }}
   cancel-in-progress: false
 
 jobs:
