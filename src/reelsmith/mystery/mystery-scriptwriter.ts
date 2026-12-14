@@ -4,7 +4,8 @@ import { MysteryTopic, MysteryScript, MysteryScene } from './types.js';
 
 /** ~135 spoken words per minute: 115 words is about 51 seconds of narration. */
 export const MAX_NARRATION_WORDS = 120;
-const TARGET_NARRATION_WORDS = 110;
+const TARGET_NARRATION_WORDS = 105;
+const CONDENSE_ATTEMPTS = 3;
 export const MYSTERY_EMOTIONS = ['rahasya', 'aashcharya', 'dar', 'prerna', 'dukh', 'khushi', 'prem'];
 
 export function countWords(text: string): number {
@@ -137,23 +138,28 @@ Return STRICT JSON:
 
   /** Gemini often overshoots the word count; condense once so the narration fits the reel. */
   private async enforceWordBudget(scenes: MysteryScene[]): Promise<void> {
-    const total = countWords(scenes.map(s => s.spokenHindiPart).join(' '));
-    if (total <= MAX_NARRATION_WORDS) return;
-    console.log(`[MysteryScriptwriter] Narration has ${total} words (max ${MAX_NARRATION_WORDS}); condensing...`);
-    const condensePrompt = `Shorten this Hindi documentary narration to at most ${TARGET_NARRATION_WORDS} words in total. Keep the same number of parts, the same order, the facts, the suspense and pure natural Hindi. Each part stays the narration for its own scene.
+    let total = countWords(scenes.map(s => s.spokenHindiPart).join(' '));
+    // Gemini undershoots a cut by 10-20%, so each retry asks for a tighter target
+    for (let attempt = 0; attempt < CONDENSE_ATTEMPTS && total > MAX_NARRATION_WORDS; attempt++) {
+      const target = TARGET_NARRATION_WORDS - attempt * 12;
+      console.log(`[MysteryScriptwriter] Narration has ${total} words (max ${MAX_NARRATION_WORDS}); condensing to ${target} (attempt ${attempt + 1}/${CONDENSE_ATTEMPTS})...`);
+      const condensePrompt = `Shorten this Hindi documentary narration to at most ${target} words in total. Cut whole clauses, not just single words. Keep the same number of parts, the same order, the key facts, the suspense and pure natural Hindi. Each part stays the narration for its own scene.
 Return STRICT JSON: {"parts": ["part 1", "part 2", ...]} with exactly ${scenes.length} parts.
 
 PARTS:
 ${JSON.stringify(scenes.map(s => s.spokenHindiPart))}`;
-    const parts: unknown = JSON.parse((await callGeminiJson(condensePrompt, 0.4, 60000)) || '{}').parts;
-    if (!Array.isArray(parts) || parts.length !== scenes.length || parts.some(p => typeof p !== 'string' || !p.trim())) {
-      throw new Error('[MysteryScriptwriter] Condensing returned an invalid part list; refusing a narration that will not fit the reel.');
+      const parts: unknown = JSON.parse((await callGeminiJson(condensePrompt, 0.4, 60000)) || '{}').parts;
+      if (!Array.isArray(parts) || parts.length !== scenes.length || parts.some(p => typeof p !== 'string' || !p.trim())) {
+        console.warn('[MysteryScriptwriter] Condensing returned an invalid part list; retrying.');
+        continue;
+      }
+      parts.forEach((p, i) => { scenes[i].spokenHindiPart = (p as string).trim(); });
+      total = countWords(parts.join(' '));
     }
-    const condensed = countWords(parts.join(' '));
-    if (condensed > MAX_NARRATION_WORDS) {
-      throw new Error(`[MysteryScriptwriter] Narration still ${condensed} words after condensing (max ${MAX_NARRATION_WORDS}).`);
+    if (total > MAX_NARRATION_WORDS) {
+      throw new Error(`[MysteryScriptwriter] Narration still ${total} words after ${CONDENSE_ATTEMPTS} condense attempts (max ${MAX_NARRATION_WORDS}).`);
     }
-    parts.forEach((p, i) => { scenes[i].spokenHindiPart = (p as string).trim(); });
-    console.log(`[MysteryScriptwriter] ✓ Condensed narration to ${condensed} words.`);
+    console.log(`[MysteryScriptwriter] ✓ Narration is ${total} words.`);
   }
+
 }
