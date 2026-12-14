@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import { execSync } from 'child_process';
 import { MysteryScript, MysteryQualityReport } from './types.js';
 import { WhisperWordTiming } from '../../story/whisper-aligner.js';
+import { analyzeMotion, decodeMotionFrames, MIN_MOVING_FRACTION, MOTION_SAMPLE_FPS } from '../../story/animation-quality-gate.js';
 
 export class MysteryQualityGate {
   private minOverallScore = 80;
@@ -47,6 +48,21 @@ export class MysteryQualityGate {
           failingComponents.push('video_duration_out_of_bounds');
           videoScore -= 20;
           recommendations.push(`Duration of ${actualDuration.toFixed(1)}s is outside target 40-65s range.`);
+        }
+
+        // Same motion analysis as the story gate: held stills or a slideshow must not pass as footage
+        const motion = analyzeMotion(decodeMotionFrames(videoPath, MOTION_SAMPLE_FPS), MOTION_SAMPLE_FPS);
+        if (motion.frozenSegments.length > 0) {
+          failingComponents.push('frozen_footage');
+          videoScore -= 40;
+          for (const seg of motion.frozenSegments) {
+            recommendations.push(`Frozen footage from ${seg.startSec.toFixed(2)}s to ${seg.endSec.toFixed(2)}s.`);
+          }
+        }
+        if (motion.movingFraction < MIN_MOVING_FRACTION) {
+          failingComponents.push('video_motion_too_low');
+          videoScore -= 30;
+          recommendations.push(`Only ${(motion.movingFraction * 100).toFixed(0)}% of the reel shows motion (minimum ${MIN_MOVING_FRACTION * 100}%).`);
         }
       }
     } catch (err: any) {

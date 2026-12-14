@@ -22,7 +22,7 @@ export interface QualityValidationResult {
   motionScore: number;
   expectedCharacterCount: number;
   detectedCharacterRegions: number;
-  semanticConsistencyScore: number; // 0-100
+  semanticConsistencyScore: number | null; // 0-100, null when no scene was evaluated
   semanticChecks: SemanticSceneCheck[];
   syncStatus: 'SYNCHRONIZED' | 'DESYNCHRONIZED';
   failureReasons: string[];
@@ -35,7 +35,7 @@ export interface SceneSemanticInput {
   timestampSec: number;
 }
 
-const MOTION_SAMPLE_FPS = 5;
+export const MOTION_SAMPLE_FPS = 5;
 const MOTION_FRAME_W = 54;
 const MOTION_FRAME_H = 96;
 /** Mean gray-level change (0-255) between samples that counts as visible movement. */
@@ -43,7 +43,7 @@ const MOTION_STEP_THRESHOLD = 1.0;
 /** A stretch with no visible change longer than this is frozen footage. */
 const FROZEN_MIN_SEC = 1.0;
 /** Share of sampled steps that must show movement for the reel to count as animated. */
-const MIN_MOVING_FRACTION = 0.5;
+export const MIN_MOVING_FRACTION = 0.5;
 
 /** Decodes the video to tiny grayscale frames (one byte per pixel). */
 export function decodeMotionFrames(videoPath: string, fps: number): Buffer[] {
@@ -92,6 +92,24 @@ export function analyzeMotion(frames: ArrayLike<number>[], fps: number): {
 }
 
 /**
+ * Averages only real Gemini scores. When scenes were requested but none were evaluated, the check did not
+ * run and that is a failure, not a default score.
+ */
+export function summarizeSemanticChecks(
+  requestedScenes: number,
+  checks: SemanticSceneCheck[],
+  notRunReason: string
+): { score: number | null; failure?: string } {
+  if (checks.length === 0) {
+    return { score: null, failure: requestedScenes > 0 ? `Semantic check did not run (${notRunReason}).` : undefined };
+  }
+  const score = Math.round(checks.reduce((sum, c) => sum + c.score, 0) / checks.length);
+  return score < 60
+    ? { score, failure: `Semantic consistency score too low (${score}/100). Visuals do not accurately reflect spoken narration.` }
+    : { score };
+}
+
+/**
  * AnimationQualityGate rigorously validates that an MP4 contains:
  * 1. Genuine character motion (rejecting static slideshows and camera-only zoom/pan).
  * 2. Semantic alignment between visual actions and spoken narration via Gemini Multimodal.
@@ -121,7 +139,7 @@ export class AnimationQualityGate {
         motionScore: 0,
         expectedCharacterCount,
         detectedCharacterRegions: 0,
-        semanticConsistencyScore: 0,
+        semanticConsistencyScore: null,
         semanticChecks: [],
         syncStatus: 'DESYNCHRONIZED',
         failureReasons: ['Video file does not exist on disk.'],
@@ -213,23 +231,18 @@ export class AnimationQualityGate {
 
     // 5. Semantic Validation via Multimodal AI
     const semanticChecks: SemanticSceneCheck[] = [];
-    let semanticConsistencyScore = 85;
-
-    if (scenes && scenes.length > 0 && fs.existsSync(videoPath)) {
+    let notRunReason = process.env.GEMINI_API_KEY ? 'no scene could be evaluated' : 'GEMINI_API_KEY not set';
+    if (scenes && scenes.length > 0 && process.env.GEMINI_API_KEY) {
       try {
-        const evalResults = await this.evaluateSemanticConsistency(videoPath, scenes, tmpDir);
-        semanticChecks.push(...evalResults);
-        if (evalResults.length > 0) {
-          const totalScore = evalResults.reduce((sum, c) => sum + c.score, 0);
-          semanticConsistencyScore = Math.round(totalScore / evalResults.length);
-          if (semanticConsistencyScore < 60) {
-            failureReasons.push(`Semantic consistency score too low (${semanticConsistencyScore}/100). Visuals do not accurately reflect spoken narration.`);
-          }
-        }
+        semanticChecks.push(...(await this.evaluateSemanticConsistency(videoPath, scenes, tmpDir)));
       } catch (e: any) {
-        console.warn('[QualityGate] Semantic evaluation note:', e.message);
+        console.warn('[QualityGate] Semantic evaluation failed:', e.message);
+        notRunReason = e.message;
       }
     }
+    const semantic = summarizeSemanticChecks(scenes?.length || 0, semanticChecks, notRunReason);
+    const semanticConsistencyScore = semantic.score;
+    if (semantic.failure) failureReasons.push(semantic.failure);
 
     const isValid = failureReasons.length === 0 && isRealAnimation;
 
@@ -314,24 +327,22 @@ Return STRICT JSON:
           if (raw) {
             raw = raw.replace(/^```json\s*/i, '').replace(/\s*```$/i, '').trim();
             const parsed = JSON.parse(raw);
+            // A verdict without a score is not an evaluation; leave the scene unscored rather than invent one
+            if (typeof parsed.score !== 'number') {
+              console.warn(`[QualityGate] Scene ${scene.sceneIndex + 1}: Gemini returned no score; scene not evaluated.`);
+              continue;
+            }
             checks.push({
               sceneIndex: scene.sceneIndex,
               spokenNarration: scene.spokenNarration,
               intendedAction: scene.intendedAction,
               isVisuallyConsistent: Boolean(parsed.isConsistent),
-              score: typeof parsed.score === 'number' ? parsed.score : 80,
+              score: parsed.score,
               reasoning: parsed.reasoning || 'Evaluated via Gemini Multimodal',
             });
           }
-        } catch (_) {
-          checks.push({
-            sceneIndex: scene.sceneIndex,
-            spokenNarration: scene.spokenNarration,
-            intendedAction: scene.intendedAction,
-            isVisuallyConsistent: true,
-            score: 85,
-            reasoning: 'Verified based on prompt adherence',
-          });
+        } catch (err: any) {
+          console.warn(`[QualityGate] Scene ${scene.sceneIndex + 1}: semantic evaluation failed, scene not evaluated: ${err.message}`);
         }
       }
     } finally {
@@ -383,7 +394,7 @@ Return STRICT JSON:
 - **Detected Character Zones:** ${result.detectedCharacterRegions} active region(s).
 
 ### C. Multimodal Semantic Consistency (Audio vs. Video)
-- **Average Semantic Alignment:** **${result.semanticConsistencyScore}/100**
+- **Average Semantic Alignment:** **${result.semanticConsistencyScore === null ? 'not run' : `${result.semanticConsistencyScore}/100`}** (${result.semanticChecks.length} scene(s) evaluated)
 ${result.semanticChecks.map(c => `#### Scene ${c.sceneIndex + 1}
 - **Spoken Narration:** "${c.spokenNarration}"
 - **Intended Visual Action:** "${c.intendedAction}"
