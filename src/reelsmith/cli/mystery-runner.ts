@@ -38,6 +38,12 @@ async function main() {
   if (result.publicAssetUrl) console.log('CDN URL:', result.publicAssetUrl);
   if (result.instagramUrl) console.log('Instagram Live:', result.instagramUrl);
   if (result.facebookPostId) console.log('Facebook Video ID:', result.facebookPostId);
+  for (const e of result.publishErrors || []) console.log('Publish error:', e);
+  if (result.error) {
+    // A requested publish that failed must not look like a green run
+    console.error('[MysteryRunner]', result.error);
+    process.exit(1);
+  }
 }
 
 main().catch(err => {

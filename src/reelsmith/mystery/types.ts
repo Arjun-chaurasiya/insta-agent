@@ -41,6 +41,8 @@ export interface MysteryScene {
   title: string;
   spokenHindiPart: string;
   visualPrompt: string;
+  /** 2-3 distinct camera shots cut together for this scene (wide, medium, close detail); each is its own Veo clip. */
+  shotPrompts: string[];
   durationSec: number;
   /** Narration emotion for this scene's voice (a SpeechEmotion key, e.g. rahasya, aashcharya, dar, prerna). */
   emotion: string;
@@ -98,8 +100,11 @@ export interface MysteryProductionResult {
   youtubeUrl?: string;
   cost: MysteryCostBreakdown;
   quality?: MysteryQualityReport;
+  /** True only when Instagram or Facebook actually returned a post. */
   published: boolean;
   previewPending: boolean;
+  /** Per-platform reasons a requested publish did not go through. */
+  publishErrors?: string[];
   error?: string;
 }
 

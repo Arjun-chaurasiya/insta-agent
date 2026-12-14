@@ -20,6 +20,12 @@ export interface VideoGenerationRequest {
   generateAudio?: boolean;
   /** Ambient sounds to request when generateAudio is on (no speech or music). */
   soundDesign?: string;
+  /** Distinct shots cut together for this scene, each generated fresh (no last-frame continuation). */
+  shotPrompts?: string[];
+  /** Skip the image-model keyframe and let the video model compose the shot from text (Veo). */
+  skipKeyframe?: boolean;
+  /** Veo output resolution; unset leaves the model default. */
+  resolution?: '720p' | '1080p';
 }
 
 export interface VideoGenerationResult {
@@ -46,7 +52,7 @@ export interface AIVideoProvider {
 export const VISUAL_STYLES = {
   TECH: 'Cinematic photoreal 3D CGI, Unreal Engine 5 aesthetic, Octane ray-traced reflections, 35mm anamorphic prime lens, volumetric lighting, rich physical textures, atmospheric haze',
   STORY: 'Stylised 3D animated cinematic feature film in Pixar and Studio Ghibli aesthetic, vibrant rich colours, soft subsurface scattering, atmospheric cinematic lighting, shallow depth of field, expressive character fidelity',
-  MYSTERY: 'High-end 3D cinematic documentary visual, realistic CGI, atmospheric moody volumetric lighting, deep shadows, 35mm anamorphic lens, IMAX documentary aesthetic, rich textures, cosmic and historical realism',
+  MYSTERY: 'Photorealistic live-action documentary footage, natural physically accurate light, cinematic shallow depth of field, rich contrast with deep shadows, real-world textures, smooth stabilized camera movement',
 };
 
 export const BASE_NEGATIVE_PROMPT =
@@ -572,7 +578,7 @@ export class GoogleVeoVideoProvider implements AIVideoProvider {
     const withAudio = Boolean(req.generateAudio);
     // Veo takes sound direction from the prompt; narration is added later, so the clip must carry no voices or music
     const fullPrompt = withAudio
-      ? `${buildCinematicScenePrompt(req)}\nAudio: ${req.soundDesign || 'subtle ambient environmental sound'}. Ambient sound effects only. No dialogue, no voices, no narration, no music.`
+      ? `${buildCinematicScenePrompt(req)}\nAudio: ${req.soundDesign || 'subtle ambient environmental sound'}.`
       : buildCinematicScenePrompt(req);
     const aspectRatio = req.aspectRatio || '9:16';
     const parameters = {
@@ -581,11 +587,12 @@ export class GoogleVeoVideoProvider implements AIVideoProvider {
       durationSeconds: veoDurationSeconds(req.durationSec),
       negativePrompt: withAudio ? `${buildNegativePrompt(req)}, speech, dialogue, voices, singing, music` : buildNegativePrompt(req),
       generateAudio: withAudio,
+      ...(req.resolution ? { resolution: req.resolution } : {}),
     };
 
     // Stage 1: Design Anchor Keyframe if not already provided
     let keyframePath = req.anchorKeyframePath;
-    if (!keyframePath || !fs.existsSync(keyframePath)) {
+    if (!req.skipKeyframe && (!keyframePath || !fs.existsSync(keyframePath))) {
       try {
         const designer = new KeyframeDesigner();
         keyframePath = await designer.generateAnchorKeyframe({
@@ -762,7 +769,10 @@ export class AIVideoProviderRegistry {
   }
 
   private async footageFrom(provider: AIVideoProvider, req: VideoGenerationRequest, outputDir: string): Promise<VideoGenerationResult> {
-    const shots = Math.min(MAX_SHOTS_PER_SCENE, Math.max(1, Math.ceil(req.durationSec / provider.maxClipSec - 0.1)));
+    const shotList = (req.shotPrompts || []).filter(p => p.trim()).slice(0, MAX_SHOTS_PER_SCENE);
+    const shots = shotList.length > 0
+      ? shotList.length
+      : Math.min(MAX_SHOTS_PER_SCENE, Math.max(1, Math.ceil(req.durationSec / provider.maxClipSec - 0.1)));
     const shotDur = req.durationSec / shots;
     const shotPaths: string[] = [];
     const tempFiles: string[] = [];
@@ -771,7 +781,8 @@ export class AIVideoProviderRegistry {
     try {
       for (let k = 0; k < shots; k++) {
         let anchor = req.anchorKeyframePath;
-        if (k > 0) {
+        // A shot list cuts between distinct framings; only a single long take continues from the last frame
+        if (k > 0 && shotList.length === 0) {
           anchor = extractLastFrame(shotPaths[k - 1], `${shotPaths[k - 1]}.last.jpg`);
           tempFiles.push(anchor);
         }
@@ -781,7 +792,9 @@ export class AIVideoProviderRegistry {
             ...req,
             durationSec: shotDur,
             anchorKeyframePath: anchor,
-            prompt: k === 0 ? req.prompt : `${req.prompt}. Continuation: the same shot continues seamlessly from the previous moment, same characters, lighting and camera direction`,
+            prompt: shotList.length > 0
+              ? shotList[k]
+              : k === 0 ? req.prompt : `${req.prompt}. Continuation: the same shot continues seamlessly from the previous moment, same characters, lighting and camera direction`,
           },
           outputDir
         );
