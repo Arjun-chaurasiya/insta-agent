@@ -4,7 +4,6 @@ import { execSync } from 'child_process';
 import axios from 'axios';
 import { GoogleAuth } from 'google-auth-library';
 import { CharacterBible } from './character-bible.js';
-import { KeyframeDesigner } from './keyframe-designer.js';
 import { fitFootageToDuration, extractLastFrame, buildSceneAmbience } from './footage.js';
 
 export interface VideoGenerationRequest {
@@ -22,8 +21,6 @@ export interface VideoGenerationRequest {
   soundDesign?: string;
   /** Distinct shots cut together for this scene, each generated fresh (no last-frame continuation). */
   shotPrompts?: string[];
-  /** Skip the image-model keyframe and let the video model compose the shot from text (Veo). */
-  skipKeyframe?: boolean;
   /** Veo output resolution; unset leaves the model default. */
   resolution?: '720p' | '1080p';
 }
@@ -63,7 +60,6 @@ export const VISUAL_PROMPT_RULES =
   'Write each visual prompt as one English paragraph of at most 80 words, in this order: subject, action, setting, camera move, lighting. Describe only what the camera sees. Never include on-screen text, captions, quoted dialogue, logos or brand names. Do not mention aspect ratio, resolution or render engines (the pipeline adds style).';
 
 const VIDEO_PROMPT_MAX_CHARS = 1500;
-const KEYFRAME_PROMPT_MAX_CHARS = 700; // Pollinations takes the prompt in the URL path
 
 const NAMED_COLOURS: Array<[string, number, number, number]> = [
   ['black', 15, 23, 42], ['white', 248, 250, 252], ['grey', 120, 120, 120], ['dark brown', 69, 26, 3],
@@ -163,11 +159,6 @@ export function buildCinematicScenePrompt(req: VideoGenerationRequest): string {
     : 'Motion: lifelike physical motion, natural body language, subtle breathing, dynamic wind and lighting interactions.');
   lines.push(`${orientation(req)} full-frame composition. No on-screen text.`);
   return capPrompt(lines.join('\n'), VIDEO_PROMPT_MAX_CHARS);
-}
-
-/** Still-image prompt for the anchor keyframe: same style and cast as the video, no motion lines. */
-export function buildKeyframePrompt(req: VideoGenerationRequest): string {
-  return capPrompt([...sceneCore(req), `${orientation(req)} single cinematic still frame. No on-screen text.`].join(' '), KEYFRAME_PROMPT_MAX_CHARS);
 }
 
 function detectImageMime(buf: Buffer): string {
@@ -590,24 +581,10 @@ export class GoogleVeoVideoProvider implements AIVideoProvider {
       ...(req.resolution ? { resolution: req.resolution } : {}),
     };
 
-    // Stage 1: Design Anchor Keyframe if not already provided
-    let keyframePath = req.anchorKeyframePath;
-    if (!req.skipKeyframe && (!keyframePath || !fs.existsSync(keyframePath))) {
-      try {
-        const designer = new KeyframeDesigner();
-        keyframePath = await designer.generateAnchorKeyframe({
-          sceneIndex: req.sceneIndex,
-          prompt: buildKeyframePrompt(req),
-          theme: req.characterBible?.storyTheme,
-          aspectRatio,
-          outputDir,
-        });
-      } catch (keyframeErr: any) {
-        console.warn(`[GoogleVeo] Stage 1 Keyframe note:`, keyframeErr.message);
-      }
-    }
+    // Veo composes each shot from text; a first frame is used only when the caller passes one
+    // (a continuation shot). The old free image-model keyframe left its watermark in the video.
+    const keyframePath = req.anchorKeyframePath;
 
-    // Stage 2: Camera & Fluid Motion Animation (Image-to-Video)
     const instancePayload: any = { prompt: fullPrompt };
 
     if (keyframePath && fs.existsSync(keyframePath)) {

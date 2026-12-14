@@ -282,7 +282,6 @@ export class MysteryProducer {
         generateAudio: true,
         soundDesign: sc.soundDesign,
         shotPrompts: sc.shotPrompts,
-        skipKeyframe: true, // the free keyframe image is lower quality than Veo composing the shot itself
         resolution: '1080p',
         characterBible: {
           consistentPromptPrefix: VISUAL_STYLES.MYSTERY,

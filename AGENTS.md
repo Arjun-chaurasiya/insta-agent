@@ -31,7 +31,6 @@ Inspect these paths if they exist; discover their actual equivalents if they do 
 
 - `src/story-agent.ts`
 - `src/story/ai-video-provider.ts`
-- `src/story/keyframe-designer.ts`
 - `src/story/story-analyzer.ts`
 - `src/story/video-composer.ts`
 - `src/story/speech-aligner.ts`
