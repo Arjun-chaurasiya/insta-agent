@@ -1,8 +1,9 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { execSync } from 'child_process';
+import { execSync, execFileSync } from 'child_process';
 import axios from 'axios';
 import { CONFIG } from '../config.js';
+import { redactSecrets } from '../bot/code-engineer.js';
 import { sanitizeAndParseJson } from '../../story-agent.js';
 import { sendImproverReport } from '../growth/telegram-report.js';
 
@@ -176,13 +177,10 @@ Conduct an hourly research synthesis:
    - "src/story/character-bible.ts"
    - "src/story/story-analyzer.ts"
    - "src/story/animation-quality-gate.ts"
-   - "src/story/speech-aligner.ts"
    - "src/story-agent.ts"
    - "src/reelsmith/research/hook-matrix.ts"
    - "src/reelsmith/research/trend-scout.ts"
    - "src/reelsmith/analyzer/hook-evaluator.ts"
-   - "src/reelsmith/engine/multi-prompt-director.ts"
-   - "src/reelsmith/engine/video-studio.ts"
    - "src/reelsmith/growth/learning-matrix.ts"
    - "src/index.ts"
 
@@ -326,10 +324,11 @@ Return strictly valid JSON:
             timestamp: new Date().toISOString(),
           });
 
-          execSync(`git add ${targetFile} reports/REELSMITH_IMPROVEMENTS.md reports/REELSMITH_STRATEGIC_BLUEPRINT.md`);
-          execSync(
-            `git commit -m "feat(reelsmith-ai): [Research: ${research.trendingInsight.slice(0, 45)}] ${parsed.title}"`
-          );
+          // No shell: targetFile, insight and title are model-generated text
+          execFileSync('git', ['add', '--', targetFile, 'reports/REELSMITH_IMPROVEMENTS.md', 'reports/REELSMITH_STRATEGIC_BLUEPRINT.md']);
+          execFileSync('git', ['commit', '-F', '-'], {
+            input: `feat(reelsmith-ai): [Research: ${research.trendingInsight.slice(0, 45)}] ${parsed.title}`,
+          });
 
           // Rebase pull and push to master
           try {
@@ -338,9 +337,7 @@ Return strictly valid JSON:
 
           const token = CONFIG.github.token;
           if (token && CONFIG.github.repository) {
-            execSync(
-              `git push https://x-access-token:${token}@github.com/${CONFIG.github.repository}.git master`
-            );
+            execFileSync('git', ['push', `https://x-access-token:${token}@github.com/${CONFIG.github.repository}.git`, 'master']);
           } else {
             execSync(`git push origin master`);
           }
@@ -348,8 +345,9 @@ Return strictly valid JSON:
           console.log(`[Reelsmith DevOps] Successfully pushed researched improvement to master! Next run will use latest code.`);
           this.lastOutcome = `✅ Improved ${targetFile}: ${parsed.title}. Why: ${parsed.rationale} (tests passed, pushed to master)`;
         } catch (gitErr: any) {
-          console.log('Git push note:', gitErr.message);
-          this.lastOutcome = `⚠️ ${parsed.title}: tests passed but the push to master failed (${gitErr.message.slice(0, 150)}).`;
+          const gitMsg = redactSecrets(gitErr.message);
+          console.log('Git push note:', gitMsg);
+          this.lastOutcome = `⚠️ ${parsed.title}: tests passed but the push to master failed (${gitMsg.slice(0, 150)}).`;
         }
       } else {
         this.logImprovement({
@@ -365,8 +363,9 @@ Return strictly valid JSON:
         this.lastOutcome = `↩️ Tried "${parsed.title}" on ${targetFile} but reverted it because tests failed: ${failureTail}`;
       }
     } catch (err: any) {
-      console.warn('[Reelsmith DevOps] Error during AI improvement cycle:', err.message);
-      this.lastOutcome = `⚠️ No change: the improvement step errored (${err.message.slice(0, 150)}).`;
+      const errMsg = redactSecrets(err.message);
+      console.warn('[Reelsmith DevOps] Error during AI improvement cycle:', errMsg);
+      this.lastOutcome = `⚠️ No change: the improvement step errored (${errMsg.slice(0, 150)}).`;
     }
   }
 }
@@ -377,9 +376,9 @@ if (process.argv[1] && process.argv[1].includes('repo-improver')) {
   improver
     .runAutonomousAICycle()
     .catch(err => {
-      improver.lastOutcome = `⚠️ Improver crashed: ${err.message}`;
+      improver.lastOutcome = `⚠️ Improver crashed: ${redactSecrets(err.message)}`;
       process.exitCode = 1;
-      console.error('Reelsmith Repo Improver error:', err);
+      console.error('Reelsmith Repo Improver error:', redactSecrets(err?.stack || String(err)));
     })
     .finally(() => sendImproverReport(improver.lastOutcome));
 }

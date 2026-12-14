@@ -5,7 +5,7 @@ import { evaluateContentHook } from '../src/reelsmith/analyzer/hook-evaluator.js
 import { generateHookMatrix } from '../src/reelsmith/research/hook-matrix.js';
 import { RepoImprover } from '../src/reelsmith/devops/repo-improver.js';
 import { createDashboardServer } from '../src/reelsmith/dashboard/server.js';
-import { WorkflowHealer } from '../src/reelsmith/devops/workflow-healer.js';
+import { WorkflowHealer, isHealerEditablePath } from '../src/reelsmith/devops/workflow-healer.js';
 import { generateCharacterBible } from '../src/story/character-bible.js';
 import { fitFootageToDuration, probeVideo, normalizeHindiTextForTTS, VOICE_MASTER_AF, emotionForScene, splitHindiSentences } from '../src/story/footage.js';
 import { AIVideoProviderRegistry, buildCinematicScenePrompt, buildNegativePrompt, colourName, veoDurationSeconds, VISUAL_STYLES } from '../src/story/ai-video-provider.js';
@@ -18,7 +18,7 @@ import { TelegramViralBot, autoDetectChannel, escapeHtml } from '../src/reelsmit
 import { formatImproverReport } from '../src/reelsmith/growth/telegram-report.js';
 import { WhisperAligner } from '../src/story/whisper-aligner.js';
 import { RemotionReelRenderer } from '../src/remotion/renderer.js';
-import { CodeEngineer } from '../src/reelsmith/bot/code-engineer.js';
+import { CodeEngineer, redactSecrets } from '../src/reelsmith/bot/code-engineer.js';
 import { GitHubAssetHost } from '../src/reelsmith/syndication/github-asset-host.js';
 
 async function runReelsmithTests() {
@@ -506,6 +506,17 @@ async function runReelsmithTests() {
       threwExpected = true;
     }
     assert(threwExpected, 'applyReplacement throws descriptive error on non-existent block');
+
+    const gitErr = 'Command failed: git push https://x-access-token:ghs_SECRET123@github.com/o/r.git master\nfatal: https://bob:hunter2@example.com/x denied';
+    const redacted = redactSecrets(gitErr);
+    assert(!redacted.includes('ghs_SECRET123') && !redacted.includes('hunter2') && redacted.includes('***@github.com'), 'redactSecrets strips tokens from git error messages');
+
+    assert(isHealerEditablePath('src/x.ts'), 'Healer path check accepts src/x.ts');
+    assert(isHealerEditablePath('package.json') && isHealerEditablePath('tests/a.test.ts'), 'Healer path check accepts package.json and tests/');
+    assert(
+      !isHealerEditablePath('../etc/passwd') && !isHealerEditablePath('/tmp/x') && !isHealerEditablePath('.github/workflows/a.yml') && !isHealerEditablePath('README.md') && !isHealerEditablePath('src/../.env'),
+      'Healer path check rejects traversal, absolute, workflow and non-allowlisted paths'
+    );
   } catch (err: any) {
     assert(false, `CodeEngineer test failed: ${err.message}`);
   }
