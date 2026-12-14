@@ -43,12 +43,15 @@ jobs:
           cache: 'npm'
           cache-dependency-path: package-lock.json
 
-      - name: Install FFmpeg & yt-dlp
+      - name: Install FFmpeg, yt-dlp & Devanagari Fonts
         run: |
           sudo rm -f /etc/apt/sources.list.d/*microsoft* /etc/apt/sources.list.d/*azure* 2>/dev/null || true
           sudo apt-get update -y || true
-          sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-color-emoji python3-pip
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-deva fonts-noto-core fonts-noto-color-emoji fontconfig python3-pip
           pip3 install --break-system-packages yt-dlp
+          mkdir -p ~/.local/share/fonts
+          cp assets/fonts/*.ttf ~/.local/share/fonts/ 2>/dev/null || true
+          fc-cache -f 2>/dev/null || true
 
       - name: Install Dependencies
         run: npm ci

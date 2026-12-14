@@ -49,6 +49,13 @@ export class RemotionReelRenderer {
     const isAlreadyMastered = props.audioPath.includes('master_soundtrack');
     const filter = isAlreadyMastered ? 'anull' : VOICE_MASTER_AF;
     execSync(`ffmpeg -y -i "${props.audioPath}" -af "${filter}" -ar 48000 -ac 2 -c:a pcm_s16le "${path.join(publicDir, voiceName)}"`, { stdio: 'pipe' });
+
+    // Copy Devanagari Hindi font into Remotion's publicDir to ensure crystal-clear text rendering in Chromium
+    const fontSource = path.resolve('assets/fonts/NotoSansDevanagari.ttf');
+    if (fs.existsSync(fontSource)) {
+      fs.copyFileSync(fontSource, path.join(publicDir, 'NotoSansDevanagari.ttf'));
+    }
+
     props = { ...props, videoClips: clipNames, audioPath: voiceName, sceneTimings: remappedSceneTimings };
 
     try {

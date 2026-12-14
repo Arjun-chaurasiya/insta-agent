@@ -544,6 +544,7 @@ async function runReelsmithTests() {
     const remotionRenderer = new RemotionReelRenderer();
     assert(remotionRenderer !== null, 'RemotionReelRenderer instantiated successfully');
     assert(typeof remotionRenderer.renderReel === 'function', 'RemotionReelRenderer exposes renderReel method');
+    assert(fs.existsSync('assets/fonts/NotoSansDevanagari.ttf'), 'NotoSansDevanagari font is present in assets/fonts');
   } catch (err: any) {
     assert(false, `Whisper & Remotion test failed: ${err.message}`);
   }

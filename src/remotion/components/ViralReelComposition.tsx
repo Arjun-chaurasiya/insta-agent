@@ -57,6 +57,20 @@ export const ViralReelComposition: React.FC<ViralReelCompositionProps> = ({
         fontFamily: "'Noto Sans Devanagari', -apple-system, sans-serif",
       }}
     >
+      {/* 0. Font Registration: Guarantees Devanagari font glyphs are loaded in Headless Chromium */}
+      <style>
+        {`
+          @font-face {
+            font-family: 'Noto Sans Devanagari';
+            src: url('${staticFile('NotoSansDevanagari.ttf')}') format('truetype');
+            font-weight: 100 900;
+            font-style: normal;
+            font-display: block;
+          }
+          @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700;800;900&display=swap');
+        `}
+      </style>
+
       {/* 1. Background 3D AI Video Clips (Continuous motion without static freeze) */}
       {scenes.map((sc, idx) => {
         return (
