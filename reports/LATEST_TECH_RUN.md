@@ -1,38 +1,37 @@
 # ⚡ Latest Tech & Meme Run (@officeseghartak97)
-*Generated: 12/13/2026, 6:14:30 PM*
+*Generated: 12/14/2026, 6:23:31 AM*
 
 ---
 
 ## 🚀 Post Overview
-- **Headline**: OpenAI & Amazon Declare War on Microsoft Office! 🤖🔥
-- **Format**: `REEL_NEWS`
-- **Engine Mode**: 100% Prompt-based AI Video (Google Veo 3.1 Lite (Vertex AI))
-- **Summary**: Tech giants are launching AI-native document and spreadsheet tools to replace traditional office software suites. Developers might finally escape legacy enterprise apps.
-- **Live Instagram Post**: [Watch on Instagram](https://www.instagram.com/reel/Dg5fyelKFI0/)
-- **Media CDN Link**: [Download Asset](https://github.com/Arjun-chaurasiya/insta-agent/releases/download/post-1797185617963/tech-animated-reel-1797185393064.mp4)
+- **Headline**: Bro thinks VLOOKUP is full-stack development 😭📊
+- **Format**: `IMAGE_MEME`
+- **Engine Mode**: High-Res Portrait Meme Card (1080x1350)
+- **Summary**: Software engineers react to the viral realization that Microsoft Excel technically functions as a UI generator, programming language, database, and IDE all at once.
+- **Live Instagram Post**: [Watch on Instagram](https://www.instagram.com/p/Dg6zQktIJ8l/)
+- **Media CDN Link**: [Download Asset](https://github.com/Arjun-chaurasiya/insta-agent/releases/download/post-1797229386992/meme-1797229383196.jpg)
 
 ---
 
 ## 📝 Script / Narration
-> "OpenAI and Amazon are launching AI native office suites to challenge Microsoft. Your spreadsheets and docs are getting replaced by smart agents. Get ready to prompt your way through quarterly reports while your code writes itself."
+> "Software engineers react to the viral realization that Microsoft Excel technically functions as a UI generator, programming language, database, and IDE all at once."
 
 ---
 
-## 💡 Key Bullet Points & Scene Takeaways
-1. AI agents replacing traditional office suites
-2. Amazon and OpenAI target Microsoft market
-3. Productivity tools getting fully automated
+## 🎭 Meme Details
+- **Setup**: "🧑‍💻 Me updating my resume after automating our entire corporate finance pipeline using a single heavily nested Excel formula 📈☕"
+- **Punchline**: "💀 HR: 'We need a senior React and Node.js architect.' Me: 'Best I can do is a spreadsheet that crashes every Friday at 5 PM 🤡🔥'"
 
 
 ---
 
 ## 🏷️ Caption & Hashtags
 ```
-OpenAI & Amazon Declare War on Microsoft Office! 🤖🔥
+Bro thinks VLOOKUP is full-stack development 😭📊
 
-• AI agents replacing traditional office suites
-• Amazon and OpenAI target Microsoft market
-• Productivity tools getting fully automated
+• Excel is the ultimate full-stack framework
+• VBA macros count as production code
+• Pivot tables are basically distributed databases
 
 #OfficeSeGharTak #ProgrammerHumor #DeveloperMemes #CorporateLife #TechNews #AI #CodingLife
 ```
