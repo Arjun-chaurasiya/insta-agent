@@ -5,6 +5,10 @@ on:
     - cron: '0 */6 * * *' # Runs every 6 hours
   workflow_dispatch: # Allows manual trigger from GitHub Actions tab
 
+concurrency:
+  group: master-writer
+  cancel-in-progress: false
+
 jobs:
   run-story-agent:
     runs-on: ubuntu-latest
