@@ -2,12 +2,10 @@ import axios from 'axios';
 import dotenv from 'dotenv';
 import * as fs from 'fs';
 import * as path from 'path';
-import { execSync } from 'child_process';
-import { createCanvas, GlobalFonts, loadImage, SKRSContext2D } from '@napi-rs/canvas';
-import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
+import { GlobalFonts } from '@napi-rs/canvas';
 import { saveStoryMarkdownReport } from './reelsmith/growth/markdown-reporter.js';
 import { generateCharacterBible, CharacterBible } from './story/character-bible.js';
-import { veoModel, AIVideoProvider, AIVideoProviderRegistry, VideoGenerationRequest, VideoGenerationResult, VISUAL_STYLES } from './story/ai-video-provider.js';
+import { veoModel, AIVideoProvider, AIVideoProviderRegistry, VISUAL_STYLES } from './story/ai-video-provider.js';
 import { AnimationQualityGate, QualityValidationResult } from './story/animation-quality-gate.js';
 import { StoryAnalyzer, AnalyzedStoryPackage } from './story/story-analyzer.js';
 import { CinematicSceneDirector, CinematicProductionPlan } from './story/cinematic-scene-director.js';
@@ -16,8 +14,9 @@ import { RemotionReelRenderer } from './remotion/renderer.js';
 import { YouTubeShortsPublisher } from './reelsmith/syndication/youtube-publisher.js';
 import { FacebookPagePublisher } from './reelsmith/syndication/facebook-publisher.js';
 import { MonetizationTracker } from './reelsmith/growth/monetization-tracker.js';
-import { VOICE_MASTER_AF, synthesizeSpeech, synthesizeExpressiveSpeech, emotionForScene, SpokenWord, getHindiVoiceProfile, HINDI_VOICE_PROFILES } from './story/footage.js';
+import { synthesizeExpressiveSpeech, emotionForScene, SpokenWord, getHindiVoiceProfile } from './story/footage.js';
 import { GitHubAssetHost } from './reelsmith/syndication/github-asset-host.js';
+import { CustomVideoPublisher } from './reelsmith/syndication/custom-video-publisher.js';
 
 dotenv.config();
 
@@ -679,73 +678,11 @@ Return strictly valid RFC 8259 JSON without markdown formatting or unescaped quo
 }
 
 // ---------------------------------------------------------
-// 3. Generate Hindi AI Voiceover
-// ---------------------------------------------------------
-async function generateHindiVoiceover(narration: string, outputDir: string): Promise<string> {
-  console.log(`Generating Hindi voiceover using ${HINDI_VOICE}...`);
-  const result = await synthesizeSpeech(HINDI_VOICE, outputDir, narration, { rate: '-4%', pitch: '-2Hz' });
-  console.log(`Voiceover saved: ${result.audioFilePath}`);
-  return result.audioFilePath;
-}
-
-// ---------------------------------------------------------
-// Helper: Wrap Text
-// ---------------------------------------------------------
-function wrapText(ctx: SKRSContext2D, text: string, maxWidth: number): string[] {
-  const words = text.split(' ');
-  const lines: string[] = [];
-  let currentLine = '';
-
-  for (const word of words) {
-    const testLine = currentLine ? `${currentLine} ${word}` : word;
-    const metrics = ctx.measureText(testLine);
-    if (metrics.width > maxWidth && currentLine) {
-      lines.push(currentLine);
-      currentLine = word;
-    } else {
-      currentLine = testLine;
-    }
-  }
-  if (currentLine) lines.push(currentLine);
-  return lines;
-}
-
-// ---------------------------------------------------------
 // 4. Story-Aware Multi-Character Animation Asset Preparation
 // ---------------------------------------------------------
 interface SceneAsset {
   clipPath: string;
   duration: number;
-}
-
-// Helper to reliably determine audio duration via ffprobe or ffmpeg
-function getAudioDuration(audioPath: string, fallbackSec: number = 24.0): number {
-  try {
-    const durOut = execSync(`ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "${audioPath}"`, {
-      encoding: 'utf-8',
-      stdio: ['pipe', 'pipe', 'ignore'],
-    });
-    const parsed = parseFloat(durOut.trim());
-    if (!isNaN(parsed) && parsed > 0) return parsed;
-  } catch {}
-
-  try {
-    const ffmpegOut = execSync(`ffmpeg -i "${audioPath}" 2>&1 || true`, {
-      encoding: 'utf-8',
-      stdio: ['pipe', 'pipe', 'ignore'],
-    });
-    const match = ffmpegOut.match(/Duration:\s*(\d+):(\d+):([\d.]+)/);
-    if (match) {
-      const hours = parseFloat(match[1]);
-      const minutes = parseFloat(match[2]);
-      const seconds = parseFloat(match[3]);
-      const dur = hours * 3600 + minutes * 60 + seconds;
-      if (!isNaN(dur) && dur > 0) return dur;
-    }
-  } catch {}
-
-  console.warn(`[Audio] Warning: Could not detect exact duration via ffprobe/ffmpeg for ${audioPath}. Using fallback ${fallbackSec}s.`);
-  return fallbackSec;
 }
 
 export function distributeNarrationIntoScenes(fullNarration: string, sceneCount = 4): string[] {
@@ -960,60 +897,25 @@ async function publishStoryReel(videoUrl: string, caption: string, title: string
 
   // A. Publish to Instagram (@kahanikiduniya58)
   console.log("Publishing Reel to Instagram (@kahanikiduniya58)...");
-  const igContainerRes = await axios.post(`https://graph.facebook.com/v22.0/${KAHANI_IG_USER_ID}/media`, {
-    media_type: 'REELS',
-    video_url: videoUrl,
-    caption: caption,
-    share_to_feed: true,
-    access_token: KAHANI_ACCESS_TOKEN
-  });
-
-  const creationId = igContainerRes.data.id;
-  console.log("Instagram Reel container created:", creationId);
-
-  let isReady = false;
-  let attempts = 0;
-  while (!isReady && attempts < 30) {
-    attempts++;
-    await new Promise(r => setTimeout(r, 5000));
-    const statusRes = await axios.get(`https://graph.facebook.com/v22.0/${creationId}`, {
-      params: { fields: 'status_code,status', access_token: KAHANI_ACCESS_TOKEN }
-    });
-    const status = statusRes.data.status_code;
-    console.log(`Processing Instagram Reel (attempt ${attempts}): ${status}`);
-    if (status === 'FINISHED') isReady = true;
-    else if (status === 'ERROR') throw new Error("Instagram Reel processing failed.");
-  }
-
-  const igPublishRes = await axios.post(`https://graph.facebook.com/v22.0/${KAHANI_IG_USER_ID}/media_publish`, {
-    creation_id: creationId,
-    access_token: KAHANI_ACCESS_TOKEN
-  });
-
-  console.log(`Successfully published to Instagram! Post ID: ${igPublishRes.data.id}`);
-
-  let liveUrl = '';
-  try {
-    const permalinkRes = await axios.get(`https://graph.facebook.com/v22.0/${igPublishRes.data.id}`, {
-      params: { fields: 'permalink', access_token: KAHANI_ACCESS_TOKEN }
-    });
-    if (permalinkRes.data?.permalink) {
-      liveUrl = permalinkRes.data.permalink;
-      console.log(`Live Instagram Reel URL: ${liveUrl}`);
-    }
-  } catch (_) {}
+  const { permalink: liveUrl } = await CustomVideoPublisher.publishInstagramReel(
+    KAHANI_IG_USER_ID,
+    KAHANI_ACCESS_TOKEN,
+    videoUrl,
+    caption,
+    '@kahanikiduniya58'
+  );
 
   // B. Cross-Post to Facebook Page (Kahani Ki Duniya)
   if (KAHANI_FB_PAGE_ID && KAHANI_ACCESS_TOKEN) {
-    await FacebookPagePublisher.publishVideo(
+    const fbId = await FacebookPagePublisher.publishVideo(
       KAHANI_FB_PAGE_ID,
       KAHANI_ACCESS_TOKEN,
       videoUrl,
       title,
       caption
     );
+    if (!fbId) console.error('[Facebook] ✗ Cross-post to Kahani Ki Duniya page FAILED (see warning above).');
   }
-
   return liveUrl;
 }
 
@@ -1039,7 +941,7 @@ function saveStoryRunMarkdown(
 - **Title**: ${script.hindiTitle}
 - **Status / Part**: \`${script.partLabel}\`
 - **Moral (सीख)**: ${script.moral}
-- **Live Instagram Reel**: ${liveUrl ? `[Watch on Instagram](${liveUrl})` : 'Published to Meta API'}
+- **Live Instagram Reel**: ${liveUrl ? `[Watch on Instagram](${liveUrl})` : !KAHANI_ACCESS_TOKEN ? 'Dry run: not published (credentials not set)' : 'Published to Meta API'}
 - **CDN Video URL**: [Download Release MP4](${videoUrl})
 - **Animation Engine**: \`${engineMode}\`
 
@@ -1331,7 +1233,7 @@ Once configured, the agent sends every single character, environmental, and dial
       videoPath
     );
 
-    console.log(`[QualityGate] Valid: ${qualityResult.isValid} | Real Motion: ${qualityResult.isRealAnimation} | Motion Score: ${(qualityResult.motionScore * 100).toFixed(1)}% | Semantic Alignment: ${qualityResult.semanticConsistencyScore}/100`);
+    console.log(`[QualityGate] Valid: ${qualityResult.isValid} | Real Motion: ${qualityResult.isRealAnimation} | Motion Score: ${(qualityResult.motionScore * 100).toFixed(1)}% | Semantic Alignment: ${qualityResult.semanticConsistencyScore === null ? 'not run' : `${qualityResult.semanticConsistencyScore}/100`}`);
 
     if (!qualityResult.isValid) {
       console.error(`🚨 ANIMATION QUALITY GATE FAILED! Video rejected from publication:`);
@@ -1356,13 +1258,14 @@ Once configured, the agent sends every single character, environmental, and dial
 
     // Multi-Platform Syndication: YouTube Shorts
     const ytPublisher = new YouTubeShortsPublisher();
-    await ytPublisher.uploadShort({
+    const ytRes = await ytPublisher.uploadShort({
       videoPath,
       title: `${script.hindiTitle} | ${script.partLabel}`,
       description: fullCaption,
       tags: ['Ramayana', 'ShriRam', 'HindiStory', 'MoralStory', 'Shorts'],
       channelType: 'STORY',
     });
+    if (!ytRes && ytPublisher.isConfigured()) console.error('[YouTube] ✗ YouTube Shorts upload FAILED (see warning above).');
 
     // Update Live Revenue & Monetization Dashboard
     const tracker = new MonetizationTracker();

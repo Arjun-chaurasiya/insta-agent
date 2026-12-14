@@ -194,7 +194,7 @@ async function generateCinematicSample() {
   console.log(`✓ Total Duration: ${qualityResult.videoDurationSec.toFixed(2)}s (Audio: ${qualityResult.audioDurationSec.toFixed(2)}s)`);
   console.log(`✓ Resolution: ${qualityResult.resolution.width}x${qualityResult.resolution.height}`);
   console.log(`✓ Real Motion Score: ${(qualityResult.motionScore * 100).toFixed(1)}% (Pass: ${qualityResult.isRealAnimation})`);
-  console.log(`✓ Semantic Consistency Score: ${qualityResult.semanticConsistencyScore}/100`);
+  console.log(`Semantic Consistency Score: ${qualityResult.semanticConsistencyScore === null ? 'not run' : `${qualityResult.semanticConsistencyScore}/100`}`);
   console.log(`✓ Synchronization Status: ${qualityResult.syncStatus}`);
   console.log(`✓ Publication Approved: ${qualityResult.isValid ? '🟢 YES (PASSED ALL GATES)' : '🔴 NO'}`);
   console.log(`✓ Visual QA Report: reports/LATEST_VIDEO_QUALITY_REPORT.md`);

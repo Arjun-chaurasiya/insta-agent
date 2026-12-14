@@ -232,6 +232,7 @@ export class GitHubAssetHost {
    * before passing it to Meta / Instagram crawlers, preventing transient 500 / code 1 ingestion errors.
    */
   public static async warmupCdnAsset(url: string, maxAttempts = 6): Promise<void> {
+    // Throws if the asset never becomes reachable so a dead URL is never sent to Meta.
     console.log(`[GitHubAssetHost] Warming up CDN and verifying asset accessibility...`);
     for (let i = 1; i <= maxAttempts; i++) {
       try {
@@ -253,7 +254,9 @@ export class GitHubAssetHost {
       }
       await new Promise(r => setTimeout(r, 2500));
     }
+    throw new Error(`Hosted asset is not reachable after ${maxAttempts} checks: ${url}`);
   }
+
 }
 
 /**

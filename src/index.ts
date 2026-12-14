@@ -4,7 +4,6 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { execSync } from 'child_process';
 import { createCanvas, SKRSContext2D } from '@napi-rs/canvas';
-import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 import { AIVideoProviderRegistry, VideoGenerationRequest, VISUAL_STYLES, VISUAL_PROMPT_RULES } from './story/ai-video-provider.js';
 import { VOICE_MASTER_AF, synthesizeSpeech } from './story/footage.js';
 import { YouTubeShortsPublisher } from './reelsmith/syndication/youtube-publisher.js';
@@ -13,6 +12,7 @@ import { MonetizationTracker } from './reelsmith/growth/monetization-tracker.js'
 import { WhisperAligner, WhisperWordTiming } from './story/whisper-aligner.js';
 import { RemotionReelRenderer } from './remotion/renderer.js';
 import { GitHubAssetHost } from './reelsmith/syndication/github-asset-host.js';
+import { CustomVideoPublisher } from './reelsmith/syndication/custom-video-publisher.js';
 
 dotenv.config();
 
@@ -20,6 +20,7 @@ const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const IG_ACCESS_TOKEN = process.env.IG_ACCESS_TOKEN;
 const IG_USER_ID = process.env.IG_USER_ID;
 const FB_PAGE_ID = process.env.FB_PAGE_ID || '1412124595323481';
+const IS_DRY_RUN = !IG_ACCESS_TOKEN || !IG_USER_ID;
 const MODEL_NAME = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const VOICE_NAME = process.env.VOICE_NAME || 'en-US-ChristopherNeural';
 
@@ -640,7 +641,8 @@ async function hostAssetOnGitHub(filePath: string, title: string): Promise<strin
 // ---------------------------------------------------------
 // 7. Publish to Instagram & Facebook Page
 // ---------------------------------------------------------
-async function publishToSocialMedia(plan: ContentPlan, mediaUrl: string) {
+// Pushes the name of every cross-post that failed into `failures`.
+async function publishToSocialMedia(plan: ContentPlan, mediaUrl: string, failures: string[]) {
   if (!IG_ACCESS_TOKEN || !IG_USER_ID) {
     console.log("Instagram credentials not set. Running in dry run mode.");
     return;
@@ -717,78 +719,31 @@ async function publishToSocialMedia(plan: ContentPlan, mediaUrl: string) {
 
     // Facebook Cross-post (Photos)
     if (FB_PAGE_ID && IG_ACCESS_TOKEN) {
-      await FacebookPagePublisher.publishPhoto(FB_PAGE_ID, IG_ACCESS_TOKEN, mediaUrl, fullCaption);
+      const fbId = await FacebookPagePublisher.publishPhoto(FB_PAGE_ID, IG_ACCESS_TOKEN, mediaUrl, fullCaption);
+      if (!fbId) failures.push('Facebook');
     }
     return liveUrl;
   } else {
     // ----------------- VIDEO REEL POSTING -----------------
     console.log("Publishing Reel to Instagram...");
-    let containerRes: any = null;
-    let containerAttempts = 0;
-    while (!containerRes && containerAttempts < 4) {
-      containerAttempts++;
-      try {
-        containerRes = await axios.post(`https://graph.facebook.com/v22.0/${IG_USER_ID}/media`, {
-          media_type: 'REELS',
-          video_url: mediaUrl,
-          caption: fullCaption,
-          share_to_feed: true,
-          access_token: IG_ACCESS_TOKEN
-        });
-      } catch (cErr: any) {
-        const errObj = cErr.response?.data?.error || {};
-        console.warn(`[Instagram] Reel container creation attempt ${containerAttempts}/4 failed (code ${errObj.code}, subcode ${errObj.error_subcode}): ${errObj.message || cErr.message}`);
-        if (containerAttempts < 4) {
-          await new Promise(r => setTimeout(r, 4000 * containerAttempts));
-        } else {
-          throw cErr;
-        }
-      }
-    }
-
-    const creationId = containerRes.data.id;
-    console.log("Reel Container created:", creationId);
-
-    let isReady = false;
-    let attempts = 0;
-    while (!isReady && attempts < 30) {
-      attempts++;
-      await new Promise(r => setTimeout(r, 5000));
-      const statusRes = await axios.get(`https://graph.facebook.com/v22.0/${creationId}`, {
-        params: { fields: 'status_code,status', access_token: IG_ACCESS_TOKEN }
-      });
-      const st = statusRes.data.status_code;
-      console.log(`Processing Reel (attempt ${attempts}): ${st}`);
-      if (st === 'FINISHED') isReady = true;
-      else if (st === 'ERROR') throw new Error("Reel processing failed on Meta.");
-    }
-
-    const pubRes = await axios.post(`https://graph.facebook.com/v22.0/${IG_USER_ID}/media_publish`, {
-      creation_id: creationId,
-      access_token: IG_ACCESS_TOKEN
-    });
-    console.log(`Successfully published Reel to Instagram! Post ID: ${pubRes.data.id}`);
-
-    let liveUrl = '';
-    try {
-      const pRes = await axios.get(`https://graph.facebook.com/v22.0/${pubRes.data.id}`, {
-        params: { fields: 'permalink', access_token: IG_ACCESS_TOKEN }
-      });
-      if (pRes.data?.permalink) {
-        liveUrl = pRes.data.permalink;
-        console.log(`Live Reel URL: ${liveUrl}`);
-      }
-    } catch (_) {}
+    const { permalink: liveUrl } = await CustomVideoPublisher.publishInstagramReel(
+      IG_USER_ID,
+      IG_ACCESS_TOKEN,
+      mediaUrl,
+      fullCaption,
+      '@officeseghartak97'
+    );
 
     // Facebook Cross-post (Videos)
     if (FB_PAGE_ID && IG_ACCESS_TOKEN) {
-      await FacebookPagePublisher.publishVideo(
+      const fbId = await FacebookPagePublisher.publishVideo(
         FB_PAGE_ID,
         IG_ACCESS_TOKEN,
         mediaUrl,
         plan.headline,
         fullCaption
       );
+      if (!fbId) failures.push('Facebook');
     }
     return liveUrl;
   }
@@ -812,7 +767,7 @@ function saveTechRunMarkdown(plan: ContentPlan, mediaUrl: string, liveUrl?: stri
 - **Format**: \`${plan.contentType}\`
 - **Engine Mode**: ${engineMode || (plan.contentType === 'IMAGE_MEME' ? 'High-Res Portrait Meme Card (1080x1350)' : 'AI Video')}
 - **Summary**: ${plan.summary}
-- **Live Instagram Post**: ${liveUrl ? `[Watch on Instagram](${liveUrl})` : 'Published to Meta API'}
+- **Live Instagram Post**: ${liveUrl ? `[Watch on Instagram](${liveUrl})` : IS_DRY_RUN ? 'Dry run: not published (Instagram credentials not set)' : 'Published to Meta API'}
 - **Media CDN Link**: [Download Asset](${mediaUrl})
 
 ---
@@ -850,6 +805,12 @@ ${plan.hashtags}
 // ---------------------------------------------------------
 // Sub-Pipelines: Meme & Video Post Processors
 // ---------------------------------------------------------
+function logPublishOutcome(tag: string, what: string, failures: string[]) {
+  if (IS_DRY_RUN) console.log(`${tag} Dry run: ${what} rendered and hosted but NOT published (Instagram credentials not set).\n`);
+  else if (failures.length) console.error(`${tag} ✗ ${what} published to Instagram, but these cross-posts FAILED: ${failures.join(', ')}\n`);
+  else console.log(`${tag} ✓ ${what} published successfully!\n`);
+}
+
 async function processMemePost(forcedPlan?: ContentPlan, tmpDir = '/tmp'): Promise<void> {
   const memeCardPath = path.join(tmpDir, `meme-${Date.now()}.jpg`);
   try {
@@ -857,14 +818,15 @@ async function processMemePost(forcedPlan?: ContentPlan, tmpDir = '/tmp'): Promi
     console.log(`\n[Meme Engine] Headline: ${plan.headline}`);
     renderMemeCard(plan, memeCardPath);
     const publicUrl = await hostAssetOnGitHub(memeCardPath, plan.headline);
-    const liveUrl = await publishToSocialMedia(plan, publicUrl);
+    const failures: string[] = [];
+    const liveUrl = await publishToSocialMedia(plan, publicUrl, failures);
     saveTechRunMarkdown(plan, publicUrl, liveUrl);
 
     // Update Live Revenue & Monetization Dashboard
     const tracker = new MonetizationTracker();
     tracker.generateRevenueDashboard();
 
-    console.log('[Meme Engine] ✓ Tech Image Meme published successfully!\n');
+    logPublishOutcome('[Meme Engine]', 'Tech Image Meme', failures);
   } finally {
     try {
       if (fs.existsSync(memeCardPath)) fs.unlinkSync(memeCardPath);
@@ -883,29 +845,30 @@ async function processVideoPost(forcedPlan?: ContentPlan, tmpDir = '/tmp'): Prom
 
     if (!aiVideoSuccess) {
       // Never publish a slideshow: skip this slot rather than post static images with zoom
-      console.error('[Video Engine] ✗ AI video generation failed; skipping this reel instead of publishing a slideshow.');
-      return;
+      throw new Error('[Video Engine] AI video generation failed; nothing was published (slideshow fallback is disabled).');
     }
 
     const publicUrl = await hostAssetOnGitHub(videoPath, plan.headline);
-    const liveUrl = await publishToSocialMedia(plan, publicUrl);
+    const failures: string[] = [];
+    const liveUrl = await publishToSocialMedia(plan, publicUrl, failures);
     saveTechRunMarkdown(plan, publicUrl, liveUrl, engineMode);
 
     // Multi-Platform Syndication: YouTube Shorts
     const ytPublisher = new YouTubeShortsPublisher();
-    await ytPublisher.uploadShort({
+    const ytRes = await ytPublisher.uploadShort({
       videoPath,
       title: plan.headline,
       description: `${plan.headline}\n\n${plan.summary}\n\n${plan.hashtags}`,
       tags: ['TechNews', 'AI', 'DeveloperHumor', 'Shorts'],
       channelType: 'TECH',
     });
+    if (!ytRes && ytPublisher.isConfigured()) failures.push('YouTube');
 
     // Update Live Revenue & Monetization Dashboard
     const tracker = new MonetizationTracker();
     tracker.generateRevenueDashboard();
 
-    console.log('[Video Engine] ✓ AI Tech Video Reel published successfully!\n');
+    logPublishOutcome('[Video Engine]', 'AI Tech Video Reel', failures);
   } finally {
     try {
       if (fs.existsSync(videoPath)) fs.unlinkSync(videoPath);

@@ -558,6 +558,13 @@ async function runReelsmithTests() {
     // Verify TrendSynthesizer exposes hostAssetOnGitHub
     const synth = new TrendSynthesizer();
     assert(typeof synth.hostAssetOnGitHub === 'function', 'TrendSynthesizer delegates to hostAssetOnGitHub');
+
+    // Subtitle alignment: script words replace Whisper words only on an exact count match
+    const ww = (w: string, i: number) => ({ word: w, startMs: i * 500, endMs: i * 500 + 400, confidence: 0.9 });
+    const equal = synth.alignDevanagariSubtitles(['राम', 'वन', 'गए'].map(ww), 'राम वन गये।');
+    assert(equal.map(w => w.word).join(' ') === 'राम वन गये' && equal[2].startMs === 1000, 'Subtitles: equal counts take script spelling, keep Whisper timing');
+    const split = ['राम', 'व', 'न', 'गए'].map(ww);
+    assert(synth.alignDevanagariSubtitles(split, 'राम वन गये।') === split, 'Subtitles: count mismatch keeps Whisper words unchanged (no shifted swap)');
   } catch (err: any) {
     assert(false, `GitHubAssetHost test failed: ${err.message}`);
   }
