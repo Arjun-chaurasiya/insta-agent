@@ -182,8 +182,8 @@ async function generateCinematicSample() {
     semanticInputs,
     {
       storyId: 'panchatantra-clever-rabbit-lion',
-      videoProvider: 'Google Veo 3.1 Lite & Remotion Cinematic Engine',
-      modelName: 'veo-3.1-lite-generate-001',
+      videoProvider: 'Google Vertex AI & Remotion Cinematic Engine',
+      modelName: 'gemini-omni-1.2-flash',
     }
   );
 

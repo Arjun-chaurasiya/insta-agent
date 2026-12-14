@@ -910,7 +910,7 @@ async function produceCinematicStoryReel(
     {
       storyId: String(story.id),
       videoProvider: primaryProvider.name,
-      modelName: 'veo-3.1-lite-generate-001',
+      modelName: 'gemini-omni-1.2-flash',
     }
   );
 

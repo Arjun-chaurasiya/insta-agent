@@ -553,7 +553,7 @@ export class GoogleVeoVideoProvider implements AIVideoProvider {
 
   public async generateSceneVideo(req: VideoGenerationRequest, outputDir: string): Promise<VideoGenerationResult> {
     const token = await this.getAccessToken();
-    const model = process.env.VEO_MODEL || 'veo-3.1-lite-generate-001';
+    const model = process.env.VEO_MODEL || 'gemini-omni-1.2-flash';
     const modelBase = `https://${this.location}-aiplatform.googleapis.com/v1/projects/${this.projectId}/locations/${this.location}/publishers/google/models/${model}`;
     const endpoint = `${modelBase}:predictLongRunning`;
     const fetchEndpoint = `${modelBase}:fetchPredictOperation`;
