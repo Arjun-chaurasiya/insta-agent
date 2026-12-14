@@ -6,6 +6,7 @@ import { MysteryCalendar, WEEKLY_SCHEDULE } from '../src/reelsmith/mystery/myste
 import { MysteryQualityGate } from '../src/reelsmith/mystery/mystery-quality-gate.js';
 import { MysteryProducer } from '../src/reelsmith/mystery/mystery-producer.js';
 import { CONFIG } from '../src/reelsmith/config.js';
+import { isTransientGeminiError } from '../src/reelsmith/mystery/gemini-json.js';
 import { MysteryTopic, MysteryScript } from '../src/reelsmith/mystery/types.js';
 
 async function runMysteryVerseTests() {
@@ -131,8 +132,16 @@ async function runMysteryVerseTests() {
   assert(typeof producer.produceReel === 'function', 'MysteryProducer exposes produceReel');
   console.log('  ✓ PASS: MysteryProducer engine verified.');
 
+  // --- Test 8: Gemini retry rule (a 503 overload must be retried, not end the run) ---
+  console.log('[Test 8] Testing Gemini transient-error classification...');
+  assert(isTransientGeminiError({ response: { status: 503 } }), '503 overload is retried');
+  assert(isTransientGeminiError({ response: { status: 429 } }), '429 rate limit is retried');
+  assert(isTransientGeminiError({ code: 'ECONNABORTED' }), 'Timeout without a response is retried');
+  assert(!isTransientGeminiError({ response: { status: 400 } }), '400 bad request is not retried');
+  console.log('  ✓ PASS: Gemini retry rule verified.');
+
   console.log(`\n============================================================`);
-  console.log(`   🎉 ALL MYSTERYVERSE HINDI TESTS PASSED (7/7)`);
+  console.log(`   🎉 ALL MYSTERYVERSE HINDI TESTS PASSED (8/8)`);
   console.log(`============================================================\n`);
 }
 

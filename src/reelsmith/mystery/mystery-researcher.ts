@@ -1,5 +1,4 @@
-import axios from 'axios';
-import { CONFIG } from '../config.js';
+import { callGeminiJson } from './gemini-json.js';
 import { MysteryCategory, MysteryTopic, FactClassification } from './types.js';
 import { MysteryDatabase } from './mystery-database.js';
 import { MysteryCalendar } from './mystery-calendar.js';
@@ -71,19 +70,7 @@ Return STRICT JSON array of objects:
 ]`;
 
     try {
-      const res = await axios.post(
-        `https://generativelanguage.googleapis.com/v1beta/models/${CONFIG.gemini.model}:generateContent?key=${CONFIG.gemini.apiKey}`,
-        {
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseMimeType: 'application/json',
-            temperature: 0.7,
-          },
-        },
-        { timeout: 60000 }
-      );
-
-      const rawJson = res.data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
+      const rawJson = (await callGeminiJson(prompt, 0.7, 60000)) || '[]';
       const items = JSON.parse(rawJson);
 
       const results: MysteryTopic[] = [];

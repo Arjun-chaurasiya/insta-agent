@@ -1,5 +1,4 @@
-import axios from 'axios';
-import { CONFIG } from '../config.js';
+import { callGeminiJson } from './gemini-json.js';
 import { VISUAL_STYLES, sanitizePromptForSafety } from '../../story/ai-video-provider.js';
 import { MysteryTopic, MysteryScript, MysteryScene } from './types.js';
 
@@ -68,19 +67,7 @@ Return STRICT JSON:
   ]
 }`;
 
-    const res = await axios.post(
-      `https://generativelanguage.googleapis.com/v1beta/models/${CONFIG.gemini.model}:generateContent?key=${CONFIG.gemini.apiKey}`,
-      {
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          responseMimeType: 'application/json',
-          temperature: 0.7,
-        },
-      },
-      { timeout: 90000 }
-    );
-
-    const raw = res.data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+    const raw = (await callGeminiJson(prompt, 0.7, 90000)) || '{}';
     const parsed = JSON.parse(raw);
 
     const scenes: MysteryScene[] = (parsed.scenes || []).map((s: any, idx: number) => ({
