@@ -7,12 +7,9 @@ import { createCanvas, GlobalFonts, loadImage, SKRSContext2D } from '@napi-rs/ca
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 import { saveStoryMarkdownReport } from './reelsmith/growth/markdown-reporter.js';
 import { generateCharacterBible, CharacterBible } from './story/character-bible.js';
-import { SpeechAligner, AlignedSpeechResult } from './story/speech-aligner.js';
 import { veoModel, AIVideoProvider, AIVideoProviderRegistry, VideoGenerationRequest, VideoGenerationResult, VISUAL_STYLES } from './story/ai-video-provider.js';
 import { AnimationQualityGate, QualityValidationResult } from './story/animation-quality-gate.js';
-import { VideoComposer, SceneCompositionInput } from './story/video-composer.js';
 import { StoryAnalyzer, AnalyzedStoryPackage } from './story/story-analyzer.js';
-import { MultiCharacterRenderer } from './story/multi-character-renderer.js';
 import { CinematicSceneDirector, CinematicProductionPlan } from './story/cinematic-scene-director.js';
 import { AVSyncEngine, MasterTimelinePlan } from './story/av-sync-engine.js';
 import { RemotionReelRenderer } from './remotion/renderer.js';

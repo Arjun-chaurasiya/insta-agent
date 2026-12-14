@@ -49,8 +49,6 @@ Inspect these if present, otherwise find the actual equivalents:
 - `src/story-agent.ts`
 - `src/story/ai-video-provider.ts`
 - `src/story/story-analyzer.ts`
-- `src/story/video-composer.ts`
-- `src/story/speech-aligner.ts`
 - `src/story/whisper-aligner.ts`
 - `src/story/animation-quality-gate.ts`
 - `src/story/character-bible.ts`
