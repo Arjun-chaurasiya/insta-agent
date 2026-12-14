@@ -164,12 +164,17 @@ export class MysteryProducer {
       timestamp: new Date().toISOString(),
     };
 
-    // 9. Host Asset on GitHub Releases CDN
-    console.log(`[MysteryProducer] 🌐 Hosting video asset on GitHub Releases CDN...`);
-    const publicUrl = await hostAssetOnGitHub(finalVideoPath, script.headline, {
-      tagPrefix: 'mystery',
-      notes: `MysteryVerse Hindi: ${script.headline}`,
-    });
+    // 9. Host Asset on GitHub Releases CDN, only after the gate passed: hosting makes the video public
+    let publicUrl: string | undefined;
+    if (qualityReport.passed) {
+      console.log(`[MysteryProducer] 🌐 Hosting video asset on GitHub Releases CDN...`);
+      publicUrl = await hostAssetOnGitHub(finalVideoPath, script.headline, {
+        tagPrefix: 'mystery',
+        notes: `MysteryVerse Hindi: ${script.headline}`,
+      });
+    } else {
+      console.warn(`[MysteryProducer] ❌ Quality gate failed (${qualityReport.failingComponents.join(', ')}); not hosting. Local file: ${finalVideoPath}`);
+    }
 
     // 10. Preview vs. Publishing Logic
     const mode = options.mode || options.forcePublish ? 'AUTOPILOT' : this.database.getChannelMode();
@@ -180,7 +185,7 @@ export class MysteryProducer {
 
     if (shouldPublish) {
       console.log(`[MysteryProducer] 🚀 Autopilot Active: Publishing to Instagram & Facebook...`);
-      const pubResult = await this.publishToSocial(script, publicUrl);
+      const pubResult = await this.publishToSocial(script, publicUrl!);
       instagramUrl = pubResult.instagramUrl;
       facebookPostId = pubResult.facebookPostId;
 
@@ -339,6 +344,8 @@ export class MysteryProducer {
       outputPath,
       totalDur
     );
+    // The FFmpeg fallback drops subtitles, captions and fact cards; such a reel must not reach the gate as a normal render
+    if (renderer.usedFallback) throw new Error('Remotion render failed; refusing the degraded FFmpeg fallback reel.');
   }
 
   /**
@@ -469,7 +476,7 @@ export class MysteryProducer {
 
 ${result.instagramUrl ? `- **Live Instagram Reel:** [Watch on Instagram](${result.instagramUrl})` : ''}
 ${result.facebookPostId ? `- **Facebook Video ID:** \`${result.facebookPostId}\`` : ''}
-- **Public Video CDN:** [Download Video](${result.publicAssetUrl})
+- **Public Video CDN:** ${result.publicAssetUrl ? `[Download Video](${result.publicAssetUrl})` : `not hosted (quality gate failed); local file \`${result.videoPath}\``}
 
 ---
 
