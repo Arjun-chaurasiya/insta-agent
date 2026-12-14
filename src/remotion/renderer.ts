@@ -8,6 +8,8 @@ import { VOICE_MASTER_AF } from '../story/footage.js';
 
 export class RemotionReelRenderer {
   private entryPoint: string;
+  /** True when the last renderReel fell back to FFmpeg: no subtitles, captions or fact cards in that reel. */
+  public usedFallback = false;
 
   constructor() {
     this.entryPoint = path.resolve('src/remotion/index.ts'); // calls registerRoot
@@ -22,6 +24,7 @@ export class RemotionReelRenderer {
     totalDurationSec = 30
   ): Promise<string> {
     console.log(`[Remotion Renderer] Bundling React composition for headless render...`);
+    this.usedFallback = false;
     const durationInFrames = Math.max(30, Math.ceil(totalDurationSec * 30));
 
     // The headless browser can only load media served from the bundle's public dir, not local paths
@@ -102,8 +105,9 @@ export class RemotionReelRenderer {
       console.log(`[Remotion Renderer] ✓ Remotion render complete: ${outputPath}`);
       return outputPath;
     } catch (err: any) {
-      console.warn(`[Remotion Renderer] Remotion headless render note:`, err.message);
-      console.log(`[Remotion Renderer] Executing high-fidelity FFmpeg stream compositing fallback...`);
+      console.error(`[Remotion Renderer] ❌ Remotion render FAILED: ${err.message}`);
+      console.error(`[Remotion Renderer] ❌ Rendering DEGRADED FFmpeg fallback: no subtitles, captions or fact cards.`);
+      this.usedFallback = true;
       return this.renderFfmpegFallback(props, publicDir, outputPath, totalDurationSec);
     } finally {
       try { fs.rmSync(publicDir, { recursive: true, force: true }); } catch {}

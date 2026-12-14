@@ -128,7 +128,9 @@ export class TrendDiscoveryEngine {
          like_count = COALESCE(EXCLUDED.like_count, discovered_videos.like_count),
          comment_count = COALESCE(EXCLUDED.comment_count, discovered_videos.comment_count),
          media_url = COALESCE(EXCLUDED.media_url, discovered_videos.media_url),
-         metrics_history = discovered_videos.metrics_history || EXCLUDED.metrics_history,
+         -- append a snapshot only when the numbers moved (velocity() reads just the first and last entries)
+         metrics_history = CASE WHEN (discovered_videos.metrics_history -> -1) - 't' IS DISTINCT FROM (EXCLUDED.metrics_history -> 0) - 't'
+           THEN discovered_videos.metrics_history || EXCLUDED.metrics_history ELSE discovered_videos.metrics_history END,
          updated_at = now()
        RETURNING (xmax = 0) AS inserted, status, analyzed_metrics`,
       [

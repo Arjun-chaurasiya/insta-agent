@@ -212,9 +212,7 @@ insta-agent/
 │   │   ├── ai-video-provider.ts          # Video API client (Veo, Wan2.1, Fal, Luma)
 │   │   ├── animation-quality-gate.ts     # Video/audio quality gate validator
 │   │   ├── character-bible.ts            # Visual consistency bible for characters
-│   │   ├── speech-aligner.ts             # Audio timestamping engine
 │   │   ├── story-analyzer.ts             # Script analysis and scene decomposition
-│   │   ├── video-composer.ts             # FFmpeg fallbacks and video stitching
 │   │   └── whisper-aligner.ts            # Whisper.cpp integration
 │   └── reelsmith/                           # Reelsmith Content & DevOps Brain
 │       ├── config.ts                     # Environment & runtime configuration
@@ -225,7 +223,7 @@ insta-agent/
 │       ├── cli/                          # CLI commands (clone-runner.ts)
 │       ├── dashboard/                    # Real-time web dashboard (Express)
 │       ├── devops/                       # repo-improver.ts & workflow-healer.ts
-│       ├── engine/                       # Video studio, synthesizer, and draft queue
+│       ├── engine/                       # Trend synthesizer
 │       ├── growth/                       # Monetization and Telegram reporting
 │       ├── research/                     # Trend scout, fact checker, reel deconstructor
 │       └── syndication/                  # Custom video publisher & CDN hosting

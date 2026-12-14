@@ -2,6 +2,11 @@ node_modules/
 dist/
 .env
 .DS_Store
-data/
+# data/ stays ignored except the state files workflows commit
+data/*
+!data/reelsmith/
+data/reelsmith/*
+!data/reelsmith/mystery_content_database.json
+!data/reelsmith/repo_improvements.json
 
 *.tsbuildinfo

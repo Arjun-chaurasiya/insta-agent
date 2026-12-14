@@ -1,9 +1,24 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
-import { execSync } from 'child_process';
+import { execSync, execFileSync } from 'child_process';
 import axios from 'axios';
 import { CONFIG } from '../config.js';
+
+/** Masks credentials embedded in git remote URLs (x-access-token:<token>@, user:pass@). */
+export function redactSecrets(text: string): string {
+  return String(text ?? '')
+    .replace(/x-access-token:[^@\s]+@/g, '***@')
+    .replace(/(https?:\/\/)[^:@\s\/]+:[^@\s]+@/g, '$1***@');
+}
+
+/** Resolves a (model-supplied) relative path inside `root`; null if it escapes root or touches .git. */
+export function resolveInsideRepo(root: string, filePath: string): string | null {
+  const base = path.resolve(root);
+  const fullPath = path.resolve(base, filePath);
+  if (!fullPath.startsWith(base + path.sep) || fullPath.includes(`${path.sep}.git${path.sep}`)) return null;
+  return fullPath;
+}
 
 export interface CodeEditPlan {
   summary: string;
@@ -112,7 +127,8 @@ export class CodeEngineer {
     const remote = `https://x-access-token:${token}@github.com/${repo}.git`;
     const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'code-engineer-'));
     const run = (cmd: string, timeout = 120000) => execSync(cmd, { cwd: workDir, encoding: 'utf-8', stdio: 'pipe', timeout });
-    const scrub = (text: string) => text.split(token).join('***');
+    const git = (args: string[], timeout = 120000) => execFileSync('git', args, { cwd: workDir, encoding: 'utf-8', stdio: 'pipe', timeout });
+    const scrub = (text: string) => redactSecrets(text.split(token).join('***'));
 
     try {
       // 1. Fresh clone: the Cloud Run container has no .git, and other repos are not on disk at all
@@ -126,12 +142,12 @@ export class CodeEngineer {
 
       if (targetBranch) {
         try {
-          run(`git fetch "${remote}" ${targetBranch}:${targetBranch}`);
-          run(`git checkout ${targetBranch}`);
+          git(['fetch', remote, `${targetBranch}:${targetBranch}`]);
+          git(['checkout', targetBranch]);
           activeBranch = targetBranch;
           console.log(`[CodeEngineer] ✓ Checked out target branch: ${activeBranch}`);
         } catch (branchErr: any) {
-          console.warn(`[CodeEngineer] Target branch "${targetBranch}" not found, staying on "${defaultBranch}":`, branchErr.message);
+          console.warn(`[CodeEngineer] Target branch "${targetBranch}" not found, staying on "${defaultBranch}":`, scrub(branchErr.message));
           activeBranch = defaultBranch;
         }
       }
@@ -147,8 +163,8 @@ export class CodeEngineer {
       const modifiedFiles: string[] = [];
       try {
         for (const edit of plan.edits) {
-          const fullPath = path.resolve(workDir, edit.filePath);
-          if (!fullPath.startsWith(workDir + path.sep) || fullPath.includes(`${path.sep}.git${path.sep}`)) {
+          const fullPath = resolveInsideRepo(workDir, edit.filePath);
+          if (!fullPath) {
             throw new Error(`Refusing to edit outside the repo: ${edit.filePath}`);
           }
           if (edit.action === 'REPLACE' && edit.findText && edit.replaceText !== undefined) {
@@ -201,7 +217,7 @@ export class CodeEngineer {
 
       // 5. Commit and land: master for the home repo, pull request elsewhere
       run('git config user.name "Reelsmith Telegram Bot" && git config user.email "viralx-bot@users.noreply.github.com"');
-      run(`git add -- ${modifiedFiles.map(f => `"${f}"`).join(' ')}`);
+      git(['add', '--', ...modifiedFiles]);
       const commitMsgFile = path.join(workDir, '.git', 'TELEGRAM_COMMIT_MSG');
       fs.writeFileSync(commitMsgFile, plan.commitMessage || `feat: ${plan.summary}`);
       run(`git commit -F "${commitMsgFile}"`);
@@ -214,8 +230,8 @@ export class CodeEngineer {
       try {
         if (isHome) {
           try {
-            run(`git pull --rebase "${remote}" ${activeBranch}`, 120000); // another push may have landed meanwhile
-            run(`git push "${remote}" HEAD:${activeBranch}`, 120000);
+            git(['pull', '--rebase', remote, activeBranch]); // another push may have landed meanwhile
+            git(['push', remote, `HEAD:${activeBranch}`]);
             console.log(`[CodeEngineer] ✓ Pushed ${commitHash} to ${repo}@${activeBranch}`);
             return {
               success: true,
@@ -228,17 +244,18 @@ export class CodeEngineer {
               gitCommitUrl: `https://github.com/${repo}/commit/${run('git rev-parse HEAD').trim()}`,
             };
           } catch (directPushErr: any) {
-            console.warn(`[CodeEngineer] Direct push to ${activeBranch} failed (${directPushErr.message}). Falling back to PR branch...`);
+            console.warn(`[CodeEngineer] Direct push to ${activeBranch} failed (${scrub(directPushErr.message)}). Falling back to PR branch...`);
             try { run('git rebase --abort'); } catch {}
           }
         }
 
         const branch = `bot/code-${Date.now()}`;
-        run(`git push "${remote}" HEAD:refs/heads/${branch}`, 120000);
+        git(['push', remote, `HEAD:refs/heads/${branch}`]);
         const bodyFile = path.join(workDir, '.git', 'TELEGRAM_PR_BODY');
         fs.writeFileSync(bodyFile, `Requested from Telegram:\n\n> ${instruction}\n\n${plan.summary}\n\nQuality gate: ${testOutput}`);
-        const prUrl = execSync(
-          `gh pr create --repo "${repo}" --base "${activeBranch}" --head "${branch}" --title "${(plan.commitMessage || plan.summary).replace(/"/g, "'")}" --body-file "${bodyFile}"`,
+        const prUrl = execFileSync(
+          'gh',
+          ['pr', 'create', '--repo', repo, '--base', activeBranch, '--head', branch, '--title', plan.commitMessage || plan.summary, '--body-file', bodyFile],
           { encoding: 'utf-8', stdio: 'pipe', timeout: 60000, env: { ...process.env, GH_TOKEN: token } }
         ).trim();
         console.log(`[CodeEngineer] ✓ Opened PR ${prUrl}`);
@@ -371,7 +388,7 @@ RULES:
           }
         }
       } catch (err: any) {
-        console.warn(`[CodeEngineer] Note: could not fetch run log for ${runId}:`, err.message);
+        console.warn(`[CodeEngineer] Note: could not fetch run log for ${runId}:`, redactSecrets(err.message));
       }
     }
 

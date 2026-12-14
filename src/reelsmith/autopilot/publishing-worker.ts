@@ -21,7 +21,8 @@ export async function isDryRun(): Promise<boolean> {
 }
 
 function account(channel: ChannelType) {
-  return channel === 'TECH_MEME_CHANNEL' ? CONFIG.accounts.tech : CONFIG.accounts.story;
+  if (channel === 'TECH_MEME_CHANNEL') return CONFIG.accounts.tech;
+  return channel === 'MYSTERY_CHANNEL' ? CONFIG.accounts.mystery : CONFIG.accounts.story;
 }
 
 /** Guards that decide whether a channel may post right now. Returns the time to retry at, or null if clear. */
@@ -63,8 +64,14 @@ export class PublishingWorker {
       if (err instanceof DeferJob) {
         await jobQueue.release(job, err.until, err.message);
       } else {
-        const dead = await jobQueue.fail(job, err.message);
-        await query(`UPDATE production_jobs SET status = $2, error = $3, updated_at = now() WHERE id = $1`, [
+        const outcome = await jobQueue.fail(job, err.message);
+        if (outcome === 'lost') {
+          console.warn(`[Publishing] Job for #${job.payload.productionJobId} was taken over by another worker; leaving it.`);
+          return false;
+        }
+        const dead = outcome === 'dead';
+        // Only a job still on its way out goes back to ready; a draft rejected or deleted meanwhile stays so
+        await query(`UPDATE production_jobs SET status = $2, error = $3, updated_at = now() WHERE id = $1 AND status IN ('ready', 'publishing')`, [
           job.payload.productionJobId, dead ? 'publish_failed' : 'ready', err.message,
         ]);
         await notify(`❌ <b>Publishing #${job.payload.productionJobId} ${dead ? 'failed permanently' : 'failed, will retry'}</b>\n${escapeHtml(err.message.slice(0, 500))}`, 'publishing', {
@@ -163,7 +170,8 @@ export class PublishingWorker {
       }
     }
     const yt = new YouTubeShortsPublisher();
-    if (!done.has('youtube') && yt.isConfigured()) {
+    // YouTube has no mystery channel config; uploading would post it as a STORY with Ramayana tags
+    if (!done.has('youtube') && channel !== 'MYSTERY_CHANNEL' && yt.isConfigured()) {
       let local = '';
       try {
         local = await downloadVideo(row.video_ref!);

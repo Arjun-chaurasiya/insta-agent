@@ -1,6 +1,9 @@
 import assert from 'assert';
 import * as fs from 'fs';
 import * as path from 'path';
+import * as os from 'os';
+import { execSync } from 'child_process';
+import { summarizeSemanticChecks } from '../src/story/animation-quality-gate.js';
 import { MysteryDatabase } from '../src/reelsmith/mystery/mystery-database.js';
 import { MysteryCalendar, WEEKLY_SCHEDULE } from '../src/reelsmith/mystery/mystery-calendar.js';
 import { MysteryQualityGate } from '../src/reelsmith/mystery/mystery-quality-gate.js';
@@ -12,7 +15,6 @@ import { sceneStartTimes } from '../src/reelsmith/mystery/mystery-producer.js';
 import { countWords, MAX_NARRATION_WORDS } from '../src/reelsmith/mystery/mystery-scriptwriter.js';
 import { sarvamProsody, estimateWordTimings } from '../src/story/sarvam-tts.js';
 import { AIVideoProviderRegistry } from '../src/story/ai-video-provider.js';
-import { execSync } from 'child_process';
 import { MysteryTopic, MysteryScript } from '../src/reelsmith/mystery/types.js';
 
 async function runMysteryVerseTests() {
@@ -189,7 +191,7 @@ async function runMysteryVerseTests() {
 
   // --- Test 12: Shot list (fake provider, no Veo call) ---
   console.log('[Test 12] Testing that a scene is cut from distinct shots with their own prompts and sound...');
-  const shotDir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'mv-shots-'));
+  const shotDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mv-shots-'));
   const calls: { prompt: string; anchor?: string; dur: number }[] = [];
   const fakeProvider = {
     name: 'Fake Provider', maxClipSec: 8, isConfigured: () => true,
@@ -213,9 +215,37 @@ async function runMysteryVerseTests() {
   assert(Math.abs(fDur - 13.5) < 0.1 && Math.abs(aDur - 13.5) < 0.05, `Scene footage (${fDur}s) and its sound (${aDur}s) match the 13.5s scene`);
   fs.rmSync(shotDir, { recursive: true, force: true });
   console.log('  ✓ PASS: Shot list verified.');
+  // --- Test 13: Semantic check never invents a score ---
+  console.log('[Test 13] Testing semantic outcome when no scene was evaluated...');
+  const notRun = summarizeSemanticChecks(3, [], 'GEMINI_API_KEY not set');
+  assert(notRun.score === null, 'No evaluated scenes gives no score');
+  assert(notRun.failure === 'Semantic check did not run (GEMINI_API_KEY not set).', 'Zero evaluated scenes is a failure reason');
+  assert(summarizeSemanticChecks(0, [], 'x').failure === undefined, 'No scenes requested is not a failure');
+  const realCheck = (score: number) => ({ sceneIndex: 0, spokenNarration: '', intendedAction: '', isVisuallyConsistent: score >= 60, score, reasoning: '' });
+  assert.deepStrictEqual(summarizeSemanticChecks(2, [realCheck(70), realCheck(90)], 'x'), { score: 80 }, 'Score averages real checks only');
+  assert(summarizeSemanticChecks(1, [realCheck(40)], 'x').failure?.includes('too low'), 'Score below 60 fails');
+  console.log('  ✓ PASS: Semantic outcome verified.');
+
+  // --- Test 14: Mystery gate rejects a still frame held on screen ---
+  console.log('[Test 14] Testing Mystery Quality Gate motion check on a still-frame video...');
+  const stillDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mystery_still_'));
+  try {
+    const noisePng = path.join(stillDir, 'noise.png');
+    const stillMp4 = path.join(stillDir, 'still.mp4');
+    // A noise frame keeps the file above the gate's 100KB "missing render" floor so the motion check runs
+    execSync(`ffmpeg -y -v error -f lavfi -i "color=c=gray:s=1080x1920,noise=alls=80" -frames:v 1 "${noisePng}"`);
+    execSync(`ffmpeg -y -v error -loop 1 -i "${noisePng}" -f lavfi -i anullsrc=r=48000:cl=stereo -t 6 -r 30 -c:v libx264 -pix_fmt yuv420p -c:a aac "${stillMp4}"`);
+    const stillReport = new MysteryQualityGate().evaluate(stillMp4, stillMp4, mockScript, [{ word: 'रहस्य', startMs: 0, endMs: 500, confidence: 1 }]);
+    assert(stillReport.passed === false, 'Still-frame video fails the gate');
+    assert(stillReport.failingComponents.includes('frozen_footage'), 'Frozen footage is a failing component');
+    assert(stillReport.failingComponents.includes('video_motion_too_low'), 'Low motion is a failing component');
+  } finally {
+    fs.rmSync(stillDir, { recursive: true, force: true });
+  }
+  console.log('  ✓ PASS: Still-frame video rejected.');
 
   console.log(`\n============================================================`);
-  console.log(`   🎉 ALL MYSTERYVERSE HINDI TESTS PASSED (12/12)`);
+  console.log(`   🎉 ALL MYSTERYVERSE HINDI TESTS PASSED (14/14)`);
   console.log(`============================================================\n`);
 }
 

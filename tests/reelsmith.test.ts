@@ -2,19 +2,15 @@ import * as fs from 'fs';
 import { execSync } from 'child_process';
 import { CONFIG } from '../src/reelsmith/config.js';
 import { evaluateContentHook } from '../src/reelsmith/analyzer/hook-evaluator.js';
-import { factCheckClaim } from '../src/reelsmith/research/fact-checker.js';
 import { generateHookMatrix } from '../src/reelsmith/research/hook-matrix.js';
 import { RepoImprover } from '../src/reelsmith/devops/repo-improver.js';
 import { createDashboardServer } from '../src/reelsmith/dashboard/server.js';
-import { MultiPromptDirector } from '../src/reelsmith/engine/multi-prompt-director.js';
-import { WorkflowHealer } from '../src/reelsmith/devops/workflow-healer.js';
+import { WorkflowHealer, isHealerEditablePath } from '../src/reelsmith/devops/workflow-healer.js';
 import { generateCharacterBible } from '../src/story/character-bible.js';
-import { SpeechAligner } from '../src/story/speech-aligner.js';
 import { fitFootageToDuration, probeVideo, normalizeHindiTextForTTS, VOICE_MASTER_AF, emotionForScene, splitHindiSentences } from '../src/story/footage.js';
 import { AIVideoProviderRegistry, buildCinematicScenePrompt, buildNegativePrompt, colourName, veoDurationSeconds, VISUAL_STYLES } from '../src/story/ai-video-provider.js';
 import { AnimationQualityGate, analyzeMotion } from '../src/story/animation-quality-gate.js';
 import { StoryAnalyzer } from '../src/story/story-analyzer.js';
-import { MultiCharacterRenderer } from '../src/story/multi-character-renderer.js';
 import { sanitizeAndParseJson, createFallbackStoryScript, findNextPendingRamayanaStory, distributeNarrationIntoScenes } from '../src/story-agent.js';
 import { ReelDeconstructor } from '../src/reelsmith/research/reel-deconstructor.js';
 import { TrendSynthesizer } from '../src/reelsmith/engine/trend-synthesizer.js';
@@ -22,7 +18,7 @@ import { TelegramViralBot, autoDetectChannel, escapeHtml } from '../src/reelsmit
 import { formatImproverReport } from '../src/reelsmith/growth/telegram-report.js';
 import { WhisperAligner } from '../src/story/whisper-aligner.js';
 import { RemotionReelRenderer } from '../src/remotion/renderer.js';
-import { CodeEngineer } from '../src/reelsmith/bot/code-engineer.js';
+import { CodeEngineer, redactSecrets } from '../src/reelsmith/bot/code-engineer.js';
 import { GitHubAssetHost } from '../src/reelsmith/syndication/github-asset-host.js';
 
 async function runReelsmithTests() {
@@ -63,20 +59,6 @@ async function runReelsmithTests() {
     assert(false, `Hook Evaluator threw error: ${err.message}`);
   }
 
-  // --- Test 3: Fact-Checker ---
-  console.log('\n[Phase 2] Testing Fact-Checker Verification Rubrics...');
-  try {
-    const factResult = await factCheckClaim(
-      'OpenAI announced new model architectures with advanced reasoning capabilities.',
-      'AI breakthroughs'
-    );
-    assert(typeof factResult.isVerified === 'boolean', 'isVerified is boolean');
-    assert(factResult.confidenceScore > 50, 'Confidence score calculated');
-    assert(Boolean(factResult.verdict), 'Verdict returned');
-  } catch (err: any) {
-    assert(false, `Fact-checker threw error: ${err.message}`);
-  }
-
   // --- Test 4: Hook Matrix Generator ---
   console.log('\n[Phase 2] Testing Viral Hook Matrix (3 Competing A/B Hooks)...');
   try {
@@ -86,23 +68,6 @@ async function runReelsmithTests() {
     assert(matrix.recommendedBestHook.predictedRetentionScore > 0, 'Predicted retention score is positive');
   } catch (err: any) {
     assert(false, `Hook matrix threw error: ${err.message}`);
-  }
-
-  // --- Test 5: Multi-Prompt Video & Audio Director ---
-  console.log('\n[Phase 3] Testing Multi-Prompt Production Pipeline (4-Stage Reasoning)...');
-  try {
-    const director = new MultiPromptDirector();
-    const pkg = await director.createProductionPackage(
-      'AI Code Assistants Breakthrough',
-      ['Developers reporting 40% faster sprints', 'Corporate commute discussions'],
-      'TECH_MEME_CHANNEL'
-    );
-    assert(Boolean(pkg.psychology.coreEmotion), 'Stage 1: Audience psychology extracted');
-    assert(Boolean(pkg.script.patternInterruptHook), 'Stage 2: Script with pattern interrupt hook generated');
-    assert(pkg.scenes.length === 3, 'Stage 3: 3 audio-synced scenes designed');
-    assert(pkg.retentionScore >= 75, 'Stage 4: Algorithmic retention score verified');
-  } catch (err: any) {
-    assert(false, `Multi-prompt director threw error: ${err.message}`);
   }
 
   // --- Test 6: DevOps Repository Improver ---
@@ -169,15 +134,6 @@ async function runReelsmithTests() {
     assert(typeof bible.artStyle === 'string', 'Art style specified');
   } catch (err: any) {
     assert(false, `Character Bible generation threw error: ${err.message}`);
-  }
-
-  // --- Test 10: Speech Aligner Word Boundaries ---
-  try {
-    const aligner = new SpeechAligner('hi-IN-SwaraNeural');
-    assert(typeof aligner.generateAlignedSpeech === 'function', 'Speech aligner generateAlignedSpeech exists');
-    assert(typeof aligner.generateSentenceAudio === 'function', 'Speech aligner generateSentenceAudio exists');
-  } catch (err: any) {
-    assert(false, `Speech Aligner threw error: ${err.message}`);
   }
 
   // --- Test 10b: Video prompt composition ---
@@ -266,44 +222,6 @@ async function runReelsmithTests() {
     assert(staticValidation.isRealAnimation === false, 'Flags static slide video as non-animated');
     assert(staticValidation.motionScore === 0, 'Scores 0.0% motion on stationary video');
     try { if (fs.existsSync(staticTestPath)) fs.unlinkSync(staticTestPath); } catch (_) {}
-
-    // 12c: Accepts verified multi-character animated clip
-    const animTestAudio = '/tmp/test_anim_gate_audio.mp3';
-    const animTestClip = '/tmp/test_anim_gate_clip.mp4';
-    execSync(`ffmpeg -y -f lavfi -i anullsrc=r=44100:cl=stereo -t 1.5 "${animTestAudio}"`, { stdio: 'ignore' });
-
-    const storyData = { title: 'जंगल का स्कूल', description: 'शिक्षाप्रद कहानी' };
-    const storyPkg = StoryAnalyzer.createFallbackAnalysis(storyData);
-    const scriptStub = {
-      hindiTitle: 'जंगल का स्कूल',
-      partLabel: 'भाग 1',
-      isMultiPart: false,
-      partNumber: 1,
-      moral: 'ज्ञान ही सबसे बड़ी ताकत है।',
-      ctaMessage: 'फॉलो करें: @kahanikiduniya58',
-      hashtags: '#Kahani',
-    };
-
-    await MultiCharacterRenderer.renderMultiCharacterSceneClip(
-      storyPkg.scenes[0],
-      storyPkg.characters,
-      scriptStub as any,
-      animTestAudio,
-      1.5,
-      animTestClip,
-      '/tmp'
-    );
-
-    const animValidation = await AnimationQualityGate.validateVideo(animTestClip, '/tmp', storyPkg.characters.length);
-    assert(animValidation.isValid === true, 'Quality gate passes verified multi-character animation clip');
-    assert(animValidation.isRealAnimation === true, 'Identifies real character animation');
-    assert(animValidation.detectedCharacterRegions >= 2, 'Detects both character regions in 2-character scene');
-    assert(animValidation.motionScore > 0.05, 'Measures strong character motion (>5%)');
-
-    try {
-      if (fs.existsSync(animTestAudio)) fs.unlinkSync(animTestAudio);
-      if (fs.existsSync(animTestClip)) fs.unlinkSync(animTestClip);
-    } catch (_) {}
 
     // 12d: Resilient JSON Sanitization & Recovery
     const rawFencedJson = "```json\n{\n  \"hindiTitle\": \"जंगल का स्कूल\",\n  \"scenes\": [\"द१\", \"द२\", ],\n}\n```";
@@ -588,6 +506,17 @@ async function runReelsmithTests() {
       threwExpected = true;
     }
     assert(threwExpected, 'applyReplacement throws descriptive error on non-existent block');
+
+    const gitErr = 'Command failed: git push https://x-access-token:ghs_SECRET123@github.com/o/r.git master\nfatal: https://bob:hunter2@example.com/x denied';
+    const redacted = redactSecrets(gitErr);
+    assert(!redacted.includes('ghs_SECRET123') && !redacted.includes('hunter2') && redacted.includes('***@github.com'), 'redactSecrets strips tokens from git error messages');
+
+    assert(isHealerEditablePath('src/x.ts'), 'Healer path check accepts src/x.ts');
+    assert(isHealerEditablePath('package.json') && isHealerEditablePath('tests/a.test.ts'), 'Healer path check accepts package.json and tests/');
+    assert(
+      !isHealerEditablePath('../etc/passwd') && !isHealerEditablePath('/tmp/x') && !isHealerEditablePath('.github/workflows/a.yml') && !isHealerEditablePath('README.md') && !isHealerEditablePath('src/../.env'),
+      'Healer path check rejects traversal, absolute, workflow and non-allowlisted paths'
+    );
   } catch (err: any) {
     assert(false, `CodeEngineer test failed: ${err.message}`);
   }
@@ -629,6 +558,13 @@ async function runReelsmithTests() {
     // Verify TrendSynthesizer exposes hostAssetOnGitHub
     const synth = new TrendSynthesizer();
     assert(typeof synth.hostAssetOnGitHub === 'function', 'TrendSynthesizer delegates to hostAssetOnGitHub');
+
+    // Subtitle alignment: script words replace Whisper words only on an exact count match
+    const ww = (w: string, i: number) => ({ word: w, startMs: i * 500, endMs: i * 500 + 400, confidence: 0.9 });
+    const equal = synth.alignDevanagariSubtitles(['राम', 'वन', 'गए'].map(ww), 'राम वन गये।');
+    assert(equal.map(w => w.word).join(' ') === 'राम वन गये' && equal[2].startMs === 1000, 'Subtitles: equal counts take script spelling, keep Whisper timing');
+    const split = ['राम', 'व', 'न', 'गए'].map(ww);
+    assert(synth.alignDevanagariSubtitles(split, 'राम वन गये।') === split, 'Subtitles: count mismatch keeps Whisper words unchanged (no shifted swap)');
   } catch (err: any) {
     assert(false, `GitHubAssetHost test failed: ${err.message}`);
   }
