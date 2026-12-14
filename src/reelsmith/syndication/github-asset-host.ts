@@ -162,6 +162,7 @@ export class GitHubAssetHost {
           `https://github.com/${repo}/releases/download/${tag}/${fileName}`;
 
         console.log(`[GitHubAssetHost] ✓ Direct GitHub Releases CDN URL ready: ${publicUrl}`);
+        await this.warmupCdnAsset(publicUrl);
         return publicUrl;
       } catch (restErr: any) {
         restApiError = restErr.response?.data?.message || restErr.message;
@@ -199,6 +200,7 @@ export class GitHubAssetHost {
 
         const publicUrl = `https://github.com/${repo}/releases/download/${tag}/${fileName}`;
         console.log(`[GitHubAssetHost] ✓ Direct CDN URL ready via gh CLI: ${publicUrl}`);
+        await this.warmupCdnAsset(publicUrl);
         return publicUrl;
       } catch (cliErr: any) {
         cliError = cliErr.message;
@@ -223,6 +225,34 @@ export class GitHubAssetHost {
       `gh CLI: ${cliError || 'Failed'}. ` +
       `Please ensure GITHUB_TOKEN or GH_TOKEN is configured in environment secrets.`
     );
+  }
+
+  /**
+   * Warms up GitHub Releases CDN and waits until the asset is fully propagated and reachable
+   * before passing it to Meta / Instagram crawlers, preventing transient 500 / code 1 ingestion errors.
+   */
+  public static async warmupCdnAsset(url: string, maxAttempts = 6): Promise<void> {
+    console.log(`[GitHubAssetHost] Warming up CDN and verifying asset accessibility...`);
+    for (let i = 1; i <= maxAttempts; i++) {
+      try {
+        const res = await axios.get(url, {
+          maxRedirects: 5,
+          timeout: 15000,
+          headers: {
+            'User-Agent': 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+            'Accept': '*/*',
+          },
+          responseType: 'arraybuffer',
+        });
+        if (res.status === 200 && res.data?.length > 100) {
+          console.log(`[GitHubAssetHost] ✓ CDN asset warmed and verified (${res.data.length} bytes, attempt ${i}/${maxAttempts}).`);
+          return;
+        }
+      } catch (err: any) {
+        console.log(`[GitHubAssetHost] CDN propagation in progress (attempt ${i}/${maxAttempts}). Waiting...`);
+      }
+      await new Promise(r => setTimeout(r, 2500));
+    }
   }
 }
 
