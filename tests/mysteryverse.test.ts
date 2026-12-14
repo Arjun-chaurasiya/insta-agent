@@ -7,6 +7,10 @@ import { MysteryQualityGate } from '../src/reelsmith/mystery/mystery-quality-gat
 import { MysteryProducer } from '../src/reelsmith/mystery/mystery-producer.js';
 import { CONFIG } from '../src/reelsmith/config.js';
 import { isTransientGeminiError } from '../src/reelsmith/mystery/gemini-json.js';
+import { buildSoundDesignFilter } from '../src/reelsmith/mystery/sound-design.js';
+import { sceneStartTimes } from '../src/reelsmith/mystery/mystery-producer.js';
+import { countWords, MAX_NARRATION_WORDS } from '../src/reelsmith/mystery/mystery-scriptwriter.js';
+import { sarvamProsody, estimateWordTimings } from '../src/story/sarvam-tts.js';
 import { MysteryTopic, MysteryScript } from '../src/reelsmith/mystery/types.js';
 
 async function runMysteryVerseTests() {
@@ -18,7 +22,7 @@ async function runMysteryVerseTests() {
   console.log('[Test 1] Testing MysteryVerse Channel Configuration...');
   assert(CONFIG.accounts.mystery.name === 'MysteryVerse Hindi', 'Channel name is MysteryVerse Hindi');
   assert(CONFIG.accounts.mystery.handle.includes('myste'), 'Handle is configured');
-  assert(CONFIG.accounts.mystery.voice === 'hi-IN-MadhurNeural', 'Default voice is deep documentary hi-IN-MadhurNeural');
+  assert(CONFIG.accounts.mystery.voice === 'hi-IN-SwaraNeural', 'Default voice is the soft female hi-IN-SwaraNeural');
   console.log('  ✓ PASS: MysteryVerse configuration verified.');
 
   // --- Test 2: Persistent Content Database & Duplicate Prevention ---
@@ -140,8 +144,31 @@ async function runMysteryVerseTests() {
   assert(!isTransientGeminiError({ response: { status: 400 } }), '400 bad request is not retried');
   console.log('  ✓ PASS: Gemini retry rule verified.');
 
+  // --- Test 9: Scene timing, sound design and narration budget ---
+  console.log('[Test 9] Testing scene timing, sound design graph and narration word budget...');
+  assert.deepStrictEqual(sceneStartTimes([4.5, 6, 3]), [0, 4.5, 10.5], 'Scene starts accumulate scene durations');
+  const graph = buildSoundDesignFilter([0, 4.5, 10.5], 14);
+  assert((graph.match(/anoisesrc/g) || []).length === 2, 'One whoosh per scene cut (2 cuts)');
+  assert(graph.includes('adelay=delays=4050:all=1'), 'Whoosh is centred on the 4.5s cut');
+  assert(graph.includes('sidechaincompress') && graph.includes('amix=inputs=5'), 'Ambience is ducked and voice, ambience, boom and 2 whooshes are mixed');
+  assert(countWords('यह एक   छोटा वाक्य है। 25 करोड़!') === 7, 'Hindi word count ignores extra spaces and punctuation');
+  assert(MAX_NARRATION_WORDS <= 120, 'Narration budget fits a ~50s reel');
+  console.log('  ✓ PASS: Scene timing, sound design and word budget verified.');
+
+  // --- Test 10: Sarvam Bulbul request mapping ---
+  console.log('[Test 10] Testing Sarvam prosody mapping and estimated word timings...');
+  for (const e of ['rahasya', 'aashcharya', 'dar', 'dukh', 'khushi'] as const) {
+    const p = sarvamProsody(e);
+    assert(p.pace >= 0.5 && p.pace <= 2 && p.pitch >= -0.5 && p.pitch <= 0.5 && p.loudness >= 0.1 && p.loudness <= 2.5, `Sarvam prosody for ${e} stays inside the API ranges`);
+  }
+  assert(sarvamProsody('rahasya').pace < sarvamProsody('aashcharya').pace, 'Mystery is spoken slower than wonder');
+  const est = estimateWordTimings('अंतरिक्ष में एक विशाल खालीपन है।', 3);
+  assert(est.length === 6 && est[0].startMs === 0 && Math.abs(est[5].endMs - 3000) <= 1, 'Estimated words cover the whole clip');
+  assert(est.every((w, i) => i === 0 || w.startMs >= est[i - 1].endMs - 1), 'Estimated words are in order');
+  console.log('  ✓ PASS: Sarvam mapping verified.');
+
   console.log(`\n============================================================`);
-  console.log(`   🎉 ALL MYSTERYVERSE HINDI TESTS PASSED (8/8)`);
+  console.log(`   🎉 ALL MYSTERYVERSE HINDI TESTS PASSED (10/10)`);
   console.log(`============================================================\n`);
 }
 

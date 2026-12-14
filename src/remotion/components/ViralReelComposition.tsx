@@ -2,6 +2,7 @@ import React from 'react';
 import { Sequence, Audio, OffthreadVideo, staticFile, useVideoConfig, Loop } from 'remotion';
 import { KineticSubtitles } from './KineticSubtitles.js';
 import { ProgressBar } from './ProgressBar.js';
+import { SceneCaption, SceneCaptionProp, ScenePush } from './SceneCaption.js';
 import { WhisperWordTiming } from '../../story/whisper-aligner.js';
 
 export interface SceneTimingProp {
@@ -19,6 +20,10 @@ export interface ViralReelCompositionProps {
   channelName?: string;
   accentColor?: string;
   sceneTimings?: SceneTimingProp[];
+  /** Optional on-screen fact cards, one per scene. */
+  sceneCaptions?: SceneCaptionProp[];
+  /** Optional slow push-in on every clip. */
+  sceneZoom?: boolean;
 }
 
 export const ViralReelComposition: React.FC<ViralReelCompositionProps> = ({
@@ -29,6 +34,8 @@ export const ViralReelComposition: React.FC<ViralReelCompositionProps> = ({
   channelName = '@officeseghartak97',
   accentColor = '#38BDF8',
   sceneTimings,
+  sceneCaptions = [],
+  sceneZoom = false,
 }) => {
   const { durationInFrames } = useVideoConfig();
 
@@ -80,15 +87,20 @@ export const ViralReelComposition: React.FC<ViralReelCompositionProps> = ({
             durationInFrames={sc.durationFrames}
           >
             <Loop durationInFrames={sc.durationFrames}>
-              <OffthreadVideo
-                muted
-                src={staticFile(sc.clipUrl)}
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'cover',
-                }}
-              />
+              {(() => {
+                const clip = (
+                  <OffthreadVideo
+                    muted
+                    src={staticFile(sc.clipUrl)}
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'cover',
+                    }}
+                  />
+                );
+                return sceneZoom ? <ScenePush durationFrames={sc.durationFrames}>{clip}</ScenePush> : clip;
+              })()}
             </Loop>
           </Sequence>
         );
@@ -125,6 +137,13 @@ export const ViralReelComposition: React.FC<ViralReelCompositionProps> = ({
           {channelName}
         </div>
       </div>
+
+      {/* 2b. Per-scene on-screen fact cards */}
+      {sceneCaptions.filter(c => c.text).map((c, idx) => (
+        <Sequence key={`caption-${idx}`} from={c.startFrame} durationInFrames={c.durationFrames}>
+          <SceneCaption text={c.text} durationFrames={c.durationFrames} accentColor={accentColor} />
+        </Sequence>
+      ))}
 
       {/* 3. Audio Voiceover */}
       {audioPath && <Audio src={staticFile(audioPath)} />}

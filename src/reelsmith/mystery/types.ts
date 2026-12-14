@@ -42,6 +42,12 @@ export interface MysteryScene {
   spokenHindiPart: string;
   visualPrompt: string;
   durationSec: number;
+  /** Narration emotion for this scene's voice (a SpeechEmotion key, e.g. rahasya, aashcharya, dar, prerna). */
+  emotion: string;
+  /** Short Hindi fact shown on screen during the scene (e.g. a number or name). */
+  onScreenText: string;
+  /** Ambient sound effects Veo should generate for this shot (English, no speech or music). */
+  soundDesign: string;
 }
 
 export interface MysteryScript {

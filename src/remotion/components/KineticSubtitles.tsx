@@ -35,16 +35,22 @@ export const KineticSubtitles: React.FC<KineticSubtitlesProps> = ({
       }))
       .filter(w => w.word.trim().length > 0);
 
-    for (let i = 0; i < cleanWords.length; i += chunkSize) {
-      const group = cleanWords.slice(i, i + chunkSize);
+    const pauseMs = 350; // a spoken pause (sentence or scene break) always starts a new chunk
+    let group: WhisperWordTiming[] = [];
+    const flush = () => {
       if (group.length > 0) {
-        list.push({
-          words: group,
-          startMs: group[0].startMs,
-          endMs: group[group.length - 1].endMs + 300,
-        });
+        list.push({ words: group, startMs: group[0].startMs, endMs: group[group.length - 1].endMs + 300 });
+        group = [];
       }
+    };
+    for (const w of cleanWords) {
+      const prev = group[group.length - 1];
+      if (group.length >= chunkSize || (prev && w.startMs - prev.endMs > pauseMs)) flush();
+      group.push(w);
     }
+    flush();
+    // A chunk's tail must not overlap the next chunk
+    for (let i = 0; i < list.length - 1; i++) list[i].endMs = Math.min(list[i].endMs, list[i + 1].startMs);
     return list;
   }, [words]);
 

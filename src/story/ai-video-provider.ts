@@ -5,7 +5,7 @@ import axios from 'axios';
 import { GoogleAuth } from 'google-auth-library';
 import { CharacterBible } from './character-bible.js';
 import { KeyframeDesigner } from './keyframe-designer.js';
-import { fitFootageToDuration, extractLastFrame } from './footage.js';
+import { fitFootageToDuration, extractLastFrame, buildSceneAmbience } from './footage.js';
 
 export interface VideoGenerationRequest {
   sceneIndex: number;
@@ -16,6 +16,10 @@ export interface VideoGenerationRequest {
   aspectRatio: '9:16' | '16:9';
   characterRefImageUrl?: string;
   anchorKeyframePath?: string;
+  /** Ask the model for its own synced sound effects (Veo only); off by default. */
+  generateAudio?: boolean;
+  /** Ambient sounds to request when generateAudio is on (no speech or music). */
+  soundDesign?: string;
 }
 
 export interface VideoGenerationResult {
@@ -24,6 +28,8 @@ export interface VideoGenerationResult {
   localPath: string;
   durationSec: number;
   estimatedCostUsd: number;
+  /** Scene sound effects from the model, trimmed to durationSec (only when generateAudio was requested). */
+  ambiencePath?: string;
 }
 
 export interface AIVideoProvider {
@@ -563,14 +569,18 @@ export class GoogleVeoVideoProvider implements AIVideoProvider {
     const endpoint = `${modelBase}:predictLongRunning`;
     const fetchEndpoint = `${modelBase}:fetchPredictOperation`;
 
-    const fullPrompt = buildCinematicScenePrompt(req);
+    const withAudio = Boolean(req.generateAudio);
+    // Veo takes sound direction from the prompt; narration is added later, so the clip must carry no voices or music
+    const fullPrompt = withAudio
+      ? `${buildCinematicScenePrompt(req)}\nAudio: ${req.soundDesign || 'subtle ambient environmental sound'}. Ambient sound effects only. No dialogue, no voices, no narration, no music.`
+      : buildCinematicScenePrompt(req);
     const aspectRatio = req.aspectRatio || '9:16';
     const parameters = {
       sampleCount: 1,
       aspectRatio,
       durationSeconds: veoDurationSeconds(req.durationSec),
-      negativePrompt: buildNegativePrompt(req),
-      generateAudio: false,
+      negativePrompt: withAudio ? `${buildNegativePrompt(req)}, speech, dialogue, voices, singing, music` : buildNegativePrompt(req),
+      generateAudio: withAudio,
     };
 
     // Stage 1: Design Anchor Keyframe if not already provided
@@ -781,7 +791,15 @@ export class AIVideoProviderRegistry {
 
       const out = path.join(outputDir, `footage_sc_${req.sceneIndex}_${Date.now()}.mp4`);
       fitFootageToDuration(shotPaths, req.durationSec, out, req.aspectRatio);
-      return { providerName: provider.name, videoUrl: out, localPath: out, durationSec: req.durationSec, estimatedCostUsd: cost };
+      let ambiencePath: string | undefined;
+      if (req.generateAudio) {
+        ambiencePath = path.join(outputDir, `ambience_sc_${req.sceneIndex}_${Date.now()}.wav`);
+        const withSound = buildSceneAmbience(shotPaths, req.durationSec, ambiencePath);
+        if (withSound < shotPaths.length) {
+          console.warn(`[VideoProviderRegistry] Scene ${req.sceneIndex + 1}: ${shotPaths.length - withSound}/${shotPaths.length} shots came back without sound; those stretches are silent.`);
+        }
+      }
+      return { providerName: provider.name, videoUrl: out, localPath: out, durationSec: req.durationSec, estimatedCostUsd: cost, ambiencePath };
     } finally {
       [...shotPaths, ...tempFiles].forEach(f => {
         try { if (fs.existsSync(f)) fs.unlinkSync(f); } catch {}

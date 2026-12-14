@@ -280,6 +280,33 @@ export function fitFootageToDuration(
   return outputPath;
 }
 
+/** True when the media file has at least one audio stream. */
+export function hasAudioStream(file: string): boolean {
+  return execSync(`ffprobe -v error -select_streams a -show_entries stream=index -of csv=p=0 "${file}"`, { encoding: 'utf-8' }).trim().length > 0;
+}
+
+/**
+ * Joins the sound of each shot into one 48kHz stereo WAV of exactly durationSec (shots without sound
+ * contribute silence; the tail is padded, never stretched). Returns how many shots had sound.
+ */
+export function buildSceneAmbience(shotPaths: string[], durationSec: number, outputPath: string): number {
+  let withSound = 0;
+  const inputs: string[] = [];
+  const chains: string[] = [];
+  shotPaths.forEach((p, i) => {
+    if (hasAudioStream(p)) {
+      withSound++;
+      inputs.push(`-i "${p}"`);
+    } else {
+      inputs.push(`-f lavfi -t ${probeVideo(p).durationSec.toFixed(3)} -i anullsrc=r=48000:cl=stereo`);
+    }
+    chains.push(`[${i}:a]aresample=48000,aformat=channel_layouts=stereo[a${i}]`);
+  });
+  const filter = `${chains.join(';')};${shotPaths.map((_, i) => `[a${i}]`).join('')}concat=n=${shotPaths.length}:v=0:a=1,apad,atrim=0:${durationSec.toFixed(3)}[out]`;
+  execSync(`ffmpeg -y ${inputs.join(' ')} -filter_complex "${filter}" -map "[out]" -c:a pcm_s16le "${outputPath}"`, { stdio: 'pipe' });
+  return withSound;
+}
+
 export interface SpeechOptions {
   rate?: string;
   pitch?: string;
