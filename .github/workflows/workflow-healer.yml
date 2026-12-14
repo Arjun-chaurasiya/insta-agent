@@ -25,6 +25,10 @@ on:
         required: false
         type: string
 
+concurrency:
+  group: master-writer
+  cancel-in-progress: false
+
 jobs:
   heal-and-rerun:
     if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'failure' }}
@@ -58,12 +62,13 @@ jobs:
 
       - name: Execute Autonomous Workflow Healer
         run: |
-          if [ -n "${{ inputs.agent_command }}" ]; then
-            npm run agent:heal-run -- "${{ inputs.agent_command }}"
+          if [ -n "$AGENT_COMMAND" ]; then
+            npm run agent:heal-run -- "$AGENT_COMMAND"
           else
             npm run agent:heal
           fi
         env:
+          AGENT_COMMAND: ${{ inputs.agent_command }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
           GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
@@ -87,9 +92,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git pull --rebase -X theirs origin master || git pull --rebase origin master || true
           git add .github/healer_state.json reports/LATEST_HEALER_RUN.md || true
           git commit -m "chore(healer): record autonomous repair report [skip ci]" || echo "No changes to commit"
+          git pull --rebase origin master
           git push origin master || echo "Push skipped"
 
       - name: Render Repair Summary to GitHub Actions

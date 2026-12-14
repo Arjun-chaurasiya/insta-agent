@@ -16,6 +16,10 @@ on:
           - meme
           - video
 
+concurrency:
+  group: master-writer
+  cancel-in-progress: false
+
 jobs:
   run-agent:
     runs-on: ubuntu-latest
@@ -48,8 +52,8 @@ jobs:
 
       - name: Run Instagram News Agent
         run: |
-          if [ -n "${{ inputs.format }}" ]; then
-            npm run start -- --format=${{ inputs.format }}
+          if [ -n "$POST_FORMAT" ]; then
+            npm run start -- --format="$POST_FORMAT"
           else
             npm run start
           fi

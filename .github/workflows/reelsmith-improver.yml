@@ -5,6 +5,10 @@ on:
     - cron: '0 * * * *' # Runs every 1 hour
   workflow_dispatch: # Allows manual trigger from GitHub Actions tab
 
+concurrency:
+  group: master-writer
+  cancel-in-progress: false
+
 jobs:
   auto-improve:
     runs-on: ubuntu-latest

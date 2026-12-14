@@ -28,6 +28,10 @@ on:
         type: boolean
         default: false
 
+concurrency:
+  group: master-writer
+  cancel-in-progress: false
+
 jobs:
   run-mystery-agent:
     runs-on: ubuntu-latest
@@ -60,19 +64,22 @@ jobs:
 
       - name: Run MysteryVerse Hindi Agent
         run: |
-          ARGS=""
-          if [ -n "${{ inputs.topic }}" ]; then
-            ARGS="$ARGS --topic=\"${{ inputs.topic }}\""
+          ARGS=()
+          if [ -n "$TOPIC" ]; then
+            ARGS+=("--topic=$TOPIC")
           fi
-          if [ "${{ inputs.category }}" != "auto" ] && [ -n "${{ inputs.category }}" ]; then
-            ARGS="$ARGS --category=${{ inputs.category }}"
+          if [ "$CATEGORY" != "auto" ] && [ -n "$CATEGORY" ]; then
+            ARGS+=("--category=$CATEGORY")
           fi
-          if [ "${{ inputs.publish }}" = "true" ]; then
-            ARGS="$ARGS --publish"
+          if [ "$PUBLISH" = "true" ]; then
+            ARGS+=("--publish")
           fi
-          
-          npm run start:mystery -- $ARGS
+
+          npm run start:mystery -- "${ARGS[@]}"
         env:
+          TOPIC: ${{ inputs.topic }}
+          CATEGORY: ${{ inputs.category }}
+          PUBLISH: ${{ inputs.publish }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
           GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
@@ -96,7 +103,7 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add reports/LATEST_MYSTERY_RUN.md reports/MYSTERY_CONTENT_CALENDAR.md reports/MYSTERY_COST_REPORT.md data/reelsmith/mystery_content_database.json || true
           git commit -m "chore: record autonomous MysteryVerse production run [skip ci]" || echo "No changes to commit"
-          git pull --rebase -X theirs origin master || git rebase --abort || true
+          git pull --rebase origin master
           git push origin master || echo "Push skipped"
 
       - name: Render Mystery Run Summary in GitHub Actions
