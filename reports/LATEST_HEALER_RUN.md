@@ -1,25 +1,25 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-14T06:16:13.706Z
+**Run Timestamp:** 2026-12-14T06:20:35.664Z
 **Trigger Mode:** `MANUAL_DISPATCH`
-**Target Workflow:** Daily Instagram News Agent
-**Target Run ID:** [#49225071372](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/49225071372)
+**Target Workflow:** Autonomous 8-Hour StoryWeaver Hindi Story Agent
+**Target Run ID:** [#49224520540](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/49224520540)
 
 ---
 
 ### 🔍 Failure Diagnosis
 - **Category:** `RUNTIME_EXCEPTION`
-- **Summary:** The Instagram media container creation failed during the publishing step with an OAuthException (Code 1), indicating a transient API failure or schema mismatch during the request payload submission.
-- **Root Cause:** The Instagram Graph API v22.0+ often throws 'An unknown error has occurred' (Code 1) when attempting to create a media container if the image dimensions or aspect ratio constraints are strictly violated, or if the media upload process is interrupted. The agent currently lacks retry logic or diagnostic logging for the container creation API call itself, failing immediately after 4 attempts. The failure occurs in the Instagram publishing step, likely due to a transient API rejection or an invalid asset state that the current implementation doesn't recover from.
-- **Failed Step:** `Run Instagram News Agent`
+- **Summary:** The Instagram publishing process fails due to an race condition where the video is not yet ready for consumption by Meta's backend; a retry-with-backoff mechanism is required.
+- **Root Cause:** The Instagram Graph API returns a 9007 'Media ID not available' error because the agent is attempting to publish a video container before the video file, which was recently uploaded to GitHub, has finished processing on the Instagram/Facebook servers. The agent currently assumes immediate availability after the API call, failing when the backend is still transcoding.
+- **Failed Step:** `Run StoryWeaver Hindi Story Agent`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
 - **Validation (Build & Tests):** ❌ FAILED
 - **Rerun Triggered:** ❌ NO
-- **Modified Files:** `src/index.ts`
+- **Modified Files:** `src/story-agent.ts`, `src/story-agent.ts`
 
 ### 📋 Executive Details
-Diagnosed: The Instagram media container creation failed during the publishing step with an OAuthException (Code 1), indicating a transient API failure or schema mismatch during the request payload submission.. Applied fixes to []. Rerun triggered: false.
+Diagnosed: The Instagram publishing process fails due to an race condition where the video is not yet ready for consumption by Meta's backend; a retry-with-backoff mechanism is required.. Applied fixes to []. Rerun triggered: false.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
