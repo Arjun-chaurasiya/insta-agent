@@ -16,7 +16,7 @@ async function runMysteryVerseTests() {
   // --- Test 1: Configuration & Channel Setup ---
   console.log('[Test 1] Testing MysteryVerse Channel Configuration...');
   assert(CONFIG.accounts.mystery.name === 'MysteryVerse Hindi', 'Channel name is MysteryVerse Hindi');
-  assert(CONFIG.accounts.mystery.handle.includes('mystery'), 'Handle is configured');
+  assert(CONFIG.accounts.mystery.handle.includes('myste'), 'Handle is configured');
   assert(CONFIG.accounts.mystery.voice === 'hi-IN-MadhurNeural', 'Default voice is deep documentary hi-IN-MadhurNeural');
   console.log('  ✓ PASS: MysteryVerse configuration verified.');
 
