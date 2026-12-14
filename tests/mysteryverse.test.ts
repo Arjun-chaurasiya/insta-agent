@@ -11,6 +11,8 @@ import { buildSoundDesignFilter } from '../src/reelsmith/mystery/sound-design.js
 import { sceneStartTimes } from '../src/reelsmith/mystery/mystery-producer.js';
 import { countWords, MAX_NARRATION_WORDS } from '../src/reelsmith/mystery/mystery-scriptwriter.js';
 import { sarvamProsody, estimateWordTimings } from '../src/story/sarvam-tts.js';
+import { AIVideoProviderRegistry } from '../src/story/ai-video-provider.js';
+import { execSync } from 'child_process';
 import { MysteryTopic, MysteryScript } from '../src/reelsmith/mystery/types.js';
 
 async function runMysteryVerseTests() {
@@ -167,8 +169,53 @@ async function runMysteryVerseTests() {
   assert(est.every((w, i) => i === 0 || w.startMs >= est[i - 1].endMs - 1), 'Estimated words are in order');
   console.log('  ✓ PASS: Sarvam mapping verified.');
 
+  // --- Test 11: Publish result is honest (fake token and ids, nothing can be posted) ---
+  console.log('[Test 11] Testing that a failed publish is reported, never counted as published...');
+  const acct = CONFIG.accounts.mystery as any;
+  const saved = { igUserId: acct.igUserId, fbPageId: acct.fbPageId, accessToken: acct.accessToken };
+  const fakeScript = { headline: 'परीक्षण', fullNarration: 'परीक्षण', callToAction: '' } as any;
+  try {
+    Object.assign(acct, { igUserId: '', fbPageId: '', accessToken: '' });
+    const none = await (new MysteryProducer() as any).publishToSocial(fakeScript, 'https://example.invalid/video.mp4');
+    assert(!none.instagramUrl && !none.facebookPostId && none.errors.length === 2, 'Missing credentials give two errors and no post');
+    Object.assign(acct, { igUserId: '1', fbPageId: '1', accessToken: 'invalid-test-token' });
+    const bad = await (new MysteryProducer() as any).publishToSocial(fakeScript, 'https://example.invalid/video.mp4');
+    assert(!bad.instagramUrl && !bad.facebookPostId, 'A rejected token yields no post');
+    assert(bad.errors.some((e: string) => e.startsWith('Instagram:')) && bad.errors.some((e: string) => e.startsWith('Facebook:')), 'Both platform failures are reported');
+  } finally {
+    Object.assign(acct, saved);
+  }
+  console.log('  ✓ PASS: Failed publishing is reported honestly.');
+
+  // --- Test 12: Shot list (fake provider, no Veo call) ---
+  console.log('[Test 12] Testing that a scene is cut from distinct shots with their own prompts and sound...');
+  const shotDir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'mv-shots-'));
+  const calls: { prompt: string; anchor?: string; dur: number }[] = [];
+  const fakeProvider = {
+    name: 'Fake Provider', maxClipSec: 8, isConfigured: () => true,
+    async generateSceneVideo(req: any, dir: string) {
+      calls.push({ prompt: req.prompt, anchor: req.anchorKeyframePath, dur: req.durationSec });
+      const out = path.join(dir, `fake_${calls.length}.mp4`);
+      execSync(`ffmpeg -v error -y -f lavfi -i "testsrc2=size=540x960:rate=24" -f lavfi -i "sine=f=${200 * calls.length}" -t 6 -shortest -pix_fmt yuv420p -c:a aac "${out}"`);
+      return { providerName: 'Fake Provider', videoUrl: out, localPath: out, durationSec: 6, estimatedCostUsd: 0 };
+    },
+  };
+  const shotPrompts = ['Wide shot: a probe drifts into a void', 'Medium shot: its dish turns', 'Close-up: a red light blinks'];
+  const footage = await (new AIVideoProviderRegistry() as any).footageFrom(fakeProvider, {
+    sceneIndex: 0, prompt: 'fallback', durationSec: 13.5, aspectRatio: '9:16', characterBible: { characters: [] },
+    generateAudio: true, shotPrompts,
+  }, shotDir);
+  assert.deepStrictEqual(calls.map(c => c.prompt), shotPrompts, 'Each shot is generated from its own prompt');
+  assert(calls.every(c => !c.anchor), 'Shots are fresh generations, not chained from the previous last frame');
+  assert(Math.abs(calls[0].dur - 4.5) < 0.01, 'Scene time is split evenly across the shots');
+  const fDur = parseFloat(execSync(`ffprobe -v error -show_entries format=duration -of csv=p=0 "${footage.localPath}"`, { encoding: 'utf-8' }));
+  const aDur = parseFloat(execSync(`ffprobe -v error -show_entries format=duration -of csv=p=0 "${footage.ambiencePath}"`, { encoding: 'utf-8' }));
+  assert(Math.abs(fDur - 13.5) < 0.1 && Math.abs(aDur - 13.5) < 0.05, `Scene footage (${fDur}s) and its sound (${aDur}s) match the 13.5s scene`);
+  fs.rmSync(shotDir, { recursive: true, force: true });
+  console.log('  ✓ PASS: Shot list verified.');
+
   console.log(`\n============================================================`);
-  console.log(`   🎉 ALL MYSTERYVERSE HINDI TESTS PASSED (10/10)`);
+  console.log(`   🎉 ALL MYSTERYVERSE HINDI TESTS PASSED (12/12)`);
   console.log(`============================================================\n`);
 }
 

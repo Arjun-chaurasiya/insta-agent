@@ -4,7 +4,8 @@ import { MysteryTopic, MysteryScript, MysteryScene } from './types.js';
 
 /** ~135 spoken words per minute: 115 words is about 51 seconds of narration. */
 export const MAX_NARRATION_WORDS = 120;
-const TARGET_NARRATION_WORDS = 110;
+const TARGET_NARRATION_WORDS = 105;
+const CONDENSE_ATTEMPTS = 3;
 export const MYSTERY_EMOTIONS = ['rahasya', 'aashcharya', 'dar', 'prerna', 'dukh', 'khushi', 'prem'];
 
 export function countWords(text: string): number {
@@ -48,7 +49,11 @@ LANGUAGE & VOICE DIRECTIVES:
 
 SCENE-BY-SCENE AI VIDEO SPEC (DYNAMIC 4-5 SCENES):
 - Break the narration into 4 to 5 distinct visual scenes. Each scene's spokenHindiPart is the exact narration spoken over that scene; joined in order they form the whole narration.
-- Each visualPrompt must be an English description of what the camera sees, and MUST contain motion on three levels: (1) a moving subject or object (e.g. "a comet streaks across", "dust spirals inward", "ancient doors slowly grind open"), (2) a camera movement (push-in, orbit, tracking, crane), (3) environmental motion (drifting particles, flickering light, rolling fog).
+- shots: every scene is cut from 2 or 3 DIFFERENT camera shots, like a real documentary edit (each shot is about 4-6 seconds). Vary the framing inside a scene: an establishing wide shot, then a medium shot, then an extreme close-up of a telling detail. Never repeat the same framing twice in a row across the reel.
+- Each shot is one English paragraph of 35-60 words, written like a cinematographer's shot description, in this order: framing and lens, the subject, its specific physical action (a verb we can see: "a comet's ice tail splits apart", "sand pours through a cracked stone doorway", "a radio dish slowly turns toward the sky"), the camera movement, the light and atmosphere, and one environmental motion (drifting dust, flickering firelight, rolling fog). Name real, concrete things rather than abstractions: show a scientist's hand adjusting a telescope, not "science"; show the actual object or place being discussed.
+- The first shot of scene 1 is the hook: the most visually striking moment of the whole story.
+- Shots must be photoreal live-action documentary footage. Never describe text, diagrams, maps with labels, interfaces, logos or recognisable real people.
+- visualPrompt: a one-line summary of the scene's look (used only as a fallback).
 - emotion: the feeling of the narration in that scene, one of: rahasya (mystery), aashcharya (wonder/surprise), dar (fear/tension), prerna (inspiration), dukh (sadness), khushi (joy), prem (tenderness).
 - onScreenText: a short Hindi on-screen fact for the scene, 2 to 5 words, ideally a striking number or name (e.g. "25 करोड़ प्रकाश वर्ष").
 - soundDesign: English description of ambient sound effects that match the visuals (e.g. "deep cosmic rumble, faint radio static, low wind"). Never speech, voices, singing or music.
@@ -73,7 +78,12 @@ Return STRICT JSON:
       "sceneIndex": 0,
       "title": "Scene 1: The Cosmic Enigma",
       "spokenHindiPart": "Exact Hindi narration spoken during this scene",
-      "visualPrompt": "A moving subject, a camera move and environmental motion, e.g. a lone probe drifts into a vast black void while the camera slowly orbits it, faint dust glittering past the lens",
+      "visualPrompt": "A lone probe drifting into an empty black void",
+      "shots": [
+        "Extreme wide shot, 24mm: a tiny metallic space probe drifts into an endless black void, its solar panels catching a thin rim of blue light; the camera slowly pulls back to reveal how empty the darkness is; faint dust glitters past the lens.",
+        "Medium shot, 50mm: the probe's antenna dish rotates searchingly, small thrusters puffing white vapour; the camera orbits it slowly; cold starlight flickers across its gold foil skin.",
+        "Extreme close-up, macro lens: a red indicator light on the probe blinks steadily while frost crystals creep across its instrument panel; the camera pushes in until the light fills the frame."
+      ],
       "emotion": "rahasya",
       "onScreenText": "25 करोड़ प्रकाश वर्ष",
       "soundDesign": "deep low cosmic drone, faint radio static",
@@ -90,11 +100,16 @@ Return STRICT JSON:
       title: s.title || `Scene ${idx + 1}`,
       spokenHindiPart: s.spokenHindiPart || '',
       visualPrompt: sanitizePromptForSafety(s.visualPrompt || ''),
+      shotPrompts: (Array.isArray(s.shots) ? s.shots : [])
+        .filter((x: unknown): x is string => typeof x === 'string' && x.trim().length > 0)
+        .slice(0, 3)
+        .map((x: string) => sanitizePromptForSafety(x.trim())),
       durationSec: Math.max(5, Number(s.durationSec) || 10),
       emotion: MYSTERY_EMOTIONS.includes(s.emotion) ? s.emotion : 'rahasya',
       onScreenText: String(s.onScreenText || '').trim(),
       soundDesign: String(s.soundDesign || '').trim(),
     })).filter((s: MysteryScene) => s.spokenHindiPart.trim().length > 0);
+    for (const sc of scenes) if (sc.shotPrompts.length === 0 && sc.visualPrompt) sc.shotPrompts = [sc.visualPrompt];
     if (scenes.length === 0) throw new Error('[MysteryScriptwriter] Script has no narrated scenes.');
 
     await this.enforceWordBudget(scenes);
@@ -123,23 +138,28 @@ Return STRICT JSON:
 
   /** Gemini often overshoots the word count; condense once so the narration fits the reel. */
   private async enforceWordBudget(scenes: MysteryScene[]): Promise<void> {
-    const total = countWords(scenes.map(s => s.spokenHindiPart).join(' '));
-    if (total <= MAX_NARRATION_WORDS) return;
-    console.log(`[MysteryScriptwriter] Narration has ${total} words (max ${MAX_NARRATION_WORDS}); condensing...`);
-    const condensePrompt = `Shorten this Hindi documentary narration to at most ${TARGET_NARRATION_WORDS} words in total. Keep the same number of parts, the same order, the facts, the suspense and pure natural Hindi. Each part stays the narration for its own scene.
+    let total = countWords(scenes.map(s => s.spokenHindiPart).join(' '));
+    // Gemini undershoots a cut by 10-20%, so each retry asks for a tighter target
+    for (let attempt = 0; attempt < CONDENSE_ATTEMPTS && total > MAX_NARRATION_WORDS; attempt++) {
+      const target = TARGET_NARRATION_WORDS - attempt * 12;
+      console.log(`[MysteryScriptwriter] Narration has ${total} words (max ${MAX_NARRATION_WORDS}); condensing to ${target} (attempt ${attempt + 1}/${CONDENSE_ATTEMPTS})...`);
+      const condensePrompt = `Shorten this Hindi documentary narration to at most ${target} words in total. Cut whole clauses, not just single words. Keep the same number of parts, the same order, the key facts, the suspense and pure natural Hindi. Each part stays the narration for its own scene.
 Return STRICT JSON: {"parts": ["part 1", "part 2", ...]} with exactly ${scenes.length} parts.
 
 PARTS:
 ${JSON.stringify(scenes.map(s => s.spokenHindiPart))}`;
-    const parts: unknown = JSON.parse((await callGeminiJson(condensePrompt, 0.4, 60000)) || '{}').parts;
-    if (!Array.isArray(parts) || parts.length !== scenes.length || parts.some(p => typeof p !== 'string' || !p.trim())) {
-      throw new Error('[MysteryScriptwriter] Condensing returned an invalid part list; refusing a narration that will not fit the reel.');
+      const parts: unknown = JSON.parse((await callGeminiJson(condensePrompt, 0.4, 60000)) || '{}').parts;
+      if (!Array.isArray(parts) || parts.length !== scenes.length || parts.some(p => typeof p !== 'string' || !p.trim())) {
+        console.warn('[MysteryScriptwriter] Condensing returned an invalid part list; retrying.');
+        continue;
+      }
+      parts.forEach((p, i) => { scenes[i].spokenHindiPart = (p as string).trim(); });
+      total = countWords(parts.join(' '));
     }
-    const condensed = countWords(parts.join(' '));
-    if (condensed > MAX_NARRATION_WORDS) {
-      throw new Error(`[MysteryScriptwriter] Narration still ${condensed} words after condensing (max ${MAX_NARRATION_WORDS}).`);
+    if (total > MAX_NARRATION_WORDS) {
+      throw new Error(`[MysteryScriptwriter] Narration still ${total} words after ${CONDENSE_ATTEMPTS} condense attempts (max ${MAX_NARRATION_WORDS}).`);
     }
-    parts.forEach((p, i) => { scenes[i].spokenHindiPart = (p as string).trim(); });
-    console.log(`[MysteryScriptwriter] ✓ Condensed narration to ${condensed} words.`);
+    console.log(`[MysteryScriptwriter] ✓ Narration is ${total} words.`);
   }
+
 }
