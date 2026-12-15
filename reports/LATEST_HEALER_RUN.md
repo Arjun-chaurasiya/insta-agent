@@ -1,5 +1,5 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-15T23:34:44.754Z
+**Run Timestamp:** 2026-12-15T23:36:18.002Z
 **Trigger Mode:** `MANUAL_DISPATCH`
 **Target Workflow:** Daily Instagram News Agent
 **Target Run ID:** [#49674890155](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/49674890155)
@@ -7,21 +7,19 @@
 ---
 
 ### 🔍 Failure Diagnosis
-- **Category:** `UNKNOWN`
-- **Summary:** No diagnosis generated
-- **Root Cause:** N/A
+- **Category:** `RUNTIME_EXCEPTION`
+- **Summary:** Vertex AI video generation failed due to a 403 Forbidden response, indicating the Google Cloud project lacks enabled billing or required IAM permissions for the AI Video API.
+- **Root Cause:** The Google Vertex AI (GoogleVeo) integration failed with a 403 Forbidden error because the Google Cloud project specified in the environment variables does not have the necessary Vertex AI / Video generation billing/permissions enabled, and the application lacks proper error handling for this specific API access denial, causing the whole video generation flow to crash.
 - **Failed Step:** `Run Instagram News Agent`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
-- **Validation (Build & Tests):** ✅ PASSED
-- **Rerun Triggered:** ✅ YES
-- **Modified Files:** None
+- **Validation (Build & Tests):** ❌ FAILED
+- **Rerun Triggered:** ❌ NO
+- **Modified Files:** `src/story/ai-video-provider.ts`
 
 ### 📋 Executive Details
-Transient external API/capacity failure detected (2026-12-15T23:33:55.3805968Z 
-2026-12-15T23:33:55.3806442Z [Commute Schedule] Evening Commute detected (23:00 UTC). Posting AI Tech Video Reel.
-2026-1...). Automatically triggered GitHub Actions rerun.
+Diagnosed: Vertex AI video generation failed due to a 403 Forbidden response, indicating the Google Cloud project lacks enabled billing or required IAM permissions for the AI Video API.. Applied fixes to []. Rerun triggered: false.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
