@@ -1,25 +1,25 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-15T04:35:30.786Z
-**Trigger Mode:** `MANUAL_DISPATCH`
-**Target Workflow:** Autonomous 8-Hour StoryWeaver Hindi Story Agent
-**Target Run ID:** [#49464015146](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/49464015146)
+**Run Timestamp:** 2026-12-15T05:56:14.280Z
+**Trigger Mode:** `SCHEDULED_SCAN`
+
+
 
 ---
 
 ### 🔍 Failure Diagnosis
-- **Category:** `RUNTIME_EXCEPTION`
-- **Summary:** The Google Veo API call fails because project billing is disabled, and the current VideoProviderRegistry implementation doesn't handle API-level service rejections robustly enough to continue execution.
-- **Root Cause:** The Google Veo API integration is failing due to the underlying Google Cloud project not having billing enabled, causing a 4xx error. Furthermore, the existing error handling in the 'VideoProviderRegistry' lacks a robust retry strategy when the initial preferred generation method (I2V) fails, leading to an immediate crash instead of a graceful degradation to alternative generation providers or clearer logging.
-- **Failed Step:** `Run StoryWeaver Hindi Story Agent`
+- **Category:** `UNKNOWN`
+- **Summary:** No diagnosis generated
+- **Root Cause:** N/A
+- **Failed Step:** `Unknown`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
-- **Validation (Build & Tests):** ❌ FAILED
+- **Validation (Build & Tests):** ✅ PASSED
 - **Rerun Triggered:** ❌ NO
-- **Modified Files:** `src/story/ai-video-provider.ts`
+- **Modified Files:** None
 
 ### 📋 Executive Details
-Diagnosed: The Google Veo API call fails because project billing is disabled, and the current VideoProviderRegistry implementation doesn't handle API-level service rejections robustly enough to continue execution.. Applied fixes to []. Rerun triggered: false.
+Hourly health check: Zero unhealed failed workflows in repository.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
