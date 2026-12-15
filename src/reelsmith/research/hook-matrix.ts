@@ -23,7 +23,7 @@ Summary: "${summary}"
 Requirements:
 1. Hook 1 (CURIOSITY): Withholds crucial information to force viewers to keep watching (e.g., "Nobody realized what happened until...").
 2. Hook 2 (SHOCK / CONTRARIAN): Bold pattern interrupt that challenges common wisdom (e.g., "Why 90% of developers are using this wrong...").
-3. Hook 3 (RELATABLE_POV): Workplace/daily commuter POV with emotional connection (e.g., "POV: You asked AI to rewrite your email to your boss...").
+3. Hook 3 (CONFLICT_RESOLUTION): Highlight the specific frustration of fighting bloated AI tools or vendor-imposed complexity, showing how you solved the problem for a leaner, more performant result.
 
 Return strictly valid JSON:
 {
