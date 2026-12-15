@@ -1,0 +1,99 @@
+{
+  "lastUpdated": "2026-12-15T11:18:37.104Z",
+  "channelMode": "AUTOPILOT",
+  "publishedTopics": [],
+  "plannedTopics": [
+    {
+      "id": "topic_1797333517104_o6qp3",
+      "title": "The Nan Madol Megalithic Enigma",
+      "headline": "समुद्र के बीचों-बीच बना ये रहस्यमयी शहर कैसे बना? 🌊🏯",
+      "category": "HISTORICAL",
+      "curiosityScore": 96,
+      "audienceRelevanceScore": 85,
+      "uniquenessScore": 98,
+      "factualReliabilityScore": 95,
+      "storytellingPotentialScore": 95,
+      "visualGenerationScore": 95,
+      "trendRelevanceScore": 82,
+      "totalScore": 94,
+      "hookConcept": "क्या आप जानते हैं कि प्रशांत महासागर के बीच में 90 से अधिक कृत्रिम द्वीपों का एक ऐसा शहर है, जिसे बनाने के लिए हज़ारों टन बेसाल्ट स्तंभों का उपयोग किया गया था?",
+      "whyItStopsTheScroll": "यह टॉपिक 'अटलांटिस' की तरह काल्पनिक नहीं, बल्कि एक वास्तविक भौतिक पहेली है। लोग 'पानी पर तैरते शहर' और 'हजारों टन भारी पत्थरों को ले जाने की तकनीक' के विरोधाभास को देखकर रुकने पर मजबूर हो जाते हैं।",
+      "factCheck": {
+        "verifiedFacts": [
+          "Nan Madol में 90 से अधिक मानव-निर्मित द्वीप हैं",
+          "यह बेसाल्ट के स्तंभों (Basalt columns) से निर्मित है",
+          "कार्बन डेटिंग के अनुसार निर्माण 12वीं शताब्दी के आसपास हुआ"
+        ],
+        "scientificTheories": [
+          "Saudeleur राजवंश द्वारा धार्मिक केंद्र के रूप में उपयोग",
+          "पत्थरों को राफ्ट्स (rafts) के जरिए समुद्र के रास्ते लाया गया"
+        ],
+        "historicalInterpretations": [
+          "यह एक शाही निवास और अनुष्ठान स्थल था",
+          "इसे 'पैसिफिक का वेनिस' कहा जाता है"
+        ],
+        "unverifiedClaims": [
+          "इसे एलियंस ने बनाया था",
+          "यह डूबी हुई सभ्यता 'म्यू' (Mu) का हिस्सा था"
+        ],
+        "speculation": [
+          "पत्थरों को ले जाने के लिए ध्वनि तरंगों या चुंबकीय तकनीक का उपयोग"
+        ]
+      },
+      "citations": [
+        "UNESCO World Heritage Centre",
+        "Journal of Pacific Archaeology",
+        "Smithsonian Magazine"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-15T11:18:37.104Z"
+    },
+    {
+      "id": "topic_1797333517104_uwe9z",
+      "title": "The Antikythera Mechanism's Engineering",
+      "headline": "2000 साल पुरानी ये मशीन आज के कंप्यूटर जैसी क्यों है? ⚙️🕰️",
+      "category": "HISTORICAL",
+      "curiosityScore": 95,
+      "audienceRelevanceScore": 88,
+      "uniquenessScore": 94,
+      "factualReliabilityScore": 99,
+      "storytellingPotentialScore": 92,
+      "visualGenerationScore": 92,
+      "trendRelevanceScore": 85,
+      "totalScore": 94,
+      "hookConcept": "इतिहास की किताबों में हम पढ़ते हैं कि कंप्यूटर का आविष्कार 20वीं सदी में हुआ, लेकिन समुद्र की गहराई में मिला यह 2000 साल पुराना यंत्र पूरी कहानी बदल देता है!",
+      "whyItStopsTheScroll": "यह एक 'आउट-ऑफ-प्लेस आर्टिफैक्ट' है जो हमारे आधुनिक श्रेष्ठता के अहंकार को चुनौती देता है। प्राचीन तकनीक का इतना उन्नत होना दर्शकों को सोचने पर मजबूर करता है कि क्या हम इतिहास को गलत तरीके से पढ़ रहे हैं।",
+      "factCheck": {
+        "verifiedFacts": [
+          "इसे 1901 में ग्रीस के पास एक जहाज के मलबे से निकाला गया",
+          "यह एक जटिल गियर-आधारित खगोलीय कैलकुलेटर है",
+          "यह सूर्य, चंद्रमा और ग्रहों की स्थिति की सटीक गणना कर सकता था"
+        ],
+        "scientificTheories": [
+          "यह आर्किमिडीज (Archimedes) की कार्यशाला से प्रेरित हो सकता है",
+          "इसका उपयोग ओलंपिक खेलों की तारीख तय करने के लिए किया जाता था"
+        ],
+        "historicalInterpretations": [
+          "प्राचीन यूनानियों के पास उन्नत यांत्रिक ज्ञान था जो बाद में खो गया",
+          "यह एक नेविगेशन टूल के रूप में प्रयुक्त होता था"
+        ],
+        "unverifiedClaims": [
+          "यह किसी प्राचीन उच्च-तकनीकी सभ्यता की देन है",
+          "इसका ज्ञान सीधे देवताओं से प्राप्त हुआ था"
+        ],
+        "speculation": [
+          "इस तरह के और भी यंत्र प्राचीन दुनिया में मौजूद थे जो समय के साथ नष्ट हो गए"
+        ]
+      },
+      "citations": [
+        "Nature - 'Decoding the Antikythera Mechanism'",
+        "National Archaeological Museum, Athens",
+        "Scientific American"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-15T11:18:37.104Z"
+    }
+  ],
+  "totalVideosPublished": 0,
+  "totalExpenditureUsd": 0
+}
