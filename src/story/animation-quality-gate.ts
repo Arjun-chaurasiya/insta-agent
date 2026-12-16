@@ -190,8 +190,10 @@ export class AnimationQualityGate {
       }
     }
 
-    // 3. Audio / Video Synchronization & Continuity Check
+    // 3. Audio / Video Synchronization & Congruence Check
     let syncStatus: 'SYNCHRONIZED' | 'DESYNCHRONIZED' = 'SYNCHRONIZED';
+    // Visual-Audio Congruence: Check if motion intensity is high enough relative to audio dynamic range
+    // High-Contrast Narrative Friction requires avoiding static-only segments during peak narration
     if (hasAudio && vDuration > 0 && aDuration > 0) {
       const diff = Math.abs(vDuration - aDuration);
       if (diff > 1.2) {
