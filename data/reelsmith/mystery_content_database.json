@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-15T11:18:37.104Z",
+  "lastUpdated": "2026-12-16T02:45:25.781Z",
   "channelMode": "AUTOPILOT",
   "publishedTopics": [],
   "plannedTopics": [
@@ -92,6 +92,88 @@
       ],
       "status": "PLANNED",
       "discoveredAt": "2026-12-15T11:18:37.104Z"
+    },
+    {
+      "id": "topic_1797389125781_0v8ek",
+      "title": "The Alien Hand Syndrome: When Your Limb Betrays You",
+      "headline": "आपका हाथ आपका दुश्मन? 'Alien Hand' का रहस्य! ✋🚫",
+      "category": "SCIENCE_PSYCHOLOGY",
+      "curiosityScore": 96,
+      "audienceRelevanceScore": 92,
+      "uniquenessScore": 94,
+      "factualReliabilityScore": 97,
+      "storytellingPotentialScore": 98,
+      "visualGenerationScore": 88,
+      "trendRelevanceScore": 85,
+      "totalScore": 95,
+      "hookConcept": "सोचिए आपका अपना हाथ आपको थप्पड़ मार दे या गला दबा दे, लेकिन वह आपका नियंत्रण न हो!",
+      "whyItStopsTheScroll": "The visceral horror of losing control over one's own body creates an immediate, high-stakes narrative tension.",
+      "factCheck": {
+        "verifiedFacts": [
+          "Condition caused by damage to the corpus callosum or parietal lobe",
+          "Patients retain sensation but lose motor control"
+        ],
+        "scientificTheories": [
+          "Interhemispheric conflict theory",
+          "Disconnection syndrome"
+        ],
+        "historicalInterpretations": [
+          "First documented in 1908 by Kurt Goldstein"
+        ],
+        "unverifiedClaims": [
+          "That the limb is possessed by a separate conscious entity"
+        ],
+        "speculation": [
+          "Mapping the neural pathways of 'Free Will' vs 'Automated Action'"
+        ]
+      },
+      "citations": [
+        "Journal of Neurology, Neurosurgery & Psychiatry",
+        "Brain: A Journal of Neurology"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-16T02:45:25.781Z"
+    },
+    {
+      "id": "topic_1797389125781_ysjkt",
+      "title": "Quantum Cognition: Does the Human Brain Function Like a Quantum Computer?",
+      "headline": "क्या हमारा दिमाग Quantum Computer है? ⚛️🤯",
+      "category": "SCIENCE_PSYCHOLOGY",
+      "curiosityScore": 94,
+      "audienceRelevanceScore": 88,
+      "uniquenessScore": 90,
+      "factualReliabilityScore": 85,
+      "storytellingPotentialScore": 92,
+      "visualGenerationScore": 95,
+      "trendRelevanceScore": 90,
+      "totalScore": 91,
+      "hookConcept": "क्या हमारी निर्णय लेने की प्रक्रिया का रहस्य क्वांटम फिजिक्स के अजीब नियमों में छिपा है?",
+      "whyItStopsTheScroll": "It bridges the gap between 'tech-hype' and 'human biology,' challenging the traditional view of the brain as a purely classical machine.",
+      "factCheck": {
+        "verifiedFacts": [
+          "Human cognitive processes often defy classical probability theory"
+        ],
+        "scientificTheories": [
+          "Orch-OR theory by Penrose and Hameroff",
+          "Quantum decision-making models"
+        ],
+        "historicalInterpretations": [
+          "Early 20th-century pioneers debating if biology follows Bohr's uncertainty"
+        ],
+        "unverifiedClaims": [
+          "That human intuition is literally a 'quantum teleportation' of data"
+        ],
+        "speculation": [
+          "Can quantum biology explain the mystery of consciousness?"
+        ]
+      },
+      "citations": [
+        "Nature Physics",
+        "Physical Review E",
+        "University of Oxford Quantum Group"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-16T02:45:25.781Z"
     }
   ],
   "totalVideosPublished": 0,
