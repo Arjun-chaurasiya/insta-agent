@@ -1,8 +1,8 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-16T14:42:28.288Z
+**Run Timestamp:** 2026-12-16T16:51:45.820Z
 **Trigger Mode:** `MANUAL_DISPATCH`
-**Target Workflow:** Daily Instagram News Agent
-**Target Run ID:** [#49822598174](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/49822598174)
+**Target Workflow:** Autonomous 6-Hour Kahani & Ramayana Story Agent
+**Target Run ID:** [#49850745377](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/49850745377)
 
 ---
 
@@ -10,7 +10,7 @@
 - **Category:** `UNKNOWN`
 - **Summary:** No diagnosis generated
 - **Root Cause:** N/A
-- **Failed Step:** `Run Instagram News Agent`
+- **Failed Step:** `Run StoryWeaver Hindi Story Agent`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
@@ -19,10 +19,10 @@
 - **Modified Files:** None
 
 ### 📋 Executive Details
-Transient external API/capacity failure detected (2026-12-16T14:41:21.3057224Z   REPLICATE_API_TOKEN: 
-2026-12-16T14:41:21.3057409Z   LUMA_API_KEY: 
-2026-12-16T14:41:21.3057596Z   FAL_KEY: 
-2026-12-16...). Automatically triggered GitHub Actions rerun.
+Transient external API/capacity failure detected (2026-12-16T16:48:47.6978188Z   FAL_KEY: 
+2026-12-16T16:48:47.6978477Z   KLING_ACCESS_KEY: 
+2026-12-16T16:48:47.6978761Z   KLING_SECRET_KEY: 
+2026-12-1...). Automatically triggered GitHub Actions rerun.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
