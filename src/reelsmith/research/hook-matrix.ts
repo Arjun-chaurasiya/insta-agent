@@ -21,7 +21,7 @@ Topic: "${topic}"
 Summary: "${summary}"
 
 Requirements:
-1. Hook 1 (CURIOSITY): Withholds crucial information to force viewers to keep watching (e.g., "Nobody realized what happened until...").
+1. Hook 1 (CURIOSITY): Use 'Expose/System-Fault' framing to reveal a hidden manipulation, secret data pattern, or compromised tech standard that forces viewers to verify their own systems (e.g., "The data doesn't lie: [Topic] has been misleading us all along...").
 2. Hook 2 (SHOCK / CONTRARIAN): Bold pattern interrupt that challenges common wisdom (e.g., "Why 90% of developers are using this wrong...").
 3. Hook 3 (CONFLICT_RESOLUTION): Highlight the specific frustration of fighting bloated AI tools or vendor-imposed complexity, showing how you solved the problem for a leaner, more performant result.
 
