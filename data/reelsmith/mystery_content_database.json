@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-16T02:45:25.781Z",
+  "lastUpdated": "2026-12-16T06:56:48.137Z",
   "channelMode": "AUTOPILOT",
   "publishedTopics": [],
   "plannedTopics": [
@@ -174,6 +174,86 @@
       ],
       "status": "PLANNED",
       "discoveredAt": "2026-12-16T02:45:25.781Z"
+    },
+    {
+      "id": "topic_1797404208136_ehtw9",
+      "title": "The Bicameral Mind Theory: Did Humanity Once Hear 'Voices'?",
+      "headline": "क्या प्राचीन मानव अपनी ही सोच को 'ईश्वर' की आवाज समझते थे? 🗣️✨",
+      "category": "SCIENCE_PSYCHOLOGY",
+      "curiosityScore": 94,
+      "audienceRelevanceScore": 88,
+      "uniquenessScore": 96,
+      "factualReliabilityScore": 85,
+      "storytellingPotentialScore": 95,
+      "visualGenerationScore": 93,
+      "trendRelevanceScore": 82,
+      "totalScore": 92,
+      "hookConcept": "हजारों साल पहले, इंसान के पास अपनी कोई 'चेतना' नहीं थी; वो जो भी सोचते थे, उन्हें लगता था कि कोई देवता उन्हें आदेश दे रहा है—क्या हम सच में अपनी आवाज खुद नहीं थे?",
+      "whyItStopsTheScroll": "It targets the concept of 'Consciousness'—the most mysterious aspect of human existence—by suggesting that our internal monologue is a relatively recent evolutionary development.",
+      "factCheck": {
+        "verifiedFacts": [
+          "Julian Jaynes proposed the 'Bicameral Mind' theory in 1976.",
+          "Human brain lateralization is a biological reality."
+        ],
+        "scientificTheories": [
+          "The theory suggests the right hemisphere dictated commands to the left hemisphere, which were perceived as auditory hallucinations."
+        ],
+        "historicalInterpretations": [
+          "Ancient texts like the Iliad show characters lacking internal reflection, acting only upon divine promptings."
+        ],
+        "unverifiedClaims": [
+          "That the transition to modern consciousness occurred as recently as 3,000 years ago."
+        ],
+        "speculation": [
+          "Modern schizophrenia as a vestigial remnant of the bicameral state."
+        ]
+      },
+      "citations": [
+        "Julian Jaynes: The Origin of Consciousness in the Breakdown of the Bicameral Mind",
+        "Oxford University Press: Cognitive Science Journals"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-16T06:56:48.136Z"
+    },
+    {
+      "id": "topic_1797404208136_89u3k",
+      "title": "The Placebo Effect: The Brain's Hidden Pharmacy",
+      "headline": "सिर्फ यकीन से बीमारी का इलाज? विज्ञान का सबसे बड़ा रहस्य! 💊🔮",
+      "category": "SCIENCE_PSYCHOLOGY",
+      "curiosityScore": 92,
+      "audienceRelevanceScore": 98,
+      "uniquenessScore": 89,
+      "factualReliabilityScore": 97,
+      "storytellingPotentialScore": 90,
+      "visualGenerationScore": 88,
+      "trendRelevanceScore": 95,
+      "totalScore": 92,
+      "hookConcept": "अगर मैं आपको एक चीनी की गोली दूँ और कहूँ कि यह दर्द की सबसे ताकतवर दवा है, तो आपका दिमाग सच में दर्द कम करने वाले रसायन पैदा करेगा—यह जादू है या विज्ञान?",
+      "whyItStopsTheScroll": "It empowers the viewer by revealing that their own brain possesses the chemical capacity to heal, creating a 'life-hack' curiosity that is scientifically backed.",
+      "factCheck": {
+        "verifiedFacts": [
+          "Placebo effect triggers the release of endogenous opioids and dopamine in the brain.",
+          "Clinical trials require placebo groups to measure the 'nocebo' and 'placebo' responses."
+        ],
+        "scientificTheories": [
+          "Expectancy Theory: The patient’s belief and anticipation of relief physically alter neurochemical pathways."
+        ],
+        "historicalInterpretations": [
+          "Early medicine relied almost entirely on the placebo effect before the advent of modern pharmacology."
+        ],
+        "unverifiedClaims": [
+          "That the placebo effect can cure late-stage terminal cancer (mostly anecdotal/unproven)."
+        ],
+        "speculation": [
+          "Can we consciously 'hack' the placebo effect to treat chronic conditions without medication?"
+        ]
+      },
+      "citations": [
+        "The New England Journal of Medicine",
+        "Harvard Medical School: Placebo Studies"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-16T06:56:48.136Z"
     }
   ],
   "totalVideosPublished": 0,
