@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-16T17:43:57.166Z",
+  "lastUpdated": "2026-12-16T22:08:47.475Z",
   "channelMode": "AUTOPILOT",
   "publishedTopics": [],
   "plannedTopics": [
@@ -336,6 +336,47 @@
       ],
       "status": "PLANNED",
       "discoveredAt": "2026-12-16T17:43:57.165Z"
+    },
+    {
+      "id": "topic_1797458927474_jrzrs",
+      "title": "The Mandela Effect: Collective False Memories",
+      "headline": "क्या हम किसी और वास्तविकता में जी रहे हैं? 🤔",
+      "category": "SCIENCE_PSYCHOLOGY",
+      "curiosityScore": 92,
+      "audienceRelevanceScore": 95,
+      "uniquenessScore": 88,
+      "factualReliabilityScore": 94,
+      "storytellingPotentialScore": 93,
+      "visualGenerationScore": 85,
+      "trendRelevanceScore": 98,
+      "totalScore": 91,
+      "hookConcept": "क्या आपको याद है कि पिकाचू की पूंछ काली थी, या मोंपली मैन का चश्मा? अगर नहीं, तो आप 'मंडेला इफेक्ट' का शिकार हैं।",
+      "whyItStopsTheScroll": "It forces viewers to question the reliability of their own memory and perception of reality, which is a universally unsettling experience.",
+      "factCheck": {
+        "verifiedFacts": [
+          "Confabulation is a recognized neurological phenomenon where brain fills memory gaps",
+          "False memories can be socially reinforced"
+        ],
+        "scientificTheories": [
+          "Source monitoring errors",
+          "Schema-driven memory reconstruction"
+        ],
+        "historicalInterpretations": [
+          "Term coined by Fiona Broome regarding the death of Nelson Mandela"
+        ],
+        "unverifiedClaims": [
+          "Parallel universe merging or simulation glitches"
+        ],
+        "speculation": [
+          "Quantum entanglement of consciousness"
+        ]
+      },
+      "citations": [
+        "Psychological Science Journal",
+        "Elizabeth Loftus Memory Studies"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-16T22:08:47.474Z"
     }
   ],
   "totalVideosPublished": 0,
