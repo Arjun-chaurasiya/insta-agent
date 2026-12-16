@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-16T06:56:48.137Z",
+  "lastUpdated": "2026-12-16T17:43:57.166Z",
   "channelMode": "AUTOPILOT",
   "publishedTopics": [],
   "plannedTopics": [
@@ -254,6 +254,88 @@
       ],
       "status": "PLANNED",
       "discoveredAt": "2026-12-16T06:56:48.136Z"
+    },
+    {
+      "id": "topic_1797443037165_tfdht",
+      "title": "Quantum Suicide and the Many-Worlds Interpretation",
+      "headline": "क्या आप हर पल मर रहे हैं और जी रहे हैं? 🌌⚛️",
+      "category": "SCIENCE_PSYCHOLOGY",
+      "curiosityScore": 94,
+      "audienceRelevanceScore": 88,
+      "uniquenessScore": 98,
+      "factualReliabilityScore": 90,
+      "storytellingPotentialScore": 95,
+      "visualGenerationScore": 95,
+      "trendRelevanceScore": 85,
+      "totalScore": 94,
+      "hookConcept": "विज्ञान का एक ऐसा सिद्धांत जो कहता है कि आप कभी नहीं मर सकते, क्योंकि हर बार आप एक नई समानांतर दुनिया में जीवित बच जाते हैं।",
+      "whyItStopsTheScroll": "It combines the fear of death with the mind-bending concept of the multiverse, forcing viewers to question if their reality is the only one.",
+      "factCheck": {
+        "verifiedFacts": [
+          "Everett's Many-Worlds Interpretation is a legitimate mathematical framework",
+          "Quantum superposition exists at subatomic levels"
+        ],
+        "scientificTheories": [
+          "Quantum immortality hypothesis",
+          "Decoherence theory"
+        ],
+        "historicalInterpretations": [
+          "Evolution of the Copenhagen Interpretation vs. Many-Worlds"
+        ],
+        "unverifiedClaims": [
+          "The idea that consciousness can be 'transferred' between realities"
+        ],
+        "speculation": [
+          "Infinite branching of the universal wavefunction"
+        ]
+      },
+      "citations": [
+        "Scientific American",
+        "Physical Review D",
+        "Hugh Everett III Archives"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-16T17:43:57.165Z"
+    },
+    {
+      "id": "topic_1797443037165_06d81",
+      "title": "The Foreign Accent Syndrome: A Linguistic Mystery",
+      "headline": "अचानक विदेशी लहजे में बात करना: यह कैसे संभव है? 🗣️🌍",
+      "category": "SCIENCE_PSYCHOLOGY",
+      "curiosityScore": 92,
+      "audienceRelevanceScore": 94,
+      "uniquenessScore": 90,
+      "factualReliabilityScore": 98,
+      "storytellingPotentialScore": 92,
+      "visualGenerationScore": 85,
+      "trendRelevanceScore": 82,
+      "totalScore": 92,
+      "hookConcept": "कल्पना कीजिए, आप एक सुबह उठते हैं और आपकी मातृभाषा का लहजा हमेशा के लिए बदल चुका है, मानो आप किसी दूसरे देश के निवासी हों।",
+      "whyItStopsTheScroll": "It is a bizarre, real-world neurological anomaly that feels like a supernatural event, making the audience wonder if their own brain could 'glitch' in the same way.",
+      "factCheck": {
+        "verifiedFacts": [
+          "First documented by Pierre Marie in 1907",
+          "Often follows a stroke or traumatic brain injury (TBI)"
+        ],
+        "scientificTheories": [
+          "Damage to the motor speech area (Broca's area) causing subtle changes in prosody and articulation"
+        ],
+        "historicalInterpretations": [
+          "Historically misdiagnosed as conversion disorder (psychogenic)"
+        ],
+        "unverifiedClaims": [
+          "The myth that patients suddenly speak a fluent language they never learned"
+        ],
+        "speculation": [
+          "Neuroplasticity reorganization patterns post-injury"
+        ]
+      },
+      "citations": [
+        "Journal of Neurology, Neurosurgery & Psychiatry",
+        "Brain and Language Journal"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-16T17:43:57.165Z"
     }
   ],
   "totalVideosPublished": 0,
