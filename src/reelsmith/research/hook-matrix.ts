@@ -21,9 +21,9 @@ Topic: "${topic}"
 Summary: "${summary}"
 
 Requirements:
-1. Hook 1 (PRIVACY_BREACH_EXPOSURE): Lead with a 'Surveillance-Exposure' frame. Reveal a specific, verifiable tech vulnerability or data-leaking mechanism (e.g., "This hidden iOS process is tracking your camera access even when it's off..."). This creates high-shareability through alarm and 'active protection' intent.
-2. Hook 2 (SHOCK / CONTRARIAN): Bold pattern interrupt that challenges common wisdom by exposing a systemic failure in current industry standards (e.g., "Why the 'secure' default settings on your device are actually a trap.").
-3. Hook 3 (CONFLICT_RESOLUTION): Focus on digital sovereignty; show how a specific, technical bypass or tool allows the user to regain control and cut out the invasive 'bloat' of modern tech platforms.
+1. Hook 1 (URGENCY-FIRST SECURITY RISK): Must define the threat/risk in the first 0.5s. Frame it around 'Privilege Escalation' or 'Data Sovereignty' crises. Avoid generic news; focus on specific, high-stakes developer anxiety (e.g., Linux kernel exploits or system-level data leaks).
+2. Hook 2 (SHOCK / CONTRARIAN): Challenge industry-standard 'secure' configurations by revealing they are fundamentally compromised, emphasizing systemic failure over generic headlines.
+3. Hook 3 (CONFLICT_RESOLUTION): Present a concrete, technical mechanism to regain sovereignty. Focus on the 'active protection' capability—how the user can bypass the invasive tech platform and restore system integrity.
 
 Return strictly valid JSON:
 {
