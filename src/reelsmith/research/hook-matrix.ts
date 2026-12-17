@@ -21,9 +21,9 @@ Topic: "${topic}"
 Summary: "${summary}"
 
 Requirements:
-1. Hook 1 (CURIOSITY): Use 'Expose/System-Fault' framing to reveal a hidden manipulation, secret data pattern, or compromised tech standard that forces viewers to verify their own systems (e.g., "The data doesn't lie: [Topic] has been misleading us all along...").
-2. Hook 2 (SHOCK / CONTRARIAN): Bold pattern interrupt that challenges common wisdom (e.g., "Why 90% of developers are using this wrong...").
-3. Hook 3 (CONFLICT_RESOLUTION): Highlight the specific frustration of fighting bloated AI tools or vendor-imposed complexity, showing how you solved the problem for a leaner, more performant result.
+1. Hook 1 (PRIVACY_BREACH_EXPOSURE): Lead with a 'Surveillance-Exposure' frame. Reveal a specific, verifiable tech vulnerability or data-leaking mechanism (e.g., "This hidden iOS process is tracking your camera access even when it's off..."). This creates high-shareability through alarm and 'active protection' intent.
+2. Hook 2 (SHOCK / CONTRARIAN): Bold pattern interrupt that challenges common wisdom by exposing a systemic failure in current industry standards (e.g., "Why the 'secure' default settings on your device are actually a trap.").
+3. Hook 3 (CONFLICT_RESOLUTION): Focus on digital sovereignty; show how a specific, technical bypass or tool allows the user to regain control and cut out the invasive 'bloat' of modern tech platforms.
 
 Return strictly valid JSON:
 {
