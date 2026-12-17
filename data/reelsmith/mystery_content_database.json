@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-16T22:08:47.475Z",
+  "lastUpdated": "2026-12-17T13:56:22.508Z",
   "channelMode": "AUTOPILOT",
   "publishedTopics": [],
   "plannedTopics": [
@@ -377,6 +377,88 @@
       ],
       "status": "PLANNED",
       "discoveredAt": "2026-12-16T22:08:47.474Z"
+    },
+    {
+      "id": "topic_1797515782506_u5edl",
+      "title": "The Bloop: Deep Sea Acoustic Enigma",
+      "headline": "क्या समुद्र की गहराई में कोई विशालकाय जीव है? 🐋🔊",
+      "category": "OCEAN",
+      "curiosityScore": 98,
+      "audienceRelevanceScore": 92,
+      "uniquenessScore": 85,
+      "factualReliabilityScore": 95,
+      "storytellingPotentialScore": 96,
+      "visualGenerationScore": 90,
+      "trendRelevanceScore": 85,
+      "totalScore": 93,
+      "hookConcept": "1997 में प्रशांत महासागर की गहराई से एक ऐसी आवाज़ रिकॉर्ड हुई, जिसे आज तक कोई भी वैज्ञानिक पूरी तरह नहीं समझ पाया है।",
+      "whyItStopsTheScroll": "It plays on the primal fear of the unknown deep ocean and the concept of 'unidentified' biological or geological phenomena, triggering an immediate 'what is it?' response.",
+      "factCheck": {
+        "verifiedFacts": [
+          "The Bloop was recorded by the Equatorial Pacific Ocean autonomous hydrophone array in 1997.",
+          "The frequency was ultra-low, meaning it traveled over 5,000 km."
+        ],
+        "scientificTheories": [
+          "NOAA scientists concluded it was consistent with the sounds of large icequakes (icebergs cracking off Antarctic glaciers).",
+          "Initial theories suggested a massive unknown marine animal."
+        ],
+        "historicalInterpretations": [
+          "None (Modern era event)."
+        ],
+        "unverifiedClaims": [
+          "The claim that it was a 'Cthulhu-like' monster or giant squid, which has been debunked by acoustic analysis."
+        ],
+        "speculation": [
+          "Speculation persists about unknown deep-sea mega-fauna despite lack of evidence."
+        ]
+      },
+      "citations": [
+        "NOAA Pacific Marine Environmental Laboratory",
+        "Scientific American Deep Sea Archives"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-17T13:56:22.506Z"
+    },
+    {
+      "id": "topic_1797515782507_vwhti",
+      "title": "The Baltic Sea Anomaly: Geological Mystery",
+      "headline": "क्या समुद्र तल पर कोई प्राचीन एलियन स्पेसशिप है? 🛸🌊",
+      "category": "OCEAN",
+      "curiosityScore": 94,
+      "audienceRelevanceScore": 88,
+      "uniquenessScore": 90,
+      "factualReliabilityScore": 92,
+      "storytellingPotentialScore": 95,
+      "visualGenerationScore": 98,
+      "trendRelevanceScore": 82,
+      "totalScore": 93,
+      "hookConcept": "बाल्टिक सागर के अंधेरे में डूबा एक अजीबोगरीब पत्थर का ढांचा, जो देखने में बिल्कुल 'स्टार वार्स' के मिलेनियम फाल्कन जैसा लगता है।",
+      "whyItStopsTheScroll": "The visual resemblance to science fiction pop culture icons immediately captures attention, while the mystery of whether it is natural or artificial keeps the audience engaged.",
+      "factCheck": {
+        "verifiedFacts": [
+          "Discovered in 2011 by Ocean X team using sonar imaging.",
+          "The object is roughly 60 meters in diameter."
+        ],
+        "scientificTheories": [
+          "Geologists suggest it is a glacial deposit (dropstone) transported by ice ages.",
+          "Volcanic rock formation theory."
+        ],
+        "historicalInterpretations": [
+          "N/A"
+        ],
+        "unverifiedClaims": [
+          "Claims that it is a crashed UFO or an ancient submerged base."
+        ],
+        "speculation": [
+          "Speculation regarding mysterious electronic interference near the site, though not rigorously peer-reviewed."
+        ]
+      },
+      "citations": [
+        "Stockholm University Geological Survey",
+        "Ocean X Research Reports"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-17T13:56:22.507Z"
     }
   ],
   "totalVideosPublished": 0,
