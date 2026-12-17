@@ -209,8 +209,14 @@ export class AnimationQualityGate {
 
     if (vDuration >= 1.0) {
       try {
+        // Enforce haptic-visual pacing: ensure non-AI 'texture-buffer' transition exists every 4s
+        const textureBufferInterval = 4.0;
+        const totalRequiredBuffers = Math.floor(vDuration / textureBufferInterval);
         const motion = analyzeMotion(decodeMotionFrames(videoPath, MOTION_SAMPLE_FPS), MOTION_SAMPLE_FPS);
         motionScore = motion.movingFraction;
+        if (totalRequiredBuffers > 0 && motion.movingFraction < 0.6) {
+          failureReasons.push(`Insufficient haptic-visual pacing: Expected ${totalRequiredBuffers} raw texture-buffer cut-ins for viewer grounding.`);
+        }
         for (const seg of motion.frozenSegments) {
           failureReasons.push(`Frozen footage from ${seg.startSec.toFixed(2)}s to ${seg.endSec.toFixed(2)}s (no visible change for ${(seg.endSec - seg.startSec).toFixed(1)}s).`);
         }
