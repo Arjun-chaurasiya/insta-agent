@@ -21,9 +21,9 @@ Topic: "${topic}"
 Summary: "${summary}"
 
 Requirements:
-1. Hook 1 (URGENCY-FIRST SECURITY RISK): Must define the threat/risk in the first 0.5s. Frame it around 'Privilege Escalation' or 'Data Sovereignty' crises. Avoid generic news; focus on specific, high-stakes developer anxiety (e.g., Linux kernel exploits or system-level data leaks).
-2. Hook 2 (SHOCK / CONTRARIAN): Challenge industry-standard 'secure' configurations by revealing they are fundamentally compromised, emphasizing systemic failure over generic headlines.
-3. Hook 3 (CONFLICT_RESOLUTION): Present a concrete, technical mechanism to regain sovereignty. Focus on the 'active protection' capability—how the user can bypass the invasive tech platform and restore system integrity.
+1. Hook 1 (LOSS_AVERSION / PERFORMANCE): Identify a tangible frustration (e.g., 'Stop wasting RAM', 'Quit Electron', 'Slow builds'). Frame it as a direct threat to the user's productivity or hardware efficiency, forcing immediate emotional engagement.
+2. Hook 2 (SHOCK / CONTRARIAN): Challenge industry-standard 'bloated' workflows by revealing they are fundamentally sabotaging the developer's output, emphasizing systemic technical debt over generic news.
+3. Hook 3 (CONFLICT_RESOLUTION): Present a concrete, technical transition or migration path that solves the performance pain. Focus on 'restoring control' or 'optimizing the stack' to achieve immediate relief from the identified loss.
 
 Return strictly valid JSON:
 {
