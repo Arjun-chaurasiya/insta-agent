@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-18T13:33:57.440Z",
+  "lastUpdated": "2026-12-18T18:43:47.898Z",
   "channelMode": "AUTOPILOT",
   "publishedTopics": [],
   "plannedTopics": [
@@ -543,6 +543,48 @@
       ],
       "status": "PLANNED",
       "discoveredAt": "2026-12-18T13:33:57.439Z"
+    },
+    {
+      "id": "topic_1797619427897_p2pkn",
+      "title": "The Lead Masks Case of Vintem Hill",
+      "headline": "ब्राजील के वो दो इंजीनियर, जो मौत की तैयारी कर रहे थे! 😷💀",
+      "category": "UNSOLVED",
+      "curiosityScore": 94,
+      "audienceRelevanceScore": 88,
+      "uniquenessScore": 95,
+      "factualReliabilityScore": 92,
+      "storytellingPotentialScore": 95,
+      "visualGenerationScore": 92,
+      "trendRelevanceScore": 80,
+      "totalScore": 93,
+      "hookConcept": "ब्राजील की पहाड़ियों पर दो लाशें मिलीं, आंखों पर सीसे (Lead) के मास्क थे और एक नोटबुक में लिखा था '16:30 पर पानी पिएं'—ये क्या था?",
+      "whyItStopsTheScroll": "The bizarre, ritualistic nature of the scene creates an immediate cognitive dissonance; the lack of a clear motive makes it one of history's most unsettling forensic puzzles.",
+      "factCheck": {
+        "verifiedFacts": [
+          "Bodies found in August 1966 in Niterói, Brazil",
+          "Lead masks were custom-made, likely for radiation protection"
+        ],
+        "scientificTheories": [
+          "Hypothesis of a failed attempt to contact extraterrestrials",
+          "Accidental poisoning through ingestion of illicit substances"
+        ],
+        "historicalInterpretations": [
+          "Cultural obsession with ufology in 1960s Brazil"
+        ],
+        "unverifiedClaims": [
+          "Claim that they were part of a secret cult",
+          "Theory that they were murdered by a third party"
+        ],
+        "speculation": [
+          "The intent behind the '16:30' instruction on the notebook"
+        ]
+      },
+      "citations": [
+        "Brazilian Police Investigative Records 1966",
+        "Journal of Anomalous Phenomena Research"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-18T18:43:47.897Z"
     }
   ],
   "totalVideosPublished": 0,
