@@ -1,25 +1,25 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-18T14:49:43.615Z
+**Run Timestamp:** 2026-12-18T18:14:59.448Z
 **Trigger Mode:** `MANUAL_DISPATCH`
-**Target Workflow:** Autonomous 8-Hour StoryWeaver Hindi Story Agent
-**Target Run ID:** [#50318337503](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/50318337503)
+**Target Workflow:** Daily Instagram News Agent
+**Target Run ID:** [#50358003263](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/50358003263)
 
 ---
 
 ### 🔍 Failure Diagnosis
 - **Category:** `WORKFLOW_CONFIG`
-- **Summary:** The Google Cloud SDK in the GitHub Actions runner environment is not correctly initialized with the provided credentials, causing the `GoogleVeo` provider to fail with an 'invalid_grant' and the gcloud CLI to report no active account.
-- **Root Cause:** The workflow authentication process is failing because the Google Cloud SDK isn't finding a configured account, and the environment variables for Google Cloud authentication are not being correctly set for the gcloud CLI runtime context within the `deploy-bot.yml` and `story-agent` execution context. Specifically, the runtime is missing the `GOOGLE_APPLICATION_CREDENTIALS` environment variable which is standard for pointing to service account key files or JSON blobs in automated CI environments.
-- **Failed Step:** `Run StoryWeaver Hindi Story Agent`
+- **Summary:** The Google Cloud authentication flow via 'google-github-actions/auth' requires explicit activation for the gcloud CLI tool to recognize the service account credentials during runtime.
+- **Root Cause:** The Google Cloud authentication within the GitHub Action is relying on a deprecated approach and is failing to acquire the necessary access token because the gcloud auth context is not correctly initialized/persisted for the service account key provided in the environment.
+- **Failed Step:** `Run Instagram News Agent`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
 - **Validation (Build & Tests):** ❌ FAILED
 - **Rerun Triggered:** ❌ NO
-- **Modified Files:** `.github/workflows/storyweaver-agent.yml`
+- **Modified Files:** `.github/workflows/insta-news-agent.yml`
 
 ### 📋 Executive Details
-Diagnosed: The Google Cloud SDK in the GitHub Actions runner environment is not correctly initialized with the provided credentials, causing the `GoogleVeo` provider to fail with an 'invalid_grant' and the gcloud CLI to report no active account.. Applied fixes to []. Rerun triggered: false.
+Diagnosed: The Google Cloud authentication flow via 'google-github-actions/auth' requires explicit activation for the gcloud CLI tool to recognize the service account credentials during runtime.. Applied fixes to []. Rerun triggered: false.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
