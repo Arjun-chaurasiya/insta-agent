@@ -21,9 +21,9 @@ Topic: "${topic}"
 Summary: "${summary}"
 
 Requirements:
-1. Hook 1 (LOSS_AVERSION / PERFORMANCE): Identify a tangible frustration (e.g., 'Stop wasting RAM', 'Quit Electron', 'Slow builds'). Frame it as a direct threat to the user's productivity or hardware efficiency, forcing immediate emotional engagement.
-2. Hook 2 (SHOCK / CONTRARIAN): Challenge industry-standard 'bloated' workflows by revealing they are fundamentally sabotaging the developer's output, emphasizing systemic technical debt over generic news.
-3. Hook 3 (CONFLICT_RESOLUTION): Present a concrete, technical transition or migration path that solves the performance pain. Focus on 'restoring control' or 'optimizing the stack' to achieve immediate relief from the identified loss.
+1. Hook 1 (LOSS_AVERSION / PERFORMANCE): Identify a tangible frustration (e.g., 'Stop wasting RAM', 'Quit Electron', 'Slow builds'). Contrast the sluggishness of 'cloud-latency' dependencies against the blistering 'local-speed' of optimized hardware to create urgent tech-relatable friction.
+2. Hook 2 (SHOCK / CONTRARIAN / HOW): Challenge industry-standard 'bloated' workflows by leading with 'How' (e.g., 'How I reclaimed 100 tok/s by killing the cloud'), forcing the viewer to realize their current stack is sabotaging their hardware.
+3. Hook 3 (CONFLICT_RESOLUTION): Present a concrete technical migration path toward 'local privacy' and 'instant speed'. Focus on 'restoring control' through hardware optimization, directly solving the performance pain of traditional, dependency-heavy stacks.
 
 Return strictly valid JSON:
 {
