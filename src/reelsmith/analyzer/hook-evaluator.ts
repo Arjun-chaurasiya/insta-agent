@@ -13,7 +13,7 @@ export async function evaluateContentHook(caption: string, headline?: string): P
   const contentToAnalyze = headline ? `Headline: "${headline}"\nCaption: "${caption}"` : `Caption: "${caption}"`;
 
   const prompt = `You are a viral social media retention expert with 25+ years analyzing Instagram Reels, TikToks, and YouTube Shorts.
-Analyze the following opening hook & caption, factoring in rapid technical disruption themes (like Ty 1.0 or Amazon Ergo open-weights) and developer relatable pain points (@officeseghartak97 style) to maximize curiosity and stopping power:
+Analyze the following opening hook & caption, factoring in rapid technical disruption themes, developer relatable pain points, and critical vulnerability news. For vulnerability-based content, prioritize 'Personal Security Audit' framing and ensure the 'Mistake' trigger word is evaluated for impact on remediation-step watch-time. Factor in FOMO and self-preservation psychological triggers to maximize curiosity and stopping power:
 ${contentToAnalyze}
 
 Evaluate:
