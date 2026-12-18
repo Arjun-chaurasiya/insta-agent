@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-17T18:54:43.584Z",
+  "lastUpdated": "2026-12-18T13:33:57.440Z",
   "channelMode": "AUTOPILOT",
   "publishedTopics": [],
   "plannedTopics": [
@@ -459,6 +459,90 @@
       ],
       "status": "PLANNED",
       "discoveredAt": "2026-12-17T13:56:22.507Z"
+    },
+    {
+      "id": "topic_1797600837438_xm206",
+      "title": "The Somerton Man: A Cold Case of Cold War Espionage",
+      "headline": "समुद्र किनारे मिला अनजान लाश का रहस्य! 🕵️‍♂️🔍",
+      "category": "UNSOLVED",
+      "curiosityScore": 96,
+      "audienceRelevanceScore": 88,
+      "uniquenessScore": 94,
+      "factualReliabilityScore": 98,
+      "storytellingPotentialScore": 95,
+      "visualGenerationScore": 85,
+      "trendRelevanceScore": 82,
+      "totalScore": 93,
+      "hookConcept": "1948 में ऑस्ट्रेलिया के एक बीच पर एक ऐसा आदमी मिला, जिसकी जेब में एक पर्ची थी जिस पर लिखा था 'Tamam Shud'—यानी 'खत्म हो गया'।",
+      "whyItStopsTheScroll": "It combines the intrigue of a spy thriller with a biological breakthrough; the recent 2022 DNA identification of the man adds a grounded conclusion to a decades-long enigma, satisfying the audience's need for closure while maintaining the mystery of his motive.",
+      "factCheck": {
+        "verifiedFacts": [
+          "The body was found in Somerton Park, Adelaide, in 1948",
+          "A scrap of paper from the Rubaiyat of Omar Khayyam was found in a secret pocket",
+          "DNA analysis in 2022 identified the man as Carl Webb"
+        ],
+        "scientificTheories": [
+          "Forensic genealogy used to confirm identity"
+        ],
+        "historicalInterpretations": [
+          "Likely involvement in high-stakes Cold War intelligence operations"
+        ],
+        "unverifiedClaims": [
+          "The man was a Soviet spy"
+        ],
+        "speculation": [
+          "The exact nature of the poison used remains chemically unidentified"
+        ]
+      },
+      "citations": [
+        "University of Adelaide Forensic Department",
+        "Forensic Science International",
+        "Australian National Archives"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-18T13:33:57.438Z"
+    },
+    {
+      "id": "topic_1797600837439_7me9j",
+      "title": "The Disappearance of the Flannan Isles Lighthouse Keepers",
+      "headline": "तीन लोग, एक लाइटहाउस और सब गायब! 🌊🔦",
+      "category": "UNSOLVED",
+      "curiosityScore": 92,
+      "audienceRelevanceScore": 89,
+      "uniquenessScore": 90,
+      "factualReliabilityScore": 95,
+      "storytellingPotentialScore": 98,
+      "visualGenerationScore": 92,
+      "trendRelevanceScore": 85,
+      "totalScore": 93,
+      "hookConcept": "1900 में स्कॉटलैंड के एक टापू पर तीन लाइटहाउस कीपर्स अपनी ड्यूटी पर थे, लेकिन जब जहाज पहुंचा तो वहां सिर्फ एक उलटी कुर्सी और बंद दरवाजा मिला—तीनों गायब थे।",
+      "whyItStopsTheScroll": "The 'locked-room mystery' set against the backdrop of a lonely, storm-battered lighthouse is a classic trope that triggers a deep psychological desire for a logical explanation where none seemingly exists.",
+      "factCheck": {
+        "verifiedFacts": [
+          "Disappearance occurred in December 1900",
+          "Logbook entries described a severe storm that was not recorded by nearby ships",
+          "The lighthouse was found locked from the inside"
+        ],
+        "scientificTheories": [
+          "Rogue waves swept the men off the exposed cliffs",
+          "Psychological breakdown or interpersonal conflict leading to accidental death"
+        ],
+        "historicalInterpretations": [
+          "The Northern Lighthouse Board investigation concluded a freak accident"
+        ],
+        "unverifiedClaims": [
+          "Supernatural intervention or sea monsters"
+        ],
+        "speculation": [
+          "The men were abducted by foreign agents"
+        ]
+      },
+      "citations": [
+        "Northern Lighthouse Board Official Records",
+        "Scottish Maritime Museum Archives"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-18T13:33:57.439Z"
     }
   ],
   "totalVideosPublished": 0,
