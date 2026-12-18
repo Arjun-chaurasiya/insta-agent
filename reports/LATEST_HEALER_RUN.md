@@ -1,5 +1,5 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-18T20:23:16.137Z
+**Run Timestamp:** 2026-12-18T20:26:18.842Z
 **Trigger Mode:** `MANUAL_DISPATCH`
 **Target Workflow:** Autonomous 8-Hour StoryWeaver Hindi Story Agent
 **Target Run ID:** [#50380543281](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/50380543281)
@@ -7,22 +7,19 @@
 ---
 
 ### 🔍 Failure Diagnosis
-- **Category:** `UNKNOWN`
-- **Summary:** No diagnosis generated
-- **Root Cause:** N/A
+- **Category:** `WORKFLOW_CONFIG`
+- **Summary:** The Google Cloud authentication method is outdated and lacks proper service account configuration for the Google Veo API interaction.
+- **Root Cause:** The Google Cloud authentication inside the Docker/Runner environment is incorrectly using the deprecated `credentials` key instead of the `auth` object, and the gcloud SDK is not explicitly configured with the Service Account key, causing a 503/403 access error when communicating with the Vertex AI API.
 - **Failed Step:** `Run StoryWeaver Hindi Story Agent`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
-- **Validation (Build & Tests):** ✅ PASSED
-- **Rerun Triggered:** ✅ YES
-- **Modified Files:** None
+- **Validation (Build & Tests):** ❌ FAILED
+- **Rerun Triggered:** ❌ NO
+- **Modified Files:** `.github/workflows/storyweaver-agent.yml`, `src/story/ai-video-provider.ts`
 
 ### 📋 Executive Details
-Transient external API/capacity failure detected (2026-12-18T20:21:37.6477425Z 
-2026-12-18T20:21:37.6477976Z --- Story Script [भाग १ / PART 1] ---
-2026-12-18T20:21:37.6478225Z Title: आ छीं
-2026-12-18T...). Automatically triggered GitHub Actions rerun.
+Diagnosed: The Google Cloud authentication method is outdated and lacks proper service account configuration for the Google Veo API interaction.. Applied fixes to []. Rerun triggered: false.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
