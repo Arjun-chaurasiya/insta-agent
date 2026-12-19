@@ -64,7 +64,9 @@ export class TrendScout {
         : `Indian children's storytelling, moral lessons, audiobooks, and folklore for @kahanikiduniya58.`;
 
     const prompt = `You are the Lead Viral Content Scout for Reelsmith.
-Your mission: analyze these multi-platform signals (Google Trends search velocity, Reddit community discussions, Hacker News) and identify 3 high-potential, trending content concepts for:
+Your mission: analyze these multi-platform signals (Google Trends search velocity, Reddit community discussions, Hacker News). 
+PRIORITIZATION RULE: Heavily weight critical infrastructure security, zero-day vulnerabilities, and data breaches (e.g., Redis, database security) over generic "AI tool launch" news to address current developer "tech-fatigue". 
+Identify 3 high-potential, investigative, and high-stakes content concepts for:
 "${nicheDescription}".
 
 For each concept, formulate 3 competing psychological hook variations:
