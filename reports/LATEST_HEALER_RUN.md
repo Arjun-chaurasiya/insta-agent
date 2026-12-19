@@ -1,27 +1,25 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-19T11:39:49.498Z
-**Trigger Mode:** `MANUAL_DISPATCH`
-**Target Workflow:** Autonomous 6-Hour Kahani & Ramayana Story Agent
-**Target Run ID:** [#50482571928](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/50482571928)
+**Run Timestamp:** 2026-12-19T13:44:45.152Z
+**Trigger Mode:** `SCHEDULED_SCAN`
+**Target Workflow:** MysteryVerse Hindi Autonomous Mystery & Documentary Agent
+**Target Run ID:** [#50489777083](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/50489777083)
 
 ---
 
 ### 🔍 Failure Diagnosis
-- **Category:** `UNKNOWN`
-- **Summary:** No diagnosis generated
-- **Root Cause:** N/A
-- **Failed Step:** `Run StoryWeaver Hindi Story Agent`
+- **Category:** `WORKFLOW_CONFIG`
+- **Summary:** The MysteryVerse agent's Google Cloud authentication fails because it is not programmatically utilizing the provided `GCP_SA_KEY` correctly, resulting in an 'account not found' error during token acquisition.
+- **Root Cause:** The MysteryVerse agent relies on `google-auth-library` to authenticate with Google Cloud Vertex AI (Veo 3.1). The execution logs indicate that `GCP_SA_KEY` is being passed as a raw string to the CLI environment, but the internal `GoogleVeoVideoProvider.getAccessToken` implementation is attempting to authenticate using standard gcloud CLI tools or local configuration files (`/home/runner/.config/gcloud/...`) which are not pre-configured or initialized in the GitHub Actions workflow. Additionally, the deprecation warning suggests the code is using an outdated `credentials` constructor which may be failing to interpret the environment variables correctly for the Vertex AI client.
+- **Failed Step:** `Run MysteryVerse Hindi Agent`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
-- **Validation (Build & Tests):** ✅ PASSED
-- **Rerun Triggered:** ✅ YES
-- **Modified Files:** None
+- **Validation (Build & Tests):** ❌ FAILED
+- **Rerun Triggered:** ❌ NO
+- **Modified Files:** `.github/workflows/mystery-agent.yml`
 
 ### 📋 Executive Details
-Transient external API/capacity failure detected (2026-12-19T11:37:38.4070040Z 
-2026-12-19T11:37:38.4070732Z ============================================================
-2026-12-19T11:37:38.4071726Z  ...). Automatically triggered GitHub Actions rerun.
+Diagnosed: The MysteryVerse agent's Google Cloud authentication fails because it is not programmatically utilizing the provided `GCP_SA_KEY` correctly, resulting in an 'account not found' error during token acquisition.. Applied fixes to []. Rerun triggered: false.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
