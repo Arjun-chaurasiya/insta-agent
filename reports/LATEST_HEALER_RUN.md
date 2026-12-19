@@ -1,25 +1,25 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-19T04:20:10.973Z
-**Trigger Mode:** `MANUAL_DISPATCH`
-**Target Workflow:** Autonomous 6-Hour Kahani & Ramayana Story Agent
-**Target Run ID:** [#50442193328](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/50442193328)
+**Run Timestamp:** 2026-12-19T07:15:53.284Z
+**Trigger Mode:** `SCHEDULED_SCAN`
+
+
 
 ---
 
 ### 🔍 Failure Diagnosis
-- **Category:** `WORKFLOW_CONFIG`
-- **Summary:** The workflow is missing necessary Google Cloud authentication steps to configure the environment before the Node.js application attempts to access Vertex AI services.
-- **Root Cause:** The Google Cloud SDK authentication is failing inside the 'Run StoryWeaver Hindi Story Agent' step of the 'Autonomous 6-Hour Kahani & Ramayana Story Agent' workflow because the environment is missing the `google-github-actions/auth` and `setup-gcloud` steps required to authenticate the `GCP_SA_KEY` before executing the Node.js application, resulting in an invalid_grant error.
-- **Failed Step:** `Run StoryWeaver Hindi Story Agent`
+- **Category:** `UNKNOWN`
+- **Summary:** No diagnosis generated
+- **Root Cause:** N/A
+- **Failed Step:** `Unknown`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
-- **Validation (Build & Tests):** ❌ FAILED
+- **Validation (Build & Tests):** ✅ PASSED
 - **Rerun Triggered:** ❌ NO
-- **Modified Files:** `.github/workflows/story-agent.yml`
+- **Modified Files:** None
 
 ### 📋 Executive Details
-Diagnosed: The workflow is missing necessary Google Cloud authentication steps to configure the environment before the Node.js application attempts to access Vertex AI services.. Applied fixes to []. Rerun triggered: false.
+Hourly health check: Zero unhealed failed workflows in repository.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
