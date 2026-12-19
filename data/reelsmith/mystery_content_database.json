@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-19T12:54:19.655Z",
+  "lastUpdated": "2026-12-19T18:12:24.427Z",
   "channelMode": "AUTOPILOT",
   "publishedTopics": [],
   "plannedTopics": [
@@ -667,6 +667,48 @@
       ],
       "status": "PLANNED",
       "discoveredAt": "2026-12-19T12:54:19.654Z"
+    },
+    {
+      "id": "topic_1797703944426_ebxw4",
+      "title": "The Great Attractor: The Cosmic Gravity Well",
+      "headline": "हमारा आकाशगंगा एक अदृश्य शक्ति की ओर खिंची जा रही है! 🕳️",
+      "category": "SPACE",
+      "curiosityScore": 92,
+      "audienceRelevanceScore": 85,
+      "uniquenessScore": 94,
+      "factualReliabilityScore": 97,
+      "storytellingPotentialScore": 93,
+      "visualGenerationScore": 96,
+      "trendRelevanceScore": 89,
+      "totalScore": 93,
+      "hookConcept": "हमारी आकाशगंगा, मिल्की वे, एक ऐसी अदृश्य शक्ति की ओर 2.2 मिलियन किलोमीटर प्रति घंटे की रफ्तार से खिंची जा रही है जिसे हम देख तक नहीं सकते।",
+      "whyItStopsTheScroll": "It creates a sense of cosmic vertigo—the realization that our entire galaxy is moving toward a destination that remains hidden behind the 'Zone of Avoidance'.",
+      "factCheck": {
+        "verifiedFacts": [
+          "The Milky Way is moving toward the Norma Cluster",
+          "The 'Zone of Avoidance' obscures observation due to the Milky Way's own dust"
+        ],
+        "scientificTheories": [
+          "Massive gravitational pull from the Laniakea Supercluster",
+          "Dark matter concentration at the center of the attractor"
+        ],
+        "historicalInterpretations": [
+          "Discovery of anomalous galaxy motions in the 1970s"
+        ],
+        "unverifiedClaims": [
+          "The Great Attractor is a supermassive black hole"
+        ],
+        "speculation": [
+          "Interaction with dark flow currents from outside the observable universe"
+        ]
+      },
+      "citations": [
+        "Nature Astronomy",
+        "ESO (European Southern Observatory)",
+        "Journal of Cosmology"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-19T18:12:24.426Z"
     }
   ],
   "totalVideosPublished": 0,
