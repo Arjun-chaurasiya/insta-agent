@@ -1,5 +1,5 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-19T13:54:32.788Z
+**Run Timestamp:** 2026-12-19T13:57:12.026Z
 **Trigger Mode:** `MANUAL_DISPATCH`
 **Target Workflow:** Autonomous 8-Hour StoryWeaver Hindi Story Agent
 **Target Run ID:** [#50495417034](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/50495417034)
@@ -7,20 +7,19 @@
 ---
 
 ### 🔍 Failure Diagnosis
-- **Category:** `UNKNOWN`
-- **Summary:** No diagnosis generated
-- **Root Cause:** N/A
+- **Category:** `WORKFLOW_CONFIG`
+- **Summary:** Missing explicit assignment of the GCP_SA_KEY secret to the GOOGLE_APPLICATION_CREDENTIALS environment variable in the job step, causing authentication to fail in the Google Veo client.
+- **Root Cause:** The Google Cloud authentication is failing because the environment is running in a GitHub Actions runner without a valid gcloud session or active ADC (Application Default Credentials). While the workflow correctly passes the 'GCP_SA_KEY' secret, it is not being properly mapped to the 'GOOGLE_APPLICATION_CREDENTIALS' environment variable that the Google Cloud SDK and Vertex AI clients require for automatic authentication.
 - **Failed Step:** `Run StoryWeaver Hindi Story Agent`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
-- **Validation (Build & Tests):** ✅ PASSED
-- **Rerun Triggered:** ✅ YES
-- **Modified Files:** None
+- **Validation (Build & Tests):** ❌ FAILED
+- **Rerun Triggered:** ❌ NO
+- **Modified Files:** `.github/workflows/storyweaver-agent.yml`
 
 ### 📋 Executive Details
-Transient external API/capacity failure detected (2026-12-19T13:53:05.5790092Z Selected new story: [222776] "स्वतंत्रता के फल" (slug: 222776-fruits-of-freedom)
-2026-12-19T13:53:05.8476927Z Fetching di...). Automatically triggered GitHub Actions rerun.
+Diagnosed: Missing explicit assignment of the GCP_SA_KEY secret to the GOOGLE_APPLICATION_CREDENTIALS environment variable in the job step, causing authentication to fail in the Google Veo client.. Applied fixes to []. Rerun triggered: false.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
