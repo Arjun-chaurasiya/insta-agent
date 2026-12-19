@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-18T18:43:47.898Z",
+  "lastUpdated": "2026-12-19T12:54:19.655Z",
   "channelMode": "AUTOPILOT",
   "publishedTopics": [],
   "plannedTopics": [
@@ -585,6 +585,88 @@
       ],
       "status": "PLANNED",
       "discoveredAt": "2026-12-18T18:43:47.897Z"
+    },
+    {
+      "id": "topic_1797684859654_wdack",
+      "title": "The Cold Spot: An Imprint from Another Universe?",
+      "headline": "ब्रह्मांड के बाहर का रहस्य: 'Cold Spot' क्या है? ❄️🌌",
+      "category": "SPACE",
+      "curiosityScore": 98,
+      "audienceRelevanceScore": 88,
+      "uniquenessScore": 94,
+      "factualReliabilityScore": 92,
+      "storytellingPotentialScore": 96,
+      "visualGenerationScore": 94,
+      "trendRelevanceScore": 82,
+      "totalScore": 94,
+      "hookConcept": "बिग बैंग के अवशेषों में एक ऐसी ठंडी जगह, जो हमारे पूरे ब्रह्मांड के नियमों को चुनौती दे रही है।",
+      "whyItStopsTheScroll": "It connects local astronomy to the ultimate 'Multiverse' theory, triggering deep existential wonder about the origin and boundary of our reality.",
+      "factCheck": {
+        "verifiedFacts": [
+          "The Cold Spot is a region of the CMB that is significantly cooler than its surroundings",
+          "It covers an area of roughly 5 degrees in diameter"
+        ],
+        "scientificTheories": [
+          "The Multiverse collision theory",
+          "The Eridanus Supervoid theory"
+        ],
+        "historicalInterpretations": [
+          "N/A"
+        ],
+        "unverifiedClaims": [
+          "Evidence of a 'bruise' from a collision with another universe"
+        ],
+        "speculation": [
+          "Topological defects in the early universe"
+        ]
+      },
+      "citations": [
+        "Planck Mission Analysis",
+        "Royal Astronomical Society"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-19T12:54:19.654Z"
+    },
+    {
+      "id": "topic_1797684859654_3c1ve",
+      "title": "The KIC 8462852 (Tabby's Star) Dimming Anomaly",
+      "headline": "क्या 'Tabby's Star' के पास कोई महा-ढांचा है? 🔭✨",
+      "category": "SPACE",
+      "curiosityScore": 94,
+      "audienceRelevanceScore": 92,
+      "uniquenessScore": 90,
+      "factualReliabilityScore": 95,
+      "storytellingPotentialScore": 95,
+      "visualGenerationScore": 92,
+      "trendRelevanceScore": 85,
+      "totalScore": 93,
+      "hookConcept": "एक ऐसा तारा जो अचानक अपनी रोशनी खो देता है—क्या यह प्राकृतिक है या किसी उन्नत सभ्यता का काम?",
+      "whyItStopsTheScroll": "It plays on the 'Dyson Sphere' trope, blending legitimate astrophysical data with the high-stakes possibility of extraterrestrial megastructures.",
+      "factCheck": {
+        "verifiedFacts": [
+          "KIC 8462852 exhibits non-periodic, erratic dimming events",
+          "Light dips reach up to 22% of total luminosity"
+        ],
+        "scientificTheories": [
+          "Circumstellar dust cloud models",
+          "Cometary swarm hypothesis"
+        ],
+        "historicalInterpretations": [
+          "N/A"
+        ],
+        "unverifiedClaims": [
+          "The 'Alien Megastructure' hypothesis"
+        ],
+        "speculation": [
+          "Interstellar debris fields or planetary collision remnants"
+        ]
+      },
+      "citations": [
+        "Monthly Notices of the Royal Astronomical Society",
+        "Kepler Mission Data"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-19T12:54:19.654Z"
     }
   ],
   "totalVideosPublished": 0,
