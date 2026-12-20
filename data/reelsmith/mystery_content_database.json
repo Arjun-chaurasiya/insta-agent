@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-19T18:12:24.427Z",
+  "lastUpdated": "2026-12-20T13:00:17.396Z",
   "channelMode": "AUTOPILOT",
   "publishedTopics": [],
   "plannedTopics": [
@@ -709,6 +709,90 @@
       ],
       "status": "PLANNED",
       "discoveredAt": "2026-12-19T18:12:24.426Z"
+    },
+    {
+      "id": "topic_1797771617395_6rth5",
+      "title": "The Fermi Paradox: The Great Filter Theory",
+      "headline": "एलियंस क्यों नहीं दिख रहे? क्योंकि वे मर चुके हैं! 👽🚫",
+      "category": "DARK_FACTS",
+      "curiosityScore": 98,
+      "audienceRelevanceScore": 92,
+      "uniquenessScore": 89,
+      "factualReliabilityScore": 90,
+      "storytellingPotentialScore": 98,
+      "visualGenerationScore": 95,
+      "trendRelevanceScore": 90,
+      "totalScore": 94,
+      "hookConcept": "ब्रह्मांड में अरबों तारे हैं, फिर भी हम अकेले क्यों हैं? शायद इसका जवाब यह है कि सभ्यताएं एक 'महान दीवार' से टकराकर खत्म हो जाती हैं।",
+      "whyItStopsTheScroll": "It presents a terrifying existential possibility that humanity might be approaching its own destruction, turning a space mystery into a personal, high-stakes thriller.",
+      "factCheck": {
+        "verifiedFacts": [
+          "The Drake Equation estimates the probability of extraterrestrial civilizations",
+          "The universe is 13.8 billion years old with trillions of habitable planets"
+        ],
+        "scientificTheories": [
+          "The Great Filter Theory (civilizations destroy themselves before interstellar travel)",
+          "The Rare Earth Hypothesis"
+        ],
+        "historicalInterpretations": [
+          "The silence of the cosmos (Fermi Paradox) as a warning"
+        ],
+        "unverifiedClaims": [
+          "That we have already been visited by UFOs"
+        ],
+        "speculation": [
+          "Are we behind the Filter, or ahead of it?"
+        ]
+      },
+      "citations": [
+        "SETI Institute",
+        "Journal of the British Interplanetary Society",
+        "Oxford Future of Humanity Institute"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-20T13:00:17.395Z"
+    },
+    {
+      "id": "topic_1797771617395_gdft1",
+      "title": "The Great Oxidation Event: Earth's First Mass Extinction",
+      "headline": "धरती पर ऑक्सीजन ने मचाई थी तबाही! 🌍💀",
+      "category": "DARK_FACTS",
+      "curiosityScore": 92,
+      "audienceRelevanceScore": 85,
+      "uniquenessScore": 95,
+      "factualReliabilityScore": 98,
+      "storytellingPotentialScore": 90,
+      "visualGenerationScore": 92,
+      "trendRelevanceScore": 80,
+      "totalScore": 92,
+      "hookConcept": "क्या आप जानते हैं कि जिस ऑक्सीजन के बिना हम एक पल भी जीवित नहीं रह सकते, उसने कभी इस धरती के 99% जीवन को खत्म कर दिया था?",
+      "whyItStopsTheScroll": "It flips the narrative of oxygen being 'life-giving' to 'toxic waste', challenging a fundamental biological assumption that viewers hold as absolute truth.",
+      "factCheck": {
+        "verifiedFacts": [
+          "Cyanobacteria evolved oxygenic photosynthesis 2.4 billion years ago",
+          "Oxygen levels rose causing the Huronian glaciation"
+        ],
+        "scientificTheories": [
+          "Oxygen was a toxic pollutant to anaerobic organisms",
+          "The Great Oxidation Event led to the collapse of methane-based ecosystems"
+        ],
+        "historicalInterpretations": [
+          "Geological evidence suggests a total shift in Earth's atmospheric chemistry"
+        ],
+        "unverifiedClaims": [
+          "That oxygen was always beneficial to life on Earth"
+        ],
+        "speculation": [
+          "How early life forms might have adapted if the oxidation event hadn't occurred"
+        ]
+      },
+      "citations": [
+        "Nature Geoscience",
+        "NASA Astrobiology Institute",
+        "University of California Museum of Paleontology"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-20T13:00:17.395Z"
     }
   ],
   "totalVideosPublished": 0,
