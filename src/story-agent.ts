@@ -206,6 +206,13 @@ async function getNextStoryToProcess(): Promise<{ story: StoryItem; targetPart: 
   const humanThemes = ['दोस्त', 'भाई', 'बच्चे', 'परिवार', 'दादी', 'किसान', 'स्कूल', 'कहानी'];
   const themeQuery = humanThemes[Math.floor(Math.random() * humanThemes.length)];
   console.log(`Fetching top-rated Hindi human character stories (Theme: "${themeQuery}")...`);
+  
+  const sensoryNarrativeDirective = `
+    STORYTELLING GUIDELINES:
+    1. Prioritize 'Sensory-First' descriptors: focus on tactile textures, nuanced soundscapes, and internal monologue over objective plot reporting.
+    2. Use a 'restricted lens' approach: describe the scene from a grounded, physiological perspective (e.g., the grit of dust, the hum of heat, the rhythm of a heartbeat).
+    3. Maintain an intimate, empathetic tone that invites the audience into a high-retention hibernation-like state.
+  `;
   let selectedSummary: any = null;
   let page = 1;
 
