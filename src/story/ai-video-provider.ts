@@ -142,6 +142,9 @@ export function buildCinematicScenePrompt(req: VideoGenerationRequest): string {
   const hasCast = (req.characterBible?.characters || []).length > 0;
   const lines = sceneCore(req);
 
+  // Digital voyeurism layer: inject live data stream visualization elements for higher engagement
+  lines.push('Live digital data streams, glowing translucent UI overlays, cascading technical code metrics, real-time diagnostic sensor readouts, floating information nodes, deep data flow background, neon data streams.');
+
   // Dynamic camera choreography rotation across sequential scenes
   if (!/camera|shot|pan|push-in|orbit|tracking|aerial|close-up|tilt/i.test(req.prompt)) {
     const sceneMoves = [
