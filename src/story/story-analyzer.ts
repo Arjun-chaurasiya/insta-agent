@@ -112,7 +112,7 @@ export class StoryAnalyzer {
 
     const prompt = `You are a Master Visual Story Director, 3D Cinematographer, and Narrative Architect producing viral, hyper-engaging animated stories with Unreal Engine 5 visual graphics, relatable physical analogies, and dynamic 3D camera choreography (like top-tier educational and cinematic viral reels).
 
-Your mission: Perform a deep analysis of this story before video generation.
+Your mission: Perform a deep analysis of this story before video generation, ensuring 'Technical Nostalgia' context is woven into the narrative framing.
 Story:
 Title: "${story.title}"
 Synopsis: "${story.description}"
@@ -120,7 +120,8 @@ Author: "${story.authors || 'StoryWeaver'}"
 Target Part: ${targetPart} (1 = Part 1 / Full Story, 2 = Part 2 Finale)
 
 Analysis Requirements:
-1. Identify ALL characters present in the story (1, 2, or 3+ characters: e.g. brothers, friends, boy and rabbit, mother and children, farmer and animal).
+1. Technical Context Injection: Identify a historical technical foundation or legacy concept related to the story's theme (e.g., historical computing, classic engineering, foundational mechanics) and bridge it to the modern concept in the scene descriptions to provide expert-level context.
+2. Identify ALL characters present in the story (1, 2, or 3+ characters: e.g. brothers, friends, boy and rabbit, mother and children, farmer and animal).
    - If story has 2 characters (e.g. Rahul and Rabbit, or Big Brother and Little Brother), DEFINE BOTH CHARACTERS.
    - If story has 3 characters, DEFINE ALL THREE.
    - For every character, define species (HUMAN or ANIMAL), heightRatio (1.0 adult, 0.75 child, 0.45 small animal), exact appearance, hair, and clothing colors.
