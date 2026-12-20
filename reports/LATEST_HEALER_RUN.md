@@ -1,25 +1,25 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-20T17:52:53.937Z
-**Trigger Mode:** `MANUAL_DISPATCH`
-**Target Workflow:** Daily Instagram News Agent
-**Target Run ID:** [#50659240233](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/50659240233)
+**Run Timestamp:** 2026-12-20T19:07:11.730Z
+**Trigger Mode:** `SCHEDULED_SCAN`
+**Target Workflow:** MysteryVerse Hindi Autonomous Mystery & Documentary Agent
+**Target Run ID:** [#50661599871](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/50661599871)
 
 ---
 
 ### 🔍 Failure Diagnosis
-- **Category:** `RUNTIME_EXCEPTION`
-- **Summary:** The Google Cloud authentication fails due to an invalid or missing service account configuration causing an 'invalid_grant' during token acquisition for the Vertex AI (Veo) service.
-- **Root Cause:** The Google Cloud authentication is failing because the GitHub Actions workflow for the Instagram News Agent relies on the 'GCP_SA_KEY' environment variable being present, but the Node.js application (via Google Cloud SDK/Auth library) is encountering an 'invalid_grant' error because the service account key JSON is either malformed, expired, or missing appropriate permissions. Additionally, the log indicates the code is using the deprecated 'credentials' option instead of the 'auth' object, and lacks an explicit initialization that correctly uses the provided service account key from the environment.
-- **Failed Step:** `Run Instagram News Agent`
+- **Category:** `WORKFLOW_CONFIG`
+- **Summary:** The workflow fails because it does not authenticate the 'gcloud' CLI environment or set the GOOGLE_APPLICATION_CREDENTIALS environment variable properly before invoking the Node.js agent, leading to authentication failures in the Google Veo service call.
+- **Root Cause:** The Google Cloud authentication method in the `MysteryVerse Hindi` agent is relying on a raw environment variable `GCP_SA_KEY` being treated as a file or service account credential, but the logs show an 'invalid_grant' error and an 'active account not found' issue in the gcloud config, indicating that the `gcloud` environment is not correctly initialized with the credentials before the node script execution.
+- **Failed Step:** `Run MysteryVerse Hindi Agent`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
 - **Validation (Build & Tests):** ❌ FAILED
 - **Rerun Triggered:** ❌ NO
-- **Modified Files:** `.github/workflows/insta-news-agent.yml`
+- **Modified Files:** `.github/workflows/mystery-agent.yml`
 
 ### 📋 Executive Details
-Diagnosed: The Google Cloud authentication fails due to an invalid or missing service account configuration causing an 'invalid_grant' during token acquisition for the Vertex AI (Veo) service.. Applied fixes to []. Rerun triggered: false.
+Diagnosed: The workflow fails because it does not authenticate the 'gcloud' CLI environment or set the GOOGLE_APPLICATION_CREDENTIALS environment variable properly before invoking the Node.js agent, leading to authentication failures in the Google Veo service call.. Applied fixes to []. Rerun triggered: false.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
