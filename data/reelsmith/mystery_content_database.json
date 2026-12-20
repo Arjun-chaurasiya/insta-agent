@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-20T13:00:17.396Z",
+  "lastUpdated": "2026-12-20T18:14:00.483Z",
   "channelMode": "AUTOPILOT",
   "publishedTopics": [],
   "plannedTopics": [
@@ -793,6 +793,48 @@
       ],
       "status": "PLANNED",
       "discoveredAt": "2026-12-20T13:00:17.395Z"
+    },
+    {
+      "id": "topic_1797790440482_bk674",
+      "title": "The Mirror Neurons and the Biology of Empathy",
+      "headline": "क्या आपका दिमाग किसी और का अनुभव चुरा रहा है? 🧠⚡",
+      "category": "DARK_FACTS",
+      "curiosityScore": 94,
+      "audienceRelevanceScore": 92,
+      "uniquenessScore": 90,
+      "factualReliabilityScore": 95,
+      "storytellingPotentialScore": 93,
+      "visualGenerationScore": 88,
+      "trendRelevanceScore": 90,
+      "totalScore": 92,
+      "hookConcept": "जब आप किसी को दर्द में देखते हैं, तो आप उसे सिर्फ महसूस नहीं करते, आपका दिमाग उसे 'जी' रहा होता है।",
+      "whyItStopsTheScroll": "It touches upon the 'dark' side of empathy—how our brains are biologically wired to be hijacked by the emotions of others, blurring the line between self and other.",
+      "factCheck": {
+        "verifiedFacts": [
+          "Mirror neurons fire both when an individual performs an action and observes it",
+          "Located primarily in the premotor cortex and inferior parietal lobule"
+        ],
+        "scientificTheories": [
+          "Broken Mirror hypothesis for Autism Spectrum Disorder",
+          "Social cognition simulation theory"
+        ],
+        "historicalInterpretations": [
+          "Evolutionary necessity for group survival and social learning"
+        ],
+        "unverifiedClaims": [
+          "Mirror neurons are the sole basis for human morality"
+        ],
+        "speculation": [
+          "Can artificial intelligence be programmed with mirror-neuron equivalents?"
+        ]
+      },
+      "citations": [
+        "Cell Press",
+        "Giacomo Rizzolatti Research",
+        "Journal of Neuroscience"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-20T18:14:00.482Z"
     }
   ],
   "totalVideosPublished": 0,
