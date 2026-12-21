@@ -178,7 +178,7 @@ function postProcessCharacterBible(bible: CharacterBible, story: { title: string
       c.clothingSummary = `${c.clothing.primaryColor} ${c.clothing.outfit} with ${c.clothing.secondaryColor} accents`;
     }
 
-    c.referenceImagePrompt = `Character concept sheet, 3D Pixar Unreal Engine 5 render, portrait framing. ${c.name}, ${c.appearanceSummary}, wearing ${c.clothingSummary}. Neutral standing pose with confident expressive face, soft studio lighting on dark gray backdrop, 8k resolution.`;
+    c.referenceImagePrompt = `Provenance-Verified Character Concept: ${c.name}. ${c.appearanceSummary}, wearing ${c.clothingSummary}. 3D Pixar Unreal Engine 5 render, portrait framing, neutral standing pose, confident expressive face, soft studio lighting on dark gray backdrop, 8k resolution. Metadata: Reelsmith Verified Creative Asset, Unique Character ID: ${c.id}.`;
 
     return c;
   });
