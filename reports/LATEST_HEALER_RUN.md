@@ -1,25 +1,25 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-21T04:25:26.773Z
+**Run Timestamp:** 2026-12-21T04:29:33.168Z
 **Trigger Mode:** `MANUAL_DISPATCH`
-**Target Workflow:** Autonomous 8-Hour StoryWeaver Hindi Story Agent
-**Target Run ID:** [#50726418975](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/50726418975)
+**Target Workflow:** Autonomous 6-Hour Kahani & Ramayana Story Agent
+**Target Run ID:** [#50728194103](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/50728194103)
 
 ---
 
 ### 🔍 Failure Diagnosis
-- **Category:** `WORKFLOW_CONFIG`
-- **Summary:** The Google Cloud SDK is missing proper authentication configuration, causing runtime credential errors during video generation.
-- **Root Cause:** The Google Veo generation failure occurs because the environment relies on the deprecated `credentials` option in the Google Cloud SDK initialization and fails to authenticate via the 'GCP_SA_KEY' environment variable. The logs confirm `invalid_grant: account not found` and `You do not currently have an active account selected` because the SDK is not properly initializing its authentication using the JSON key provided in the environment.
+- **Category:** `RUNTIME_EXCEPTION`
+- **Summary:** The Google Veo client fails to authenticate because it lacks properly initialized environment-based Google Cloud credentials required by the SDK for local/non-managed execution.
+- **Root Cause:** The Google Veo provider logic attempts to authenticate using 'GCP_SA_KEY' environment variable directly, but the environment does not have a properly initialized 'gcloud' configuration or valid credentials file for the Google Cloud Node SDK, leading to an 'invalid_grant' error. Additionally, the SDK's internal authentication methods are not being correctly leveraged for non-GCP hosted environments.
 - **Failed Step:** `Run StoryWeaver Hindi Story Agent`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
 - **Validation (Build & Tests):** ❌ FAILED
 - **Rerun Triggered:** ❌ NO
-- **Modified Files:** `.github/workflows/storyweaver-agent.yml`
+- **Modified Files:** `src/story/ai-video-provider.ts`, `.github/workflows/story-agent.yml`
 
 ### 📋 Executive Details
-Diagnosed: The Google Cloud SDK is missing proper authentication configuration, causing runtime credential errors during video generation.. Applied fixes to []. Rerun triggered: false.
+Diagnosed: The Google Veo client fails to authenticate because it lacks properly initialized environment-based Google Cloud credentials required by the SDK for local/non-managed execution.. Applied fixes to []. Rerun triggered: false.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
