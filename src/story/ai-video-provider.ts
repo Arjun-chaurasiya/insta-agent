@@ -47,9 +47,9 @@ export interface AIVideoProvider {
 // Shared prompt vocabulary: the single source of style, negatives and rules
 // ---------------------------------------------------------
 export const VISUAL_STYLES = {
-  TECH: 'Cinematic photoreal 3D CGI, Unreal Engine 5 aesthetic, Octane ray-traced reflections, 35mm anamorphic prime lens, cinematic technical grit, high-contrast lighting, deep shadows, rich physical textures, atmospheric haze',
-  STORY: 'Stylised 3D animated cinematic feature film in Pixar and Studio Ghibli aesthetic, vibrant rich colours, soft subsurface scattering, atmospheric cinematic lighting, shallow depth of field, expressive character fidelity',
-  MYSTERY: 'Photorealistic live-action documentary footage, natural physically accurate light, cinematic shallow depth of field, rich contrast with deep shadows, real-world textures, smooth stabilized camera movement',
+  TECH: 'Cinematic photoreal 3D CGI, Unreal Engine 5 aesthetic, Kinetic Realism, aggressive high-speed whip-pans, rapid-cut structural changes, Octane ray-traced reflections, 35mm anamorphic prime lens, cinematic technical grit, high-contrast lighting, deep shadows, rich physical textures, atmospheric haze',
+  STORY: 'Stylised 3D animated cinematic feature film, vibrant rich colours, dynamic kinetic framing, soft subsurface scattering, atmospheric cinematic lighting, shallow depth of field, expressive character fidelity',
+  MYSTERY: 'Photorealistic live-action documentary footage, Kinetic Realism, sharp high-frequency camera movement, natural physically accurate light, cinematic shallow depth of field, rich contrast with deep shadows, real-world textures',
 };
 
 export const BASE_NEGATIVE_PROMPT =
