@@ -1,5 +1,5 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-21T17:39:45.786Z
+**Run Timestamp:** 2026-12-21T17:44:25.553Z
 **Trigger Mode:** `MANUAL_DISPATCH`
 **Target Workflow:** Autonomous 8-Hour StoryWeaver Hindi Story Agent
 **Target Run ID:** [#50859853049](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/50859853049)
@@ -7,20 +7,19 @@
 ---
 
 ### 🔍 Failure Diagnosis
-- **Category:** `UNKNOWN`
-- **Summary:** No diagnosis generated
-- **Root Cause:** N/A
+- **Category:** `RUNTIME_EXCEPTION`
+- **Summary:** The Google Cloud SDK client inside the Veo provider is falling back to an unauthenticated gcloud CLI state because it fails to find the service account credentials in the standard environment locations.
+- **Root Cause:** The Google Veo (Vertex AI) integration in the StoryWeaver agent is failing because the environment is configured to expect local GCP credentials or a gcloud CLI login rather than using the provided GCP_SA_KEY service account JSON directly for programmatic authentication in the Node.js application.
 - **Failed Step:** `Run StoryWeaver Hindi Story Agent`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
-- **Validation (Build & Tests):** ✅ PASSED
-- **Rerun Triggered:** ✅ YES
-- **Modified Files:** None
+- **Validation (Build & Tests):** ❌ FAILED
+- **Rerun Triggered:** ❌ NO
+- **Modified Files:** `.github/workflows/storyweaver-agent.yml`
 
 ### 📋 Executive Details
-Transient external API/capacity failure detected (2026-12-21T17:38:18.0686613Z Moral: अभावों से भरी जिंदगी में भी संतोष और मानसिक शांति सबसे बड़ा धन होती है।
-2026-12-21T17:38:18.0687939Z CTA: रोज़ाना ...). Automatically triggered GitHub Actions rerun.
+Diagnosed: The Google Cloud SDK client inside the Veo provider is falling back to an unauthenticated gcloud CLI state because it fails to find the service account credentials in the standard environment locations.. Applied fixes to []. Rerun triggered: false.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
