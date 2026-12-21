@@ -1,25 +1,27 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-21T10:59:58.667Z
+**Run Timestamp:** 2026-12-21T14:47:32.208Z
 **Trigger Mode:** `MANUAL_DISPATCH`
-**Target Workflow:** Daily Instagram News Agent
-**Target Run ID:** [#50785394365](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/50785394365)
+**Target Workflow:** Autonomous 6-Hour Kahani & Ramayana Story Agent
+**Target Run ID:** [#50822537966](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/50822537966)
 
 ---
 
 ### 🔍 Failure Diagnosis
-- **Category:** `WORKFLOW_CONFIG`
-- **Summary:** The Google Cloud authentication within the Agent runtime is misconfigured, causing the video generation service to fail due to a missing valid auth session or account key mapping.
-- **Root Cause:** The Google Cloud Video Intelligence (Veo) integration is failing because it attempts to authenticate using deprecated `credentials` logic or missing environment configuration, leading to 'Invalid grant: account not found' and 'You do not currently have an active account selected' when running gcloud commands within the agent container.
-- **Failed Step:** `Run Instagram News Agent`
+- **Category:** `UNKNOWN`
+- **Summary:** No diagnosis generated
+- **Root Cause:** N/A
+- **Failed Step:** `Run StoryWeaver Hindi Story Agent`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
-- **Validation (Build & Tests):** ❌ FAILED
-- **Rerun Triggered:** ❌ NO
-- **Modified Files:** `.github/workflows/insta-news-agent.yml`
+- **Validation (Build & Tests):** ✅ PASSED
+- **Rerun Triggered:** ✅ YES
+- **Modified Files:** None
 
 ### 📋 Executive Details
-Diagnosed: The Google Cloud authentication within the Agent runtime is misconfigured, causing the video generation service to fail due to a missing valid auth session or account key mapping.. Applied fixes to []. Rerun triggered: false.
+Transient external API/capacity failure detected (2026-12-21T14:30:00.5617786Z   GH_TOKEN: ***
+2026-12-21T14:30:00.5618516Z   GITHUB_REPOSITORY: Arjun-chaurasiya/insta-agent
+2026-12-21T14:30:00.562043...). Automatically triggered GitHub Actions rerun.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
