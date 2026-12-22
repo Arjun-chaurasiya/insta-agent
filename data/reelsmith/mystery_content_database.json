@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-22T14:45:12.793Z",
+  "lastUpdated": "2026-12-22T20:18:41.907Z",
   "channelMode": "AUTOPILOT",
   "publishedTopics": [],
   "plannedTopics": [
@@ -877,6 +877,48 @@
       ],
       "status": "PLANNED",
       "discoveredAt": "2026-12-22T14:45:12.791Z"
+    },
+    {
+      "id": "topic_1797970721906_lq0rm",
+      "title": "The Iron Pillar of Delhi: Corrosion Mystery",
+      "headline": "1600 साल पुराना लोहे का खंभा, जिस पर जंग नहीं लगता! 🛡️✨",
+      "category": "HISTORICAL",
+      "curiosityScore": 92,
+      "audienceRelevanceScore": 95,
+      "uniquenessScore": 90,
+      "factualReliabilityScore": 98,
+      "storytellingPotentialScore": 92,
+      "visualGenerationScore": 85,
+      "trendRelevanceScore": 82,
+      "totalScore": 92,
+      "hookConcept": "दिल्ली के बीचों-बीच खड़ा यह लोहे का खंभा 1600 साल से धूप, बारिश और प्रदूषण झेल रहा है, लेकिन आज तक इस पर एक इंच भी जंग नहीं लगा!",
+      "whyItStopsTheScroll": "It challenges the viewer's common knowledge about chemistry and oxidation, making them question the advanced metallurgical secrets of ancient India.",
+      "factCheck": {
+        "verifiedFacts": [
+          "The pillar dates back to the Gupta Empire, circa 400 AD",
+          "Composition is high-purity iron with significant phosphorus content"
+        ],
+        "scientificTheories": [
+          "The formation of a protective passive film of misawite (iron hydrogen phosphate hydrate) caused by high phosphorus content",
+          "Catalytic role of the specific Indian climate and humidity cycles"
+        ],
+        "historicalInterpretations": [
+          "Evidence of highly advanced metallurgical knowledge in the Gupta period"
+        ],
+        "unverifiedClaims": [
+          "Claims that it is made of an 'alien' or 'unknown' metal"
+        ],
+        "speculation": [
+          "Potential use of ancient chemical coatings or secret heat-treatment processes"
+        ]
+      },
+      "citations": [
+        "Current Science Journal",
+        "IIT Kanpur Metallurgical Studies",
+        "Archaeological Survey of India"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-22T20:18:41.906Z"
     }
   ],
   "totalVideosPublished": 0,
