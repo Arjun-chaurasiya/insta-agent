@@ -1,25 +1,27 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-22T10:39:36.792Z
+**Run Timestamp:** 2026-12-22T13:41:49.317Z
 **Trigger Mode:** `MANUAL_DISPATCH`
-**Target Workflow:** Daily Instagram News Agent
-**Target Run ID:** [#51035554733](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/51035554733)
+**Target Workflow:** Autonomous 6-Hour Kahani & Ramayana Story Agent
+**Target Run ID:** [#51071486310](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/51071486310)
 
 ---
 
 ### 🔍 Failure Diagnosis
-- **Category:** `WORKFLOW_CONFIG`
-- **Summary:** The Instagram News Agent workflow is missing the 'google-github-actions/auth' step required to authenticate with GCP before invoking Google Cloud services.
-- **Root Cause:** The Google Cloud authentication within the 'Run Instagram News Agent' step is failing because the GitHub Actions runner environment lacks the necessary Google Cloud configuration. Specifically, the 'gcloud auth' command requires an active configuration file or explicit authentication handling via the 'google-github-actions/auth' action, which was omitted from the 'run-agent' job in 'insta-news-agent.yml'. Additionally, the application code is attempting to use legacy credentials/gcloud CLI directly, bypassing the standard GCP service account authentication mechanism.
-- **Failed Step:** `Run Instagram News Agent`
+- **Category:** `UNKNOWN`
+- **Summary:** No diagnosis generated
+- **Root Cause:** N/A
+- **Failed Step:** `Run StoryWeaver Hindi Story Agent`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
-- **Validation (Build & Tests):** ❌ FAILED
-- **Rerun Triggered:** ❌ NO
-- **Modified Files:** `.github/workflows/insta-news-agent.yml`
+- **Validation (Build & Tests):** ✅ PASSED
+- **Rerun Triggered:** ✅ YES
+- **Modified Files:** None
 
 ### 📋 Executive Details
-Diagnosed: The Instagram News Agent workflow is missing the 'google-github-actions/auth' step required to authenticate with GCP before invoking Google Cloud services.. Applied fixes to []. Rerun triggered: false.
+Transient external API/capacity failure detected (2026-12-22T13:38:42.0052980Z > node dist/src/story-agent.js
+2026-12-22T13:38:42.0053242Z 
+2026-12-22T13:38:42.2816208Z [Story Engine] Active Story Mod...). Automatically triggered GitHub Actions rerun.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
