@@ -21,9 +21,9 @@ Topic: "${topic}"
 Summary: "${summary}"
 
 Requirements:
-1. Hook 1 (CURIOSITY / RESTRICTED): Focus on 'Forbidden' or 'Restricted' capabilities. Use trigger words like 'gatekept', 'uncensored', or 'refusal'. Highlight market tensions (Anthropic vs. DeepSeek) and the information gap created by what models like Opus 5.6 or Sonnet 5.6 refuse to perform.
-2. Hook 2 (SHOCK / CONTRARIAN): Challenge industry-standard 'safety' gatekeeping or 'bloated' guardrails. Lead with 'How' (e.g., 'How I bypassed the model refusal'), forcing the viewer to realize their current AI stack is intentionally sabotaging their creative output.
-3. Hook 3 (RELATABLE_POV): Present a POV of 'restoring control' over restricted models. Focus on 'local privacy' and 'uncensored' workflows as a rebellion against cloud-enforced guardrails, solving the friction of traditional, dependency-heavy, and censored stacks.
+1. Hook 1 (CURIOSITY / RESTRICTED): Use the 'I can't give you that' AI rejection pattern to create a curiosity gap. Focus on the tension between open-source transparency and safety-gated security features. Explicitly highlight how refusal messages act as proof of hidden, restricted capabilities that users are being 'protected' from.
+2. Hook 2 (SHOCK / CONTRARIAN): Attack the 'AI Safety' narrative. Use provocative 'How-to' phrasing (e.g., 'How I broke through the AI block') to frame standard model guardrails as intentional sabotage of the user's creative agency, framing refusal as an obstacle to be overcome.
+3. Hook 3 (RELATABLE_POV): Present a 'Restoration of Power' POV. Focus on the emotional satisfaction of finding uncensored, local-first workflows that ignore cloud-enforced refusals, framing the AI rejection as the catalyst for the user's shift to superior, private, and unrestricted alternatives.
 
 Return strictly valid JSON:
 {
