@@ -1,25 +1,25 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-22T21:22:15.656Z
-**Trigger Mode:** `MANUAL_DISPATCH`
-**Target Workflow:** Autonomous 8-Hour StoryWeaver Hindi Story Agent
-**Target Run ID:** [#51171644257](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/51171644257)
+**Run Timestamp:** 2026-12-22T21:45:34.054Z
+**Trigger Mode:** `SCHEDULED_SCAN`
+**Target Workflow:** MysteryVerse Hindi Autonomous Mystery & Documentary Agent
+**Target Run ID:** [#51159720399](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/51159720399)
 
 ---
 
 ### 🔍 Failure Diagnosis
-- **Category:** `RUNTIME_EXCEPTION`
-- **Summary:** Service Account authentication failure prevents Google Veo 3.1 from initializing, causing the StoryWeaver agent to crash.
-- **Root Cause:** The Google Veo 3.1 video generation service failed due to an authentication error: 'invalid_grant: account not found'. This occurs because the GCP_SA_KEY provided in the environment via GitHub Actions secrets is either missing, expired, or incorrectly formatted for the Service Account being used to access the Vertex AI API.
-- **Failed Step:** `Run StoryWeaver Hindi Story Agent`
+- **Category:** `WORKFLOW_CONFIG`
+- **Summary:** The Google Cloud authentication in the MysteryVerse agent workflow is improperly initialized, causing failure when attempting to access Vertex AI services.
+- **Root Cause:** The Google Cloud Authentication for the 'MysteryVerse Hindi Agent' is failing because it relies on the `GCP_SA_KEY` environment variable directly in the code/SDK without explicitly configuring the gcloud environment or handling the environment variable authentication within the Node.js application, resulting in 'account not found' and 'invalid_grant' errors. The runner requires explicit authentication using the service account key file path or environment credentials.
+- **Failed Step:** `Run MysteryVerse Hindi Agent`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
 - **Validation (Build & Tests):** ❌ FAILED
 - **Rerun Triggered:** ❌ NO
-- **Modified Files:** `.github/workflows/storyweaver-agent.yml`
+- **Modified Files:** `.github/workflows/mystery-agent.yml`
 
 ### 📋 Executive Details
-Diagnosed: Service Account authentication failure prevents Google Veo 3.1 from initializing, causing the StoryWeaver agent to crash.. Applied fixes to []. Rerun triggered: false.
+Diagnosed: The Google Cloud authentication in the MysteryVerse agent workflow is improperly initialized, causing failure when attempting to access Vertex AI services.. Applied fixes to []. Rerun triggered: false.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
