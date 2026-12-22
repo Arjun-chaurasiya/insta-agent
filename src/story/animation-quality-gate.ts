@@ -208,6 +208,17 @@ export class AnimationQualityGate {
     let detectedCharacterRegions = 0;
 
     if (vDuration >= 1.0) {
+      const frames = decodeMotionFrames(videoPath, MOTION_SAMPLE_FPS);
+      const { movingFraction, frozenSegments } = analyzeMotion(frames, MOTION_SAMPLE_FPS);
+      motionScore = movingFraction;
+      isRealAnimation = motionScore >= MIN_MOVING_FRACTION;
+
+      // Enforcement of High-Energy Pacing for first 3 seconds (Tech News trigger)
+      const highEnergyLimit = 3.0;
+      const startFrozen = frozenSegments.filter(s => s.startSec < highEnergyLimit);
+      if (startFrozen.length > 0) {
+        failureReasons.push('High-Energy Pacing required: early-sequence (0-3s) motion deficit detected.');
+      }
       try {
         // Enforce haptic-visual pacing: ensure non-AI 'texture-buffer' transition exists every 4s
         const textureBufferInterval = 4.0;
