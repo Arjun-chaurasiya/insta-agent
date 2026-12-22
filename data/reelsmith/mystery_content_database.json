@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-21T21:59:36.407Z",
+  "lastUpdated": "2026-12-22T14:45:12.793Z",
   "channelMode": "AUTOPILOT",
   "publishedTopics": [],
   "plannedTopics": [
@@ -835,6 +835,48 @@
       ],
       "status": "PLANNED",
       "discoveredAt": "2026-12-20T18:14:00.482Z"
+    },
+    {
+      "id": "topic_1797950712791_aywmp",
+      "title": "The Roman Dodecahedron Mystery",
+      "headline": "रोमन काल का यह रहस्यमयी औजार क्या था? 🏺🤔",
+      "category": "HISTORICAL",
+      "curiosityScore": 94,
+      "audienceRelevanceScore": 80,
+      "uniquenessScore": 98,
+      "factualReliabilityScore": 90,
+      "storytellingPotentialScore": 92,
+      "visualGenerationScore": 90,
+      "trendRelevanceScore": 75,
+      "totalScore": 91,
+      "hookConcept": "पूरे यूरोप में मिली ये रहस्यमयी 12-कोणीय वस्तुएं आज भी पुरातत्वविदों को हैरान कर रही हैं—आखिर इनका इस्तेमाल क्या था?",
+      "whyItStopsTheScroll": "It presents a 'functional mystery'—an object that is clearly manufactured with precision but has no documented purpose, triggering the human need to categorize and solve puzzles.",
+      "factCheck": {
+        "verifiedFacts": [
+          "Over 100 dodecahedra found across former Roman territories",
+          "Dated between the 2nd and 4th centuries AD"
+        ],
+        "scientificTheories": [
+          "Used as surveying instruments for measuring distance",
+          "Used for knitting gloves or as candle holders"
+        ],
+        "historicalInterpretations": [
+          "Religious or ritualistic objects of unknown significance"
+        ],
+        "unverifiedClaims": [
+          "Used as advanced astronomical calculation devices"
+        ],
+        "speculation": [
+          "Used in clandestine occult divination rituals"
+        ]
+      },
+      "citations": [
+        "Journal of Roman Archaeology",
+        "British Museum Collection Archives",
+        "Archaeological Institute of America"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-22T14:45:12.791Z"
     }
   ],
   "totalVideosPublished": 0,
