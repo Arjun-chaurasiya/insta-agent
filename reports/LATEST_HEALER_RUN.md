@@ -1,25 +1,25 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-22T16:22:32.526Z
-**Trigger Mode:** `SCHEDULED_SCAN`
-**Target Workflow:** MysteryVerse Hindi Autonomous Mystery & Documentary Agent
-**Target Run ID:** [#51085984949](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/51085984949)
+**Run Timestamp:** 2026-12-22T19:59:20.943Z
+**Trigger Mode:** `MANUAL_DISPATCH`
+**Target Workflow:** Daily Instagram News Agent
+**Target Run ID:** [#51155328837](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/51155328837)
 
 ---
 
 ### 🔍 Failure Diagnosis
 - **Category:** `WORKFLOW_CONFIG`
-- **Summary:** The GCP authentication provided via Github Actions is not being propagated correctly to the Node.js runtime environment for the Google Cloud SDK calls.
-- **Root Cause:** The GitHub Actions runner environment lacks authenticated GCP credentials. While the workflow attempts to use 'google-github-actions/auth', the error logs show 'gcloud' is not properly picking up these credentials for the Node.js process. The application is attempting to use the deprecated 'credentials' option inside 'ai-video-provider.js' which triggers auth flow issues, and the 'gcloud auth login' warning indicates that the environment-level environment variables (like GOOGLE_APPLICATION_CREDENTIALS) are not being set automatically, causing the Google Veo client to fall back to an unauthenticated state.
-- **Failed Step:** `Run MysteryVerse Hindi Agent`
+- **Summary:** The Google Cloud SDK environment is not correctly authenticating the provided Service Account key, causing token generation to fail during the Veo video generation process.
+- **Root Cause:** The Google Cloud authentication within the GitHub Action workflow relies on a service account JSON file passed via `GCP_SA_KEY` environment variable. The code attempt to initialize the GCP client (likely inside `GoogleVeoVideoProvider.js`) is failing because the `gcloud` CLI environment is not correctly initialized to recognize the SA key for authentication, leading to an 'invalid_grant' error. Furthermore, the provided log indicates the environment lacks a configured authentication context for the gcloud tool.
+- **Failed Step:** `Run Instagram News Agent`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
 - **Validation (Build & Tests):** ❌ FAILED
 - **Rerun Triggered:** ❌ NO
-- **Modified Files:** `.github/workflows/mystery-agent.yml`
+- **Modified Files:** `.github/workflows/insta-news-agent.yml`
 
 ### 📋 Executive Details
-Diagnosed: The GCP authentication provided via Github Actions is not being propagated correctly to the Node.js runtime environment for the Google Cloud SDK calls.. Applied fixes to []. Rerun triggered: false.
+Diagnosed: The Google Cloud SDK environment is not correctly authenticating the provided Service Account key, causing token generation to fail during the Veo video generation process.. Applied fixes to []. Rerun triggered: false.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
