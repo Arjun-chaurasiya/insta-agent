@@ -21,9 +21,9 @@ Topic: "${topic}"
 Summary: "${summary}"
 
 Requirements:
-1. Hook 1 (LOSS_AVERSION / PERFORMANCE): Identify a tangible frustration (e.g., 'Stop wasting RAM', 'Quit Electron', 'Slow builds'). Contrast the sluggishness of 'cloud-latency' dependencies against the blistering 'local-speed' of optimized hardware to create urgent tech-relatable friction.
-2. Hook 2 (SHOCK / CONTRARIAN / HOW): Challenge industry-standard 'bloated' workflows by leading with 'How' (e.g., 'How I reclaimed 100 tok/s by killing the cloud'), forcing the viewer to realize their current stack is sabotaging their hardware.
-3. Hook 3 (CONFLICT_RESOLUTION): Present a concrete technical migration path toward 'local privacy' and 'instant speed'. Focus on 'restoring control' through hardware optimization, directly solving the performance pain of traditional, dependency-heavy stacks.
+1. Hook 1 (CURIOSITY / RESTRICTED): Focus on 'Forbidden' or 'Restricted' capabilities. Use trigger words like 'gatekept', 'uncensored', or 'refusal'. Highlight market tensions (Anthropic vs. DeepSeek) and the information gap created by what models like Opus 5.6 or Sonnet 5.6 refuse to perform.
+2. Hook 2 (SHOCK / CONTRARIAN): Challenge industry-standard 'safety' gatekeeping or 'bloated' guardrails. Lead with 'How' (e.g., 'How I bypassed the model refusal'), forcing the viewer to realize their current AI stack is intentionally sabotaging their creative output.
+3. Hook 3 (RELATABLE_POV): Present a POV of 'restoring control' over restricted models. Focus on 'local privacy' and 'uncensored' workflows as a rebellion against cloud-enforced guardrails, solving the friction of traditional, dependency-heavy, and censored stacks.
 
 Return strictly valid JSON:
 {
