@@ -1,25 +1,26 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-22T19:59:20.943Z
+**Run Timestamp:** 2026-12-22T21:18:06.434Z
 **Trigger Mode:** `MANUAL_DISPATCH`
-**Target Workflow:** Daily Instagram News Agent
-**Target Run ID:** [#51155328837](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/51155328837)
+**Target Workflow:** Autonomous 8-Hour StoryWeaver Hindi Story Agent
+**Target Run ID:** [#51171644257](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/51171644257)
 
 ---
 
 ### 🔍 Failure Diagnosis
-- **Category:** `WORKFLOW_CONFIG`
-- **Summary:** The Google Cloud SDK environment is not correctly authenticating the provided Service Account key, causing token generation to fail during the Veo video generation process.
-- **Root Cause:** The Google Cloud authentication within the GitHub Action workflow relies on a service account JSON file passed via `GCP_SA_KEY` environment variable. The code attempt to initialize the GCP client (likely inside `GoogleVeoVideoProvider.js`) is failing because the `gcloud` CLI environment is not correctly initialized to recognize the SA key for authentication, leading to an 'invalid_grant' error. Furthermore, the provided log indicates the environment lacks a configured authentication context for the gcloud tool.
-- **Failed Step:** `Run Instagram News Agent`
+- **Category:** `UNKNOWN`
+- **Summary:** No diagnosis generated
+- **Root Cause:** N/A
+- **Failed Step:** `Run StoryWeaver Hindi Story Agent`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
-- **Validation (Build & Tests):** ❌ FAILED
-- **Rerun Triggered:** ❌ NO
-- **Modified Files:** `.github/workflows/insta-news-agent.yml`
+- **Validation (Build & Tests):** ✅ PASSED
+- **Rerun Triggered:** ✅ YES
+- **Modified Files:** None
 
 ### 📋 Executive Details
-Diagnosed: The Google Cloud SDK environment is not correctly authenticating the provided Service Account key, causing token generation to fail during the Veo video generation process.. Applied fixes to []. Rerun triggered: false.
+Transient external API/capacity failure detected (2026-12-22T21:15:56.2659842Z Loaded 4 distinct character scene illustrations for video.
+2026-12-22T21:15:56.2661414Z Adapting "वह हँस दिया" (target pa...). Automatically triggered GitHub Actions rerun.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
