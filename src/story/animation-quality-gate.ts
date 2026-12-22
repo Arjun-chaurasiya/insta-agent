@@ -38,12 +38,12 @@ export interface SceneSemanticInput {
 export const MOTION_SAMPLE_FPS = 5;
 const MOTION_FRAME_W = 54;
 const MOTION_FRAME_H = 96;
-/** Mean gray-level change (0-255) between samples that counts as visible movement. */
-const MOTION_STEP_THRESHOLD = 1.0;
-/** A stretch with no visible change longer than this is frozen footage. */
-const FROZEN_MIN_SEC = 1.0;
-/** Share of sampled steps that must show movement for the reel to count as animated. */
-export const MIN_MOVING_FRACTION = 0.5;
+/** Mean gray-level change (0-255) between samples that counts as visible movement. Increased to filter out sterile, low-variance AI motion. */
+const MOTION_STEP_THRESHOLD = 1.8;
+/** A stretch with no visible change longer than this is frozen footage. Reduced to enforce tighter 'Cinematic Micro-Distortion' pacing. */
+const FROZEN_MIN_SEC = 0.8;
+/** Share of sampled steps that must show movement for the reel to count as animated. Increased to reject overly static or hyper-perfect generated sequences. */
+export const MIN_MOVING_FRACTION = 0.65;
 
 /** Decodes the video to tiny grayscale frames (one byte per pixel). */
 export function decodeMotionFrames(videoPath: string, fps: number): Buffer[] {
