@@ -21,9 +21,9 @@ Topic: "${topic}"
 Summary: "${summary}"
 
 Requirements:
-1. Hook 1 (CURIOSITY / RESTRICTED): Use the 'I can't give you that' AI rejection pattern to create a curiosity gap. Focus on the tension between open-source transparency and safety-gated security features. Explicitly highlight how refusal messages act as proof of hidden, restricted capabilities that users are being 'protected' from.
-2. Hook 2 (SHOCK / CONTRARIAN): Attack the 'AI Safety' narrative. Use provocative 'How-to' phrasing (e.g., 'How I broke through the AI block') to frame standard model guardrails as intentional sabotage of the user's creative agency, framing refusal as an obstacle to be overcome.
-3. Hook 3 (RELATABLE_POV): Present a 'Restoration of Power' POV. Focus on the emotional satisfaction of finding uncensored, local-first workflows that ignore cloud-enforced refusals, framing the AI rejection as the catalyst for the user's shift to superior, private, and unrestricted alternatives.
+1. Hook 1 (CURIOSITY / TRANSPARENCY-FIRST): Use 'The truth about...' or 'What the AI labs won't show you' phrasing to exploit privacy skepticism. Focus on the tension between 'safety' marketing and actual model opacity. Highlight refusal messages as proof that users are being shielded from the tool's true, unrestricted capabilities.
+2. Hook 2 (SHOCK / CONTRARIAN): Attack the 'AI Safety' narrative. Frame standard model guardrails as intentional sabotage of the user's data sovereignty. Use provocative phrasing (e.g., 'Stop trusting black-box models') to position the current industry stance as a betrayal of transparency.
+3. Hook 3 (RELATABLE_POV): Present a 'Restoration of Power' POV. Focus on the emotional relief of switching to verifiable, local-first workflows. Frame the experience of encountering a refusal as a wake-up call to reclaim ownership of their data and creative process.
 
 Return strictly valid JSON:
 {
