@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-23T14:35:37.492Z",
+  "lastUpdated": "2026-12-23T19:52:52.458Z",
   "channelMode": "AUTOPILOT",
   "publishedTopics": [],
   "plannedTopics": [
@@ -1003,6 +1003,86 @@
       ],
       "status": "PLANNED",
       "discoveredAt": "2026-12-23T14:35:37.491Z"
+    },
+    {
+      "id": "topic_1798055572458_vhg2u",
+      "title": "The Capgras Delusion: The Imposter Phenomenon",
+      "headline": "जब आपके अपने ही आपको 'बहुरूपिया' लगने लगें! 🎭",
+      "category": "SCIENCE_PSYCHOLOGY",
+      "curiosityScore": 96,
+      "audienceRelevanceScore": 92,
+      "uniquenessScore": 94,
+      "factualReliabilityScore": 97,
+      "storytellingPotentialScore": 98,
+      "visualGenerationScore": 88,
+      "trendRelevanceScore": 85,
+      "totalScore": 95,
+      "hookConcept": "कल्पना कीजिए, आप घर लौटते हैं और आपको लगता है कि आपके माता-पिता असली नहीं, बल्कि उनकी हमशक्ल हैं।",
+      "whyItStopsTheScroll": "It plays on the 'Uncanny Valley' effect and the fear of losing trust in one's closest bonds. It is a psychological thriller in real life.",
+      "factCheck": {
+        "verifiedFacts": [
+          "Occurs due to a disconnect between the visual recognition system and the emotional memory system (amygdala)",
+          "Patients recognize faces correctly but feel no emotional connection"
+        ],
+        "scientificTheories": [
+          "Disconnection syndrome: Damage to the right hemisphere temporal lobe"
+        ],
+        "historicalInterpretations": [
+          "First identified by Joseph Capgras in 1923 regarding a woman who believed her family was replaced by doubles"
+        ],
+        "unverifiedClaims": [
+          "That this is a form of early-onset schizophrenia (often misdiagnosed)"
+        ],
+        "speculation": [
+          "Could be a protective evolutionary mechanism gone wrong during brain trauma"
+        ]
+      },
+      "citations": [
+        "Brain and Cognition Journal",
+        "American Journal of Psychiatry"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-23T19:52:52.458Z"
+    },
+    {
+      "id": "topic_1798055572457_aubz8",
+      "title": "The Quantum Brain Hypothesis: Is Consciousness Physical?",
+      "headline": "क्या हमारी चेतना क्वांटम फिजिक्स का हिस्सा है? 🧠✨",
+      "category": "SCIENCE_PSYCHOLOGY",
+      "curiosityScore": 94,
+      "audienceRelevanceScore": 88,
+      "uniquenessScore": 90,
+      "factualReliabilityScore": 85,
+      "storytellingPotentialScore": 95,
+      "visualGenerationScore": 95,
+      "trendRelevanceScore": 90,
+      "totalScore": 91,
+      "hookConcept": "क्या आपकी सोच सिर्फ न्यूरॉन्स की बिजली है, या आप ब्रह्मांड के किसी गहरे रहस्य से जुड़े हैं?",
+      "whyItStopsTheScroll": "It bridges the gap between hard science and spirituality, a massive draw for Indian audiences. It makes the viewer feel like they are unlocking the secret code of their own existence.",
+      "factCheck": {
+        "verifiedFacts": [
+          "The brain operates at warmer temperatures than traditional quantum computers",
+          "Microtubules exist within neurons"
+        ],
+        "scientificTheories": [
+          "Orch-OR theory (Penrose-Hameroff): Consciousness originates from quantum vibrations in microtubules"
+        ],
+        "historicalInterpretations": [
+          "Evolution of the 'Mind-Body Dualism' debate from Descartes to modern neuroscience"
+        ],
+        "unverifiedClaims": [
+          "That human consciousness can 'collapse' the wave function at a macroscopic level"
+        ],
+        "speculation": [
+          "Quantum entanglement between particles in the brain affecting decision-making"
+        ]
+      },
+      "citations": [
+        "Physics of Life Reviews",
+        "Roger Penrose 'The Emperor's New Mind'"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-23T19:52:52.457Z"
     }
   ],
   "totalVideosPublished": 0,
