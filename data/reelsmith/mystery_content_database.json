@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-22T20:18:41.907Z",
+  "lastUpdated": "2026-12-23T14:35:37.492Z",
   "channelMode": "AUTOPILOT",
   "publishedTopics": [],
   "plannedTopics": [
@@ -919,6 +919,90 @@
       ],
       "status": "PLANNED",
       "discoveredAt": "2026-12-22T20:18:41.906Z"
+    },
+    {
+      "id": "topic_1798036537491_p8qz5",
+      "title": "Alien Hand Syndrome: When Your Brain Loses Control",
+      "headline": "आपका हाथ आपका कहना नहीं मान रहा? यह रहस्यमयी बीमारी है! ✋🚫",
+      "category": "SCIENCE_PSYCHOLOGY",
+      "curiosityScore": 96,
+      "audienceRelevanceScore": 94,
+      "uniquenessScore": 93,
+      "factualReliabilityScore": 97,
+      "storytellingPotentialScore": 95,
+      "visualGenerationScore": 90,
+      "trendRelevanceScore": 86,
+      "totalScore": 95,
+      "hookConcept": "सोचिए, आप खाना खा रहे हैं और आपका खुद का हाथ अचानक आपके गले को दबाने लगे—क्या आप अभी भी अपने शरीर के मालिक हैं?",
+      "whyItStopsTheScroll": "It creates immediate body horror curiosity by highlighting the fragility of the brain's 'executive control' system, making the viewer question their autonomy.",
+      "factCheck": {
+        "verifiedFacts": [
+          "Involuntary but purposeful movement of a limb",
+          "Associated with corpus callosum damage or stroke"
+        ],
+        "scientificTheories": [
+          "Interhemispheric conflict: the two halves of the brain act independently",
+          "Disruption of the supplementary motor area"
+        ],
+        "historicalInterpretations": [
+          "First clinical reports appeared in the early 20th century"
+        ],
+        "unverifiedClaims": [
+          "Often used in pop culture as 'possession' or 'curse'"
+        ],
+        "speculation": [
+          "Is there a modular 'sub-consciousness' within our motor cortex?"
+        ]
+      },
+      "citations": [
+        "Brain: A Journal of Neurology",
+        "Neurology Journal",
+        "Cleveland Clinic Research"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-23T14:35:37.491Z"
+    },
+    {
+      "id": "topic_1798036537491_j8eoq",
+      "title": "The Quantum Zeno Effect: Watching Reality Freeze",
+      "headline": "क्या देखने से हकीकत बदल जाती है? क्वांटम का सच! ⚛️👁️",
+      "category": "SCIENCE_PSYCHOLOGY",
+      "curiosityScore": 94,
+      "audienceRelevanceScore": 88,
+      "uniquenessScore": 96,
+      "factualReliabilityScore": 95,
+      "storytellingPotentialScore": 92,
+      "visualGenerationScore": 94,
+      "trendRelevanceScore": 89,
+      "totalScore": 93,
+      "hookConcept": "क्या आपने कभी सोचा है कि अगर आप किसी चीज़ को लगातार घूरते रहें, तो वह अपनी जगह से हिल ही नहीं पाएगी? विज्ञान कहता है- यह मुमकिन है।",
+      "whyItStopsTheScroll": "It subverts the intuitive belief that the observer does not influence the observed, making the viewer feel like a participant in the architecture of reality.",
+      "factCheck": {
+        "verifiedFacts": [
+          "Quantum systems can be 'frozen' in a state by frequent observation",
+          "Experimental validation using trapped ions"
+        ],
+        "scientificTheories": [
+          "Wavefunction collapse triggered by measurement",
+          "Quantum Zeno Effect (QZE)"
+        ],
+        "historicalInterpretations": [
+          "Named after Zeno's paradox (The Arrow Paradox)"
+        ],
+        "unverifiedClaims": [
+          "Misapplied by pseudo-science to suggest human gaze controls macroscopic events"
+        ],
+        "speculation": [
+          "Can this be scaled to human-sized objects or biological time-slowing?"
+        ]
+      },
+      "citations": [
+        "Physical Review A",
+        "Nature Physics",
+        "MIT Quantum Lab Reports"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-23T14:35:37.491Z"
     }
   ],
   "totalVideosPublished": 0,
