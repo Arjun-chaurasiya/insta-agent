@@ -1,25 +1,25 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-23T21:08:09.495Z
-**Trigger Mode:** `MANUAL_DISPATCH`
-**Target Workflow:** Autonomous 8-Hour StoryWeaver Hindi Story Agent
-**Target Run ID:** [#51437987887](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/51437987887)
+**Run Timestamp:** 2026-12-23T21:44:28.988Z
+**Trigger Mode:** `SCHEDULED_SCAN`
+**Target Workflow:** MysteryVerse Hindi Autonomous Mystery & Documentary Agent
+**Target Run ID:** [#51423790233](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/51423790233)
 
 ---
 
 ### 🔍 Failure Diagnosis
-- **Category:** `WORKFLOW_CONFIG`
-- **Summary:** The Google Veo generation failed because the environment lacks the necessary Google Cloud authentication setup, specifically needing to pass credentials to the Node.js runtime correctly.
-- **Root Cause:** The Google Veo/Vertex AI service requires proper authentication via the Google Cloud SDK, but the current implementation relies on environment variables while the gcloud environment in the workflow is not configured with the service account credentials. The error 'invalid_grant: account not found' during authentication indicates that the library is not locating the credentials correctly in the standard GCP environment path, or that the environment variables are not being mapped correctly to the Auth SDK provider. Since we are using google-auth-library, we should leverage the GOOGLE_APPLICATION_CREDENTIALS path or provide explicit auth via the SDK, but most importantly, ensure the workflow actually authenticates properly.
-- **Failed Step:** `Run StoryWeaver Hindi Story Agent`
+- **Category:** `RUNTIME_EXCEPTION`
+- **Summary:** The Google Cloud Auth library is failing to authenticate using the provided GCP_SA_KEY, causing the Video Generation request to hang and subsequently error out.
+- **Root Cause:** The Google Cloud authentication method in the MysteryVerse agent uses `GCP_SA_KEY` environment variable directly in a way that fails the `google-auth-library` requirement. The error 'invalid_grant: Invalid grant: account not found' and the `gcloud` warning indicate that the environment is lacking a valid service account credential file, and the application's internal library is attempting to look for credentials via gcloud CLI config rather than the provided JSON key. Additionally, the deprecation warning suggests the Google Auth library in use is outdated or configured incorrectly for the environment.
+- **Failed Step:** `Run MysteryVerse Hindi Agent`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
 - **Validation (Build & Tests):** ❌ FAILED
 - **Rerun Triggered:** ❌ NO
-- **Modified Files:** `.github/workflows/storyweaver-agent.yml`
+- **Modified Files:** `.github/workflows/mystery-agent.yml`
 
 ### 📋 Executive Details
-Diagnosed: The Google Veo generation failed because the environment lacks the necessary Google Cloud authentication setup, specifically needing to pass credentials to the Node.js runtime correctly.. Applied fixes to []. Rerun triggered: false.
+Diagnosed: The Google Cloud Auth library is failing to authenticate using the provided GCP_SA_KEY, causing the Video Generation request to hang and subsequently error out.. Applied fixes to []. Rerun triggered: false.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
