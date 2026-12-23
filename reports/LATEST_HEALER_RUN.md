@@ -1,25 +1,25 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-23T21:44:28.988Z
-**Trigger Mode:** `SCHEDULED_SCAN`
-**Target Workflow:** MysteryVerse Hindi Autonomous Mystery & Documentary Agent
-**Target Run ID:** [#51423790233](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/51423790233)
+**Run Timestamp:** 2026-12-23T22:42:46.879Z
+**Trigger Mode:** `MANUAL_DISPATCH`
+**Target Workflow:** Autonomous 6-Hour Kahani & Ramayana Story Agent
+**Target Run ID:** [#51455259231](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/51455259231)
 
 ---
 
 ### 🔍 Failure Diagnosis
 - **Category:** `RUNTIME_EXCEPTION`
-- **Summary:** The Google Cloud Auth library is failing to authenticate using the provided GCP_SA_KEY, causing the Video Generation request to hang and subsequently error out.
-- **Root Cause:** The Google Cloud authentication method in the MysteryVerse agent uses `GCP_SA_KEY` environment variable directly in a way that fails the `google-auth-library` requirement. The error 'invalid_grant: Invalid grant: account not found' and the `gcloud` warning indicate that the environment is lacking a valid service account credential file, and the application's internal library is attempting to look for credentials via gcloud CLI config rather than the provided JSON key. Additionally, the deprecation warning suggests the Google Auth library in use is outdated or configured incorrectly for the environment.
-- **Failed Step:** `Run MysteryVerse Hindi Agent`
+- **Summary:** The Google Cloud authentication in the story agent is attempting to manage gcloud CLI configuration manually rather than using the standard Google Auth library's application default credentials.
+- **Root Cause:** The Google Cloud authentication method in the codebase is outdated. It is using a local environment variable 'GCP_SA_KEY' which triggers a deprecation warning and fails when the Google Cloud SDK inside the container environment expects an active configuration or proper authentication path, specifically failing with 'invalid_grant: account not found' and 'You do not currently have an active account selected'. The code should rely on the standard Google Auth library's default credential loading instead of attempting to manual-configure gcloud CLI state in the execution environment.
+- **Failed Step:** `Run StoryWeaver Hindi Story Agent`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
 - **Validation (Build & Tests):** ❌ FAILED
 - **Rerun Triggered:** ❌ NO
-- **Modified Files:** `.github/workflows/mystery-agent.yml`
+- **Modified Files:** `src/story/ai-video-provider.js`, `.github/workflows/story-agent.yml`, `.github/workflows/story-agent.yml`
 
 ### 📋 Executive Details
-Diagnosed: The Google Cloud Auth library is failing to authenticate using the provided GCP_SA_KEY, causing the Video Generation request to hang and subsequently error out.. Applied fixes to []. Rerun triggered: false.
+Diagnosed: The Google Cloud authentication in the story agent is attempting to manage gcloud CLI configuration manually rather than using the standard Google Auth library's application default credentials.. Applied fixes to []. Rerun triggered: false.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
