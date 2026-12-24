@@ -1,5 +1,5 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-24T15:30:03.172Z
+**Run Timestamp:** 2026-12-24T15:32:38.469Z
 **Trigger Mode:** `MANUAL_DISPATCH`
 **Target Workflow:** Autonomous 8-Hour StoryWeaver Hindi Story Agent
 **Target Run ID:** [#51614721553](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/51614721553)
@@ -7,20 +7,19 @@
 ---
 
 ### 🔍 Failure Diagnosis
-- **Category:** `UNKNOWN`
-- **Summary:** No diagnosis generated
-- **Root Cause:** N/A
+- **Category:** `WORKFLOW_CONFIG`
+- **Summary:** The StoryWeaver agent workflow lacks a required Google Cloud authentication step to authorize the gcloud CLI for Google Veo API operations.
+- **Root Cause:** The GitHub Action workflow '.github/workflows/storyweaver-agent.yml' failed because it does not include an explicit authentication step for Google Cloud Platform. While GCP_SA_KEY is provided in the environment, the 'google-github-actions/auth' step is missing, which is required to authenticate the gcloud CLI and the Vertex AI/Google Veo SDK to resolve the 'account not found' and 'do not currently have an active account selected' errors.
 - **Failed Step:** `Run StoryWeaver Hindi Story Agent`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
-- **Validation (Build & Tests):** ✅ PASSED
-- **Rerun Triggered:** ✅ YES
-- **Modified Files:** None
+- **Validation (Build & Tests):** ❌ FAILED
+- **Rerun Triggered:** ❌ NO
+- **Modified Files:** `.github/workflows/storyweaver-agent.yml`
 
 ### 📋 Executive Details
-Transient external API/capacity failure detected (2026-12-24T15:28:17.2923770Z Loaded 4 distinct character scene illustrations for video.
-2026-12-24T15:28:17.2925685Z Adapting "जंगल का स्कूल" (target ...). Automatically triggered GitHub Actions rerun.
+Diagnosed: The StoryWeaver agent workflow lacks a required Google Cloud authentication step to authorize the gcloud CLI for Google Veo API operations.. Applied fixes to []. Rerun triggered: false.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
