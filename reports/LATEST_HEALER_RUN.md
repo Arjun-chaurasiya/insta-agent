@@ -1,5 +1,5 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-24T21:07:12.966Z
+**Run Timestamp:** 2026-12-24T21:09:54.982Z
 **Trigger Mode:** `MANUAL_DISPATCH`
 **Target Workflow:** Autonomous 8-Hour StoryWeaver Hindi Story Agent
 **Target Run ID:** [#51666511845](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/51666511845)
@@ -7,21 +7,19 @@
 ---
 
 ### 🔍 Failure Diagnosis
-- **Category:** `UNKNOWN`
-- **Summary:** No diagnosis generated
-- **Root Cause:** N/A
+- **Category:** `WORKFLOW_CONFIG`
+- **Summary:** The Google Veo video generation integration fails due to improper initialization of GCP credentials within the Node.js runtime environment.
+- **Root Cause:** The Google Cloud authentication method in the story agent code is using a deprecated credential loading mechanism that fails because it does not properly initialize using the Service Account key from the environment, leading to a gcloud authentication error in the headless environment.
 - **Failed Step:** `Run StoryWeaver Hindi Story Agent`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
-- **Validation (Build & Tests):** ✅ PASSED
-- **Rerun Triggered:** ✅ YES
-- **Modified Files:** None
+- **Validation (Build & Tests):** ❌ FAILED
+- **Rerun Triggered:** ❌ NO
+- **Modified Files:** `.github/workflows/storyweaver-agent.yml`, `.github/workflows/storyweaver-agent.yml`
 
 ### 📋 Executive Details
-Transient external API/capacity failure detected (2026-12-24T21:03:46.9514886Z [StoryAgent] ✓ Story adaptation successfully formulated via gemini-3.5-flash-lite!
-2026-12-24T21:03:46.9515438Z 
-2026-12-...). Automatically triggered GitHub Actions rerun.
+Diagnosed: The Google Veo video generation integration fails due to improper initialization of GCP credentials within the Node.js runtime environment.. Applied fixes to []. Rerun triggered: false.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
