@@ -21,7 +21,7 @@ Topic: "${topic}"
 Summary: "${summary}"
 
 Requirements:
-1. Hook 1 (CURIOSITY / VIBE-CHECK-FIRST): Use 'Unmeasurable Superiority' triggers (e.g., 'The one thing benchmarks didn't tell you about...') to signal insider knowledge. Prioritize 'personality metrics' and Shellvetica-style aesthetic superiority over raw specs. Frame technical findings as the 'vibe' that labs intentionally keep hidden from the public to maintain a curated, sterile narrative.
+1. Hook 1 (CURIOSITY / EFFICIENCY-PARADOX): Focus on the 'minimalist sovereignty' shift. Use triggers like '4.8GB changed everything' or 'No App Store Required' to emphasize extreme efficiency. Combine these with 'Unmeasurable Superiority' to contrast the bloated industry standard with the quiet, localized power of the project. Frame it as a return to the 'Software Wonderland' era, where breakthroughs happen locally rather than in massive, sterilized cloud-model labs.
 2. Hook 2 (SHOCK / CONTRARIAN): Attack the 'AI Safety' narrative. Frame standard model guardrails as intentional sabotage of the user's data sovereignty. Use provocative phrasing (e.g., 'Stop trusting black-box models') to position the current industry stance as a betrayal of transparency.
 3. Hook 3 (RELATABLE_POV): Present a 'Restoration of Power' POV. Focus on the emotional relief of switching to verifiable, local-first workflows. Frame the experience of encountering a refusal as a wake-up call to reclaim ownership of their data and creative process.
 
