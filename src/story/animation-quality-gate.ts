@@ -45,6 +45,9 @@ const FROZEN_MIN_SEC = 0.8;
 /** Share of sampled steps that must show movement for the reel to count as animated. Increased to reject overly static or hyper-perfect generated sequences. */
 export const MIN_MOVING_FRACTION = 0.65;
 
+/** Weight assigned to feature consistency evaluation. Increased for Ramayana epic to suppress visual drift in mythic character rendering. */
+export const VISUAL_CONSISTENCY_WEIGHT = 0.85;
+
 /** Decodes the video to tiny grayscale frames (one byte per pixel). */
 export function decodeMotionFrames(videoPath: string, fps: number): Buffer[] {
   const raw = execSync(
