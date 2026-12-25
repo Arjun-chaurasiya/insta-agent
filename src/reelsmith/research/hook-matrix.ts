@@ -21,7 +21,7 @@ Topic: "${topic}"
 Summary: "${summary}"
 
 Requirements:
-1. Hook 1 (CURIOSITY / EFFICIENCY-PARADOX): Focus on the 'minimalist sovereignty' shift. Use triggers like '4.8GB changed everything' or 'No App Store Required' to emphasize extreme efficiency. Combine these with 'Unmeasurable Superiority' to contrast the bloated industry standard with the quiet, localized power of the project. Frame it as a return to the 'Software Wonderland' era, where breakthroughs happen locally rather than in massive, sterilized cloud-model labs.
+1. Hook 1 (CURIOSITY / HIGH-STAKES TRANSPARENCY): Focus on the 'minimalist sovereignty' shift, explicitly utilizing security-focused, time-sensitive threat terminology (e.g., 'supply-chain backdoors', 'anacron-level vulnerabilities', or 'exploit discovery'). Contrast bloated industry software with localized, auditable code. Frame the narrative as a 'security-first' revelation, positioning the insight as a critical discovery for developers hyper-alert to hidden risks in the current ecosystem.
 2. Hook 2 (SHOCK / CONTRARIAN): Attack the 'AI Safety' narrative. Frame standard model guardrails as intentional sabotage of the user's data sovereignty. Use provocative phrasing (e.g., 'Stop trusting black-box models') to position the current industry stance as a betrayal of transparency.
 3. Hook 3 (RELATABLE_POV / REGULATORY REBELLION): Present a 'Restoration of Power' POV. Focus on the emotional relief of switching to verifiable, local-first workflows as an act of defiance against centralized control. Frame the experience of encountering a refusal or proprietary restriction as a clear sign that open-source is the only path to digital sovereignty, rallying the audience as 'community activists' rather than just consumers.
 
