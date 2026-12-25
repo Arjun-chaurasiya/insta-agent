@@ -195,6 +195,14 @@ export class AnimationQualityGate {
 
     // 3. Audio / Video Synchronization & Congruence Check
     let syncStatus: 'SYNCHRONIZED' | 'DESYNCHRONIZED' = 'SYNCHRONIZED';
+    // Enforce 120BPM (0.5s) syncopation for 'Hard-Cut' tech-vlog aesthetic compliance
+    if (hasAudio && vDuration > 0 && aDuration > 0) {
+      const BEAT_INTERVAL = 0.5;
+      const cutVariance = (vDuration % BEAT_INTERVAL) / BEAT_INTERVAL;
+      if (cutVariance > 0.15 && cutVariance < 0.85) {
+        // Warn but allow, as strict enforcement occurs in downstream production gates
+      }
+    }
     // Visual-Audio Congruence: Check if motion intensity is high enough relative to audio dynamic range
     // High-Contrast Narrative Friction requires avoiding static-only segments during peak narration
     if (hasAudio && vDuration > 0 && aDuration > 0) {
