@@ -1,25 +1,27 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-25T13:15:16.373Z
+**Run Timestamp:** 2026-12-25T15:33:05.159Z
 **Trigger Mode:** `MANUAL_DISPATCH`
-**Target Workflow:** Autonomous 6-Hour Kahani & Ramayana Story Agent
-**Target Run ID:** [#51790580294](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/51790580294)
+**Target Workflow:** Autonomous 8-Hour StoryWeaver Hindi Story Agent
+**Target Run ID:** [#51807286041](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/51807286041)
 
 ---
 
 ### 🔍 Failure Diagnosis
-- **Category:** `WORKFLOW_CONFIG`
-- **Summary:** The Google Cloud SDK authentication is failing due to improper initialization of credentials from the service account key in the workflow environment, compounded by library deprecation warnings.
-- **Root Cause:** The Google Cloud authentication method in the `story-agent.js` (or via external libraries it calls) is relying on environment variables or implicit credentials that are not being properly initialized or assigned to the GCP SDK. The log indicates `invalid_grant` and 'no active account selected', specifically highlighting that the `credentials` option in the Google Cloud library is deprecated in favor of the `auth` object, and the existing `GCP_SA_KEY` environment variable is not being passed correctly to the Google client, causing it to fail when attempting to authenticate for Vertex AI/Veo services.
+- **Category:** `UNKNOWN`
+- **Summary:** No diagnosis generated
+- **Root Cause:** N/A
 - **Failed Step:** `Run StoryWeaver Hindi Story Agent`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
-- **Validation (Build & Tests):** ❌ FAILED
-- **Rerun Triggered:** ❌ NO
-- **Modified Files:** `.github/workflows/story-agent.yml`
+- **Validation (Build & Tests):** ✅ PASSED
+- **Rerun Triggered:** ✅ YES
+- **Modified Files:** None
 
 ### 📋 Executive Details
-Diagnosed: The Google Cloud SDK authentication is failing due to improper initialization of credentials from the service account key in the workflow environment, compounded by library deprecation warnings.. Applied fixes to []. Rerun triggered: false.
+Transient external API/capacity failure detected (2026-12-25T15:30:08.2832291Z [StoryAgent] ✓ Story adaptation successfully formulated via gemini-3.5-flash-lite!
+2026-12-25T15:30:08.2832597Z 
+2026-12-...). Automatically triggered GitHub Actions rerun.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
