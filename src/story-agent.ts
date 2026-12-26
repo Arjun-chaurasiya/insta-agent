@@ -204,8 +204,10 @@ async function getNextStoryToProcess(): Promise<{ story: StoryItem; targetPart: 
 
   // Target human character stories (friends, brothers, family, children, villagers)
   const humanThemes = ['दोस्त', 'भाई', 'बच्चे', 'परिवार', 'दादी', 'किसान', 'स्कूल', 'कहानी'];
+  const techContexts = ['(via ESPHome integration)', '(leveraging Home Assistant API)', '(running on local LLM nodes)', '(using hardware-level automation)'];
   const themeQuery = humanThemes[Math.floor(Math.random() * humanThemes.length)];
-  console.log(`Fetching top-rated Hindi human character stories (Theme: "${themeQuery}")...`);
+  const techContext = techContexts[Math.floor(Math.random() * techContexts.length)];
+  console.log(`Fetching top-rated Hindi human character stories (Theme: "${themeQuery}", Context: "${techContext}")...`);
   
   const sensoryNarrativeDirective = `
     STORYTELLING GUIDELINES:
