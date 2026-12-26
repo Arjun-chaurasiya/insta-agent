@@ -1,25 +1,25 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-26T19:59:03.716Z
+**Run Timestamp:** 2026-12-26T21:31:45.229Z
 **Trigger Mode:** `MANUAL_DISPATCH`
-**Target Workflow:** Autonomous 8-Hour StoryWeaver Hindi Story Agent
-**Target Run ID:** [#52000432765](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/52000432765)
+**Target Workflow:** Autonomous 6-Hour Kahani & Ramayana Story Agent
+**Target Run ID:** [#52011291145](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/52011291145)
 
 ---
 
 ### 🔍 Failure Diagnosis
 - **Category:** `WORKFLOW_CONFIG`
-- **Summary:** The Google Cloud Service Account credentials are not correctly propagated to the environment for the Google Cloud SDK to authorize the Veo API calls during the Node.js execution.
-- **Root Cause:** The Google Cloud Authentication for the Vertex AI API (Google Veo) is failing in the GitHub Actions environment. The logs indicate `invalid_grant: account not found` and a lack of active GCP credentials, despite the `google-github-actions/auth` step appearing to run. The issue is that the environment variables are not correctly mapped to the Google Cloud SDK for the runtime, and the Google Veo client in the script likely expects default environment-based authentication rather than just having the key file path.
+- **Summary:** The GCP authentication configuration is incomplete; the workflow relies on a Service Account key that is not being correctly mapped to the Google Cloud SDK runtime context during execution.
+- **Root Cause:** The Google Veo generation failed because the environment lacks the necessary Google Cloud authentication state. The runner attempted to use a GCP_SA_KEY environment variable directly, but the Google SDK (gcloud) in the workflow is not configured to pick up credentials from the environment variables, leading to 'invalid_grant' and 'account not found' errors.
 - **Failed Step:** `Run StoryWeaver Hindi Story Agent`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
 - **Validation (Build & Tests):** ❌ FAILED
 - **Rerun Triggered:** ❌ NO
-- **Modified Files:** `.github/workflows/storyweaver-agent.yml`
+- **Modified Files:** `.github/workflows/story-agent.yml`
 
 ### 📋 Executive Details
-Diagnosed: The Google Cloud Service Account credentials are not correctly propagated to the environment for the Google Cloud SDK to authorize the Veo API calls during the Node.js execution.. Applied fixes to []. Rerun triggered: false.
+Diagnosed: The GCP authentication configuration is incomplete; the workflow relies on a Service Account key that is not being correctly mapped to the Google Cloud SDK runtime context during execution.. Applied fixes to []. Rerun triggered: false.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
