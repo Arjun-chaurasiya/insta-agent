@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-26T13:56:14.315Z",
+  "lastUpdated": "2026-12-26T18:43:39.751Z",
   "channelMode": "AUTOPILOT",
   "publishedTopics": [],
   "plannedTopics": [
@@ -1124,6 +1124,47 @@
       ],
       "status": "PLANNED",
       "discoveredAt": "2026-12-26T13:56:14.313Z"
+    },
+    {
+      "id": "topic_1798310619750_quj1f",
+      "title": "Magnetars: The Universe’s Most Violent Magnets",
+      "headline": "एक चुंबक जो आपकी यादें मिटा सकता है! 🧲💥",
+      "category": "SPACE",
+      "curiosityScore": 94,
+      "audienceRelevanceScore": 88,
+      "uniquenessScore": 91,
+      "factualReliabilityScore": 99,
+      "storytellingPotentialScore": 97,
+      "visualGenerationScore": 98,
+      "trendRelevanceScore": 82,
+      "totalScore": 94,
+      "hookConcept": "अगर पृथ्वी के पास एक मैग्नेटर आ जाए, तो यह हमारे ग्रह के सभी क्रेडिट कार्ड्स का डेटा ही नहीं, बल्कि हमारे शरीर के अणुओं को भी नष्ट कर देगा!",
+      "whyItStopsTheScroll": "It uses 'Existential Threat' psychology. It’s a grounded, high-energy physics topic that feels like science fiction but is scientifically verified, creating a sense of awe and danger.",
+      "factCheck": {
+        "verifiedFacts": [
+          "Magnetars have magnetic fields 100 trillion times stronger than Earth's",
+          "They are a type of neutron star with extreme decay energy"
+        ],
+        "scientificTheories": [
+          "Magnetic field generation via the dynamo effect during star birth",
+          "Starquakes causing massive gamma-ray flares"
+        ],
+        "historicalInterpretations": [
+          "N/A"
+        ],
+        "unverifiedClaims": [
+          "Magnetars are the source of all Fast Radio Bursts (FRBs)"
+        ],
+        "speculation": [
+          "Impact of magnetar flares on the Earth's ionosphere in the distant past"
+        ]
+      },
+      "citations": [
+        "NASA Goddard Space Flight Center",
+        "Nature Physics Journal"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-26T18:43:39.750Z"
     }
   ],
   "totalVideosPublished": 0,
