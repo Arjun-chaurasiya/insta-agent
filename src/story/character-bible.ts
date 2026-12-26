@@ -91,6 +91,11 @@ Create a comprehensive Character Bible with 1 to 3 characters.
 Define exact visual features (hair, skin tone, clothing colors, outfit, accessories) so that any AI video generation model (Veo, Wan2.1, Kling, Luma) generates identical, recognizable characters across every scene.
 Rules: Name colours in plain words (e.g. "saffron orange"), never hex codes. Keep it stylised 3D Pixar/Unreal CGI animation, never photorealistic live action.
 
+Constraint-Boundary Protocols (Strictly enforce these to avoid narrative drift):
+- PROHIBITED: Abstract metaphors, illogical emotional shifts, or character-breaking behavior.
+- MANDATORY: Characters must maintain fixed, canonical personality traits during climactic scenes.
+- BOUNDARY: Maintain narrative focus strictly on the provided character bible entries; reject any divergence into non-canonical plot holes or hallucinations.
+
 Return strictly valid JSON:
 {
   "storyTheme": "Atmospheric 3D cinematic setting, e.g. Vibrant ancient Indian realm with golden hour sunbeams and volumetric dust motes",
