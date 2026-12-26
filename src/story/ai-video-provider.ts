@@ -48,16 +48,16 @@ export interface AIVideoProvider {
 // ---------------------------------------------------------
 export const VISUAL_STYLES = {
   TECH: 'Cinematic photoreal 3D CGI, Unreal Engine 5 aesthetic, Kinetic Realism, 1980s register-level circuitry, glowing logic gates, schematic wireframes, macro-lens micro-soldering detail, aggressive high-speed whip-pans, rapid-cut structural changes, Octane ray-traced reflections, 35mm anamorphic prime lens, cinematic technical grit, high-contrast lighting, deep shadows, rich physical textures, atmospheric haze',
-  STORY: 'Stylised 3D animated cinematic feature film, vibrant rich colours, dynamic kinetic framing, soft subsurface scattering, atmospheric cinematic lighting, shallow depth of field, expressive character fidelity',
+  STORY: 'Experiential fiction, first-person witness perspective, photorealistic cinematic realism, raw physical textures, atmospheric volumetric lighting, emotional micro-expressions, shallow depth of field, immersive spiritual gravitas, subtle light rays, high-fidelity skin rendering, grounded epic storytelling',
   MYSTERY: 'Photorealistic live-action documentary footage, Kinetic Realism, sharp high-frequency camera movement, natural physically accurate light, cinematic shallow depth of field, rich contrast with deep shadows, real-world textures',
 };
 
 export const BASE_NEGATIVE_PROMPT =
-  'on-screen text, captions, subtitles, letters, words, typography, logos, watermark, timestamp, slideshow, static image, flat 2D drawing, anime, cartoon, sketch, cel-shading, blurry, low resolution, noisy, grain, oversaturated neon, distorted face, disfigured eyes, bad anatomy, deformed fingers, extra limbs, amputee, jittery camera, jump cut';
+  'on-screen text, captions, subtitles, letters, words, typography, logos, watermark, timestamp, slideshow, static image, flat 2D drawing, anime, cartoon, sketch, cel-shading, blurry, low resolution, noisy, grain, oversaturated neon, distorted face, disfigured eyes, bad anatomy, deformed fingers, extra limbs, amputee, jittery camera, jump cut, polished artificial look, plastic skin';
 
 /** Instructions given to any LLM that writes a visual prompt for the video model. */
 export const VISUAL_PROMPT_RULES =
-  'Write each visual prompt as one English paragraph of at most 80 words, in this order: subject, action, setting, camera move, lighting. Describe only what the camera sees. Never include on-screen text, captions, quoted dialogue, logos or brand names. Do not mention aspect ratio, resolution or render engines (the pipeline adds style).';
+  'Write each visual prompt as one English paragraph of at most 80 words, in this order: subject, emotional micro-expression, setting, eyewitness camera angle, atmospheric lighting. Describe only what the camera sees. Never include on-screen text, captions, quoted dialogue, logos or brand names. Do not mention aspect ratio, resolution or render engines (the pipeline adds style).';
 
 const VIDEO_PROMPT_MAX_CHARS = 1500;
 
