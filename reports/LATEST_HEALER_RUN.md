@@ -1,25 +1,25 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-26T04:58:38.119Z
-**Trigger Mode:** `MANUAL_DISPATCH`
-**Target Workflow:** Autonomous 6-Hour Kahani & Ramayana Story Agent
-**Target Run ID:** [#51899557991](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/51899557991)
+**Run Timestamp:** 2026-12-26T08:01:33.877Z
+**Trigger Mode:** `SCHEDULED_SCAN`
+
+
 
 ---
 
 ### 🔍 Failure Diagnosis
-- **Category:** `WORKFLOW_CONFIG`
-- **Summary:** The Google Veo provider is failing to authenticate due to deprecated credentials usage and lack of properly initialized gcloud environment variables in the workflow context.
-- **Root Cause:** The Google Cloud authentication method is outdated and failing in the CI environment due to 'Invalid grant' and 'account not found'. The Google Veo provider is incorrectly attempting to authenticate via a legacy approach that does not work with the current Service Account JSON strategy, while the runner environment is missing the necessary gcloud configuration to handle the authentication context for Vertex AI SDKs.
-- **Failed Step:** `Run StoryWeaver Hindi Story Agent`
+- **Category:** `UNKNOWN`
+- **Summary:** No diagnosis generated
+- **Root Cause:** N/A
+- **Failed Step:** `Unknown`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
-- **Validation (Build & Tests):** ❌ FAILED
+- **Validation (Build & Tests):** ✅ PASSED
 - **Rerun Triggered:** ❌ NO
-- **Modified Files:** `.github/workflows/story-agent.yml`
+- **Modified Files:** None
 
 ### 📋 Executive Details
-Diagnosed: The Google Veo provider is failing to authenticate due to deprecated credentials usage and lack of properly initialized gcloud environment variables in the workflow context.. Applied fixes to []. Rerun triggered: false.
+Hourly health check: Zero unhealed failed workflows in repository.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
