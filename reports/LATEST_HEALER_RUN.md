@@ -1,25 +1,25 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-26T10:27:28.708Z
+**Run Timestamp:** 2026-12-26T14:45:45.442Z
 **Trigger Mode:** `MANUAL_DISPATCH`
-**Target Workflow:** Daily Instagram News Agent
-**Target Run ID:** [#51934427058](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/51934427058)
+**Target Workflow:** Autonomous 8-Hour StoryWeaver Hindi Story Agent
+**Target Run ID:** [#51962837132](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/51962837132)
 
 ---
 
 ### 🔍 Failure Diagnosis
 - **Category:** `RUNTIME_EXCEPTION`
-- **Summary:** The Google Cloud authentication in the Node.js runtime is failing because the Google Cloud SDK is looking for local credentials that are not configured, rather than using the provided service account credentials directly in the application code.
-- **Root Cause:** The Google Cloud authentication method in the application uses a hardcoded reference to 'GCP_SA_KEY' environment variable and attempts to interact with gcloud CLI, which is not authenticated in the execution context of the node script, leading to an 'invalid_grant' error and missing credentials.
-- **Failed Step:** `Run Instagram News Agent`
+- **Summary:** The Google Cloud authentication fails during the AI video generation step because the GCP_SA_KEY provided is either malformed, missing, or improperly initialized for the Google Auth library.
+- **Root Cause:** The Google Veo generation service is failing due to an invalid GCP service account credential configuration or missing environment variables within the runtime environment of the agent. Specifically, the error 'invalid_grant: Invalid grant: account not found' and the warning regarding the deprecated 'credentials' option indicate that the Google Auth library is failing to correctly authenticate the request, likely due to an improperly parsed or missing GCP_SA_KEY secret in the active execution context.
+- **Failed Step:** `Run StoryWeaver Hindi Story Agent`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
 - **Validation (Build & Tests):** ❌ FAILED
 - **Rerun Triggered:** ❌ NO
-- **Modified Files:** `src/story/ai-video-provider.js`, `src/story/ai-video-provider.js`
+- **Modified Files:** `.github/workflows/storyweaver-agent.yml`
 
 ### 📋 Executive Details
-Diagnosed: The Google Cloud authentication in the Node.js runtime is failing because the Google Cloud SDK is looking for local credentials that are not configured, rather than using the provided service account credentials directly in the application code.. Applied fixes to []. Rerun triggered: false.
+Diagnosed: The Google Cloud authentication fails during the AI video generation step because the GCP_SA_KEY provided is either malformed, missing, or improperly initialized for the Google Auth library.. Applied fixes to []. Rerun triggered: false.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
