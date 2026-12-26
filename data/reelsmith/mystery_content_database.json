@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-25T19:41:21.868Z",
+  "lastUpdated": "2026-12-26T13:56:14.315Z",
   "channelMode": "AUTOPILOT",
   "publishedTopics": [],
   "plannedTopics": [
@@ -1083,6 +1083,47 @@
       ],
       "status": "PLANNED",
       "discoveredAt": "2026-12-23T19:52:52.457Z"
+    },
+    {
+      "id": "topic_1798293374313_lsb8b",
+      "title": "The Magnetar Mystery: Stars That Can Erase Memory",
+      "headline": "ये तारे पलक झपकते ही पृथ्वी की तकनीक मिटा सकते हैं! 🧲",
+      "category": "SPACE",
+      "curiosityScore": 92,
+      "audienceRelevanceScore": 94,
+      "uniquenessScore": 88,
+      "factualReliabilityScore": 97,
+      "storytellingPotentialScore": 95,
+      "visualGenerationScore": 98,
+      "trendRelevanceScore": 90,
+      "totalScore": 93,
+      "hookConcept": "एक चम्मच मैग्नेटार का वजन 1 बिलियन टन होता है, और अगर यह पृथ्वी के पास आ जाए, तो यह हमारे ग्रह के चुंबकीय क्षेत्र को ही बदल देगा।",
+      "whyItStopsTheScroll": "It combines extreme physics with a 'threat' scenario. People are naturally drawn to high-energy, high-stakes astronomical objects that defy the laws of common experience.",
+      "factCheck": {
+        "verifiedFacts": [
+          "Magnetars have magnetic fields 1,000 trillion times stronger than Earth's",
+          "They are a type of neutron star"
+        ],
+        "scientificTheories": [
+          "The 'Starquake' theory explaining how magnetic field shifts cause gamma-ray bursts",
+          "Magnetic decay as a power source"
+        ],
+        "historicalInterpretations": [
+          "N/A"
+        ],
+        "unverifiedClaims": [
+          "The idea that they can affect human brain activity from thousands of light-years away"
+        ],
+        "speculation": [
+          "Potential for magnetars to trigger extinction-level events if one were within 10 light-years"
+        ]
+      },
+      "citations": [
+        "Nature Astronomy",
+        "ESA Science & Technology"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-26T13:56:14.313Z"
     }
   ],
   "totalVideosPublished": 0,
