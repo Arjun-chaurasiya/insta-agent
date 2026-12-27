@@ -1,25 +1,25 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-27T18:33:19.902Z
+**Run Timestamp:** 2026-12-27T20:27:00.695Z
 **Trigger Mode:** `MANUAL_DISPATCH`
-**Target Workflow:** Daily Instagram News Agent
-**Target Run ID:** [#52152868787](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/52152868787)
+**Target Workflow:** Autonomous 8-Hour StoryWeaver Hindi Story Agent
+**Target Run ID:** [#52166465969](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/52166465969)
 
 ---
 
 ### 🔍 Failure Diagnosis
 - **Category:** `WORKFLOW_CONFIG`
-- **Summary:** The application code fails to authenticate with GCP services because the gcloud CLI on the runner lacks an active account, and the code relies on deprecated credential patterns.
-- **Root Cause:** The Google Cloud authentication method in the application code is attempting to use legacy `credentials` (which are likely being sourced via environment variables or gcloud CLI state) while the environment environment indicates the gcloud CLI on the runner is unauthenticated, leading to 'invalid_grant' and missing configuration file errors.
-- **Failed Step:** `Run Instagram News Agent`
+- **Summary:** The Google Cloud authentication method is failing due to manual key handling conflict with the GitHub Actions environment authentication.
+- **Root Cause:** The Google Veo/Vertex AI service execution in the StoryWeaver agent is failing because the environment lacks authenticated Google Cloud credentials. Although the workflow authenticates via `google-github-actions/auth`, the Node.js application is attempting to use a local legacy `GCP_SA_KEY` environment variable/JSON key logic that is either misconfigured or inaccessible. The error `invalid_grant: account not found` confirms the credentials being loaded from the environment variable are invalid, and the `gcloud` CLI warning indicates no active auth account is set in the shell session. Since `google-github-actions/auth` automatically handles ADC (Application Default Credentials), the application should rely on the environment's existing authentication rather than manually processing a key.
+- **Failed Step:** `Run StoryWeaver Hindi Story Agent`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
 - **Validation (Build & Tests):** ❌ FAILED
 - **Rerun Triggered:** ❌ NO
-- **Modified Files:** `.github/workflows/insta-news-agent.yml`, `.github/workflows/insta-news-agent.yml`
+- **Modified Files:** `.github/workflows/storyweaver-agent.yml`
 
 ### 📋 Executive Details
-Diagnosed: The application code fails to authenticate with GCP services because the gcloud CLI on the runner lacks an active account, and the code relies on deprecated credential patterns.. Applied fixes to []. Rerun triggered: false.
+Diagnosed: The Google Cloud authentication method is failing due to manual key handling conflict with the GitHub Actions environment authentication.. Applied fixes to []. Rerun triggered: false.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
