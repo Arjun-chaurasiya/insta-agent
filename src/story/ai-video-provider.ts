@@ -57,7 +57,7 @@ export const BASE_NEGATIVE_PROMPT =
 
 /** Instructions given to any LLM that writes a visual prompt for the video model. */
 export const VISUAL_PROMPT_RULES =
-  'Write each visual prompt as one English paragraph of at most 80 words, in this order: subject, emotional micro-expression, setting, eyewitness camera angle, atmospheric lighting. Describe only what the camera sees. Never include on-screen text, captions, quoted dialogue, logos or brand names. Do not mention aspect ratio, resolution or render engines (the pipeline adds style).';
+  'Write each visual prompt as one English paragraph of at most 70 words, focusing on high-density information delivery. Prioritize layers of visual detail (textures, micro-expressions, spatial depth) over empty cinematic filler. Order: core subject, nuanced emotional state, complex environmental context, and precise camera angle. Describe only what the camera sees. Never include on-screen text, captions, dialogue, logos or brand names. Do not mention aspect ratio, resolution or render engines.'
 
 const VIDEO_PROMPT_MAX_CHARS = 1500;
 
