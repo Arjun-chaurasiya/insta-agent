@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-26T18:43:39.751Z",
+  "lastUpdated": "2026-12-27T14:09:48.152Z",
   "channelMode": "AUTOPILOT",
   "publishedTopics": [],
   "plannedTopics": [
@@ -1165,6 +1165,47 @@
       ],
       "status": "PLANNED",
       "discoveredAt": "2026-12-26T18:43:39.750Z"
+    },
+    {
+      "id": "topic_1798380588151_z57b8",
+      "title": "The Memory of Water: Quantum Biology Mysteries",
+      "headline": "क्या पानी की अपनी याददाश्त होती है? 💧🧠",
+      "category": "DARK_FACTS",
+      "curiosityScore": 90,
+      "audienceRelevanceScore": 92,
+      "uniquenessScore": 89,
+      "factualReliabilityScore": 85,
+      "storytellingPotentialScore": 95,
+      "visualGenerationScore": 90,
+      "trendRelevanceScore": 88,
+      "totalScore": 90,
+      "hookConcept": "विज्ञान कहता है कि पानी निर्जीव है, लेकिन क्वांटम स्तर पर पानी के अणुओं का व्यवहार वैज्ञानिकों को हैरान कर रहा है।",
+      "whyItStopsTheScroll": "It challenges the basic perception of a substance we interact with every second, bridging the gap between mainstream chemistry and controversial quantum biology.",
+      "factCheck": {
+        "verifiedFacts": [
+          "Water molecules form hydrogen-bonded networks that reorganize in femtoseconds.",
+          "The Mpemba effect (hot water freezing faster than cold) remains a subject of active research."
+        ],
+        "scientificTheories": [
+          "Quantum coherence in biological systems (water's role in protein folding).",
+          "Dipole alignment of water molecules in magnetic fields."
+        ],
+        "historicalInterpretations": [
+          "Historical 'homeopathy' claims based on 'water memory' remain scientifically discredited."
+        ],
+        "unverifiedClaims": [
+          "The idea that water can 'record' information like a tape recorder (pseudoscientific interpretation of Benveniste’s experiments)."
+        ],
+        "speculation": [
+          "Could water act as a quantum computer processor in living organisms?"
+        ]
+      },
+      "citations": [
+        "Journal of Physical Chemistry B",
+        "Max Planck Institute for the Structure and Dynamics of Matter"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-27T14:09:48.151Z"
     }
   ],
   "totalVideosPublished": 0,
