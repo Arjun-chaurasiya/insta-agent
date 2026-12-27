@@ -48,7 +48,7 @@ export interface AIVideoProvider {
 // ---------------------------------------------------------
 export const VISUAL_STYLES = {
   TECH: 'Cinematic photoreal 3D CGI, Unreal Engine 5 aesthetic, Kinetic Realism, 1980s register-level circuitry, dithered-retro aesthetic, bitmap halftone patterns, 1991 Windows NT inspired visual noise, glowing logic gates, schematic wireframes, code-flow visualization, macro-lens micro-soldering detail, aggressive high-speed whip-pans, rapid-cut structural changes, Octane ray-traced reflections, 35mm anamorphic prime lens, cinematic technical grit, high-contrast lighting, deep shadows, rich physical textures, atmospheric haze',
-  STORY: 'Experiential fiction, first-person witness perspective, photorealistic cinematic realism, recursive symmetry, raw physical textures, atmospheric volumetric lighting, emotional micro-expressions, shallow depth of field, immersive spiritual gravitas, subtle light rays, high-fidelity skin rendering, grounded epic storytelling',
+  STORY: 'Experiential fiction, first-person witness perspective, cinematic macro-detail, path-traced lighting, physically accurate light-path simulation, raytraced reflections, microscopic surface textures, deep cinematic depth of field, emotional micro-expressions, immersive spiritual gravitas, volumetric light shafts, high-fidelity skin rendering with subsurface scattering, grounded epic storytelling',
   MYSTERY: 'Photorealistic live-action documentary footage, Kinetic Realism, sharp high-frequency camera movement, natural physically accurate light, cinematic shallow depth of field, rich contrast with deep shadows, real-world textures',
 };
 
