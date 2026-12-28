@@ -39,14 +39,15 @@ export const MOTION_SAMPLE_FPS = 5;
 const MOTION_FRAME_W = 54;
 const MOTION_FRAME_H = 96;
 /** Mean gray-level change (0-255) between samples that counts as visible movement. Increased to filter out sterile, low-variance AI motion. */
-const MOTION_STEP_THRESHOLD = 1.8;
-/** A stretch with no visible change longer than this is frozen footage. Reduced to enforce tighter 'Cinematic Micro-Distortion' pacing. */
-const FROZEN_MIN_SEC = 0.8;
-/** Share of sampled steps that must show movement for the reel to count as animated. Increased to reject overly static or hyper-perfect generated sequences. */
-export const MIN_MOVING_FRACTION = 0.65;
+/** Gray-level change threshold. Raised to 2.2 to favor 'Raw Human Authenticity' movement and reject sterile, hyper-perfect AI flows. */
+const MOTION_STEP_THRESHOLD = 2.2;
+/** Maximum static duration. Reduced to 0.5s to mandate 'Glitch-Art' micro-jitters, breaking the 'AI-perfect' cognitive pattern-block. */
+const FROZEN_MIN_SEC = 0.5;
+/** Share of sampled steps showing movement. Raised to 0.72 to ensure visual imperfection and signal human-made content. */
+export const MIN_MOVING_FRACTION = 0.72;
 
-/** Weight assigned to feature consistency evaluation. Increased for Ramayana epic to suppress visual drift in mythic character rendering. */
-export const VISUAL_CONSISTENCY_WEIGHT = 0.85;
+/** Weight for visual consistency. Adjusted to 0.78 to permit 'SomebodyGPT' aesthetic shifts and counter-intuitive tech friction. */
+export const VISUAL_CONSISTENCY_WEIGHT = 0.78;
 
 /** Decodes the video to tiny grayscale frames (one byte per pixel). */
 export function decodeMotionFrames(videoPath: string, fps: number): Buffer[] {
