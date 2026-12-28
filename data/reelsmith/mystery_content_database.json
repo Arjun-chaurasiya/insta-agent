@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-27T18:46:35.868Z",
+  "lastUpdated": "2026-12-28T17:48:53.753Z",
   "channelMode": "AUTOPILOT",
   "publishedTopics": [],
   "plannedTopics": [
@@ -1206,6 +1206,46 @@
       ],
       "status": "PLANNED",
       "discoveredAt": "2026-12-27T14:09:48.151Z"
+    },
+    {
+      "id": "topic_1798480133751_234kf",
+      "title": "The Boötes Void: The Universe's Great Empty",
+      "headline": "क्या ब्रह्मांड का एक हिस्सा गायब हो रहा है? 🌌🔭",
+      "category": "SPACE",
+      "curiosityScore": 96,
+      "audienceRelevanceScore": 88,
+      "uniquenessScore": 95,
+      "factualReliabilityScore": 98,
+      "storytellingPotentialScore": 95,
+      "visualGenerationScore": 92,
+      "trendRelevanceScore": 85,
+      "totalScore": 94,
+      "hookConcept": "कल्पना कीजिए एक ऐसी जगह की जहाँ 25 करोड़ प्रकाश वर्ष तक कुछ भी नहीं है—न तारे, न ग्रह, न ही कोई आकाशगंगा।",
+      "whyItStopsTheScroll": "The psychological 'horror of the void' combined with the sheer scale of the anomaly triggers existential curiosity about the architecture of our universe.",
+      "factCheck": {
+        "verifiedFacts": [
+          "The Boötes Void is a spherical region approx 250 million light-years in diameter",
+          "Contains only about 60 galaxies compared to the thousands expected in such a volume"
+        ],
+        "scientificTheories": [
+          "The 'Merging Theory' suggests the void was formed by the merging of smaller voids over billions of years"
+        ],
+        "historicalInterpretations": [
+          "N/A"
+        ],
+        "unverifiedClaims": [
+          "Many online myths suggest it is an artificial 'super-structure' built by advanced civilizations"
+        ],
+        "speculation": [
+          "Dark energy fluctuations or primordial cosmic bubbles"
+        ]
+      },
+      "citations": [
+        "NASA Goddard Space Flight Center",
+        "Journal of the Royal Astronomical Society"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-28T17:48:53.751Z"
     }
   ],
   "totalVideosPublished": 0,
