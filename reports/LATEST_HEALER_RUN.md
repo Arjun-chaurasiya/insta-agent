@@ -1,25 +1,25 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-28T23:28:41.248Z
+**Run Timestamp:** 2026-12-29T01:36:04.259Z
 **Trigger Mode:** `MANUAL_DISPATCH`
-**Target Workflow:** Daily Instagram News Agent
-**Target Run ID:** [#52408222959](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/52408222959)
+**Target Workflow:** Autonomous 6-Hour Kahani & Ramayana Story Agent
+**Target Run ID:** [#52425934273](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/52425934273)
 
 ---
 
 ### 🔍 Failure Diagnosis
-- **Category:** `RUNTIME_EXCEPTION`
-- **Summary:** The Google Cloud authentication is misconfigured in the environment, causing the GoogleVeo provider to fail when attempting to authenticate via CLI/gcloud instead of using the provided service account credentials directly.
-- **Root Cause:** The Google Cloud Authentication for the 'GoogleVeo' video provider is failing because it expects a local file-based configuration or explicit auth object in the environment. The error 'invalid_grant: account not found' and 'You do not currently have an active account selected' indicate that while the runner has the JSON key in memory, it is not being properly consumed or mapped by the Google Auth library in the source code. Specifically, the runtime expects credentials to be pointed to by GOOGLE_APPLICATION_CREDENTIALS or correctly initialized via the 'auth' object, which is failing for the specific 'gcloud' CLI calls invoked by the video provider logic.
-- **Failed Step:** `Run Instagram News Agent`
+- **Category:** `WORKFLOW_CONFIG`
+- **Summary:** The Google Auth library in the Node.js runtime is failing to authenticate because it is not explicitly pointed to the service account key provided by the CI/CD secret, despite the secret being available in the environment.
+- **Root Cause:** The Google Cloud authentication via 'GCP_SA_KEY' is failing because the Google Cloud SDK inside the GitHub Actions runner environment expects either an active configuration or a properly initialized Auth object. The specific error 'Could not obtain Google Cloud access token' coupled with 'account not found' indicates that the Google Auth library is attempting to find a local gcloud config/environment that isn't fully set up for the 'google-auth-library' client, or the credentials file provided by the environment variable isn't being explicitly picked up by the Node.js process.
+- **Failed Step:** `Run StoryWeaver Hindi Story Agent`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
 - **Validation (Build & Tests):** ❌ FAILED
 - **Rerun Triggered:** ❌ NO
-- **Modified Files:** `.github/workflows/insta-news-agent.yml`, `.github/workflows/insta-news-agent.yml`
+- **Modified Files:** `.github/workflows/story-agent.yml`
 
 ### 📋 Executive Details
-Diagnosed: The Google Cloud authentication is misconfigured in the environment, causing the GoogleVeo provider to fail when attempting to authenticate via CLI/gcloud instead of using the provided service account credentials directly.. Applied fixes to []. Rerun triggered: false.
+Diagnosed: The Google Auth library in the Node.js runtime is failing to authenticate because it is not explicitly pointed to the service account key provided by the CI/CD secret, despite the secret being available in the environment.. Applied fixes to []. Rerun triggered: false.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
