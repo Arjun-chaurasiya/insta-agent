@@ -1,25 +1,28 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-29T20:54:05.944Z
+**Run Timestamp:** 2026-12-29T23:14:27.627Z
 **Trigger Mode:** `MANUAL_DISPATCH`
-**Target Workflow:** Daily Instagram News Agent
-**Target Run ID:** [#52611405840](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/52611405840)
+**Target Workflow:** Autonomous 6-Hour Kahani & Ramayana Story Agent
+**Target Run ID:** [#52634346199](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/52634346199)
 
 ---
 
 ### 🔍 Failure Diagnosis
-- **Category:** `WORKFLOW_CONFIG`
-- **Summary:** The workflow fails to properly authenticate the Google Cloud environment for the `gcloud` CLI, causing token generation errors during video production.
-- **Root Cause:** The Google Cloud authentication via 'GCP_SA_KEY' failed with 'Invalid grant: account not found' because the application is attempting to use the deprecated `credentials` property in the Google client library while the environment lacks proper `gcloud` CLI configuration for the runtime user. The error message indicates the service account key is being processed, but the underlying SDK is looking for a local configuration file that hasn't been initialized via `gcloud auth activate-service-account`.
-- **Failed Step:** `Run Instagram News Agent`
+- **Category:** `UNKNOWN`
+- **Summary:** No diagnosis generated
+- **Root Cause:** N/A
+- **Failed Step:** `Run StoryWeaver Hindi Story Agent`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
-- **Validation (Build & Tests):** ❌ FAILED
-- **Rerun Triggered:** ❌ NO
-- **Modified Files:** `.github/workflows/insta-news-agent.yml`
+- **Validation (Build & Tests):** ✅ PASSED
+- **Rerun Triggered:** ✅ YES
+- **Modified Files:** None
 
 ### 📋 Executive Details
-Diagnosed: The workflow fails to properly authenticate the Google Cloud environment for the `gcloud` CLI, causing token generation errors during video production.. Applied fixes to []. Rerun triggered: false.
+Transient external API/capacity failure detected (2026-12-29T23:12:14.2871354Z ##[endgroup]
+2026-12-29T23:12:14.3559530Z 
+2026-12-29T23:12:14.3559899Z > insta-news-agent@1.0.0 start:story
+2026-12-29T2...). Automatically triggered GitHub Actions rerun.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
