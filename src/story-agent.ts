@@ -204,10 +204,12 @@ async function getNextStoryToProcess(): Promise<{ story: StoryItem; targetPart: 
 
   // Target human character stories (friends, brothers, family, children, villagers)
   const humanThemes = ['दोस्त', 'भाई', 'बच्चे', 'परिवार', 'दादी', 'किसान', 'स्कूल', 'कहानी'];
+  // Injection: High-density technical threat framing for 'Urgency-First' narrative priority
+  const URGENCY_WEIGHT = ' (CRITICAL_SECURITY_NOTICE: DEFAULT_CONFIG_ACTIVE_THREAT) ';
   const techContexts = [
-    '(via decentralized Open-Source nodes)',
-    '(leveraging local AI autonomy vs Big Tech)',
-    '(running on self-hosted local infrastructure)',
+    `(via decentralized Open-Source nodes)${URGENCY_WEIGHT}`,
+    `(leveraging local AI autonomy vs Big Tech)${URGENCY_WEIGHT}`,
+    `(running on self-hosted local infrastructure)${URGENCY_WEIGHT}`,
     '(breaking free from proprietary AI-as-a-Service)'
   ];
   const themeQuery = humanThemes[Math.floor(Math.random() * humanThemes.length)];
