@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-29T15:34:47.565Z",
+  "lastUpdated": "2026-12-29T21:08:13.546Z",
   "channelMode": "AUTOPILOT",
   "publishedTopics": [],
   "plannedTopics": [
@@ -1288,6 +1288,49 @@
       ],
       "status": "PLANNED",
       "discoveredAt": "2026-12-29T15:34:47.564Z"
+    },
+    {
+      "id": "topic_1798578493544_rzv94",
+      "title": "The Bronze Age Collapse: A Systemic Failure",
+      "headline": "इतिहास का वो दौर, जब पूरी दुनिया अचानक मिट गई! ⚔️🔥",
+      "category": "HISTORICAL",
+      "curiosityScore": 90,
+      "audienceRelevanceScore": 88,
+      "uniquenessScore": 94,
+      "factualReliabilityScore": 98,
+      "storytellingPotentialScore": 95,
+      "visualGenerationScore": 92,
+      "trendRelevanceScore": 85,
+      "totalScore": 93,
+      "hookConcept": "1200 ईसा पूर्व में, दुनिया की सबसे उन्नत सभ्यताएं एक साथ क्यों ढह गईं? क्या यह किसी बाहरी हमले का नतीजा था या कुछ और?",
+      "whyItStopsTheScroll": "It presents a 'Great Filter' scenario in human history. Humans are obsessed with the idea of societal collapse, making the mystery of the 'Sea Peoples' highly engaging.",
+      "factCheck": {
+        "verifiedFacts": [
+          "Mycenaean, Hittite, and Egyptian empires suffered simultaneous decline",
+          "Total disruption of international trade networks in the Mediterranean",
+          "Archaeological evidence of widespread fire destruction layers"
+        ],
+        "scientificTheories": [
+          "Climate change causing prolonged mega-droughts",
+          "Systemic collapse theory (interdependency of trade led to a domino effect)"
+        ],
+        "historicalInterpretations": [
+          "Invasions by the mysterious nomadic 'Sea Peoples'"
+        ],
+        "unverifiedClaims": [
+          "The Sea Peoples were refugees from Atlantis"
+        ],
+        "speculation": [
+          "Earthquakes triggered a cascade of societal failures"
+        ]
+      },
+      "citations": [
+        "Eric Cline: 1177 B.C.: The Year Civilization Collapsed",
+        "Science Advances (Climate Data)",
+        "Oxford Journal of Archaeology"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-29T21:08:13.544Z"
     }
   ],
   "totalVideosPublished": 0,
