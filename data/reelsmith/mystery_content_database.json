@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-28T17:48:53.753Z",
+  "lastUpdated": "2026-12-29T15:34:47.565Z",
   "channelMode": "AUTOPILOT",
   "publishedTopics": [],
   "plannedTopics": [
@@ -1246,6 +1246,48 @@
       ],
       "status": "PLANNED",
       "discoveredAt": "2026-12-28T17:48:53.751Z"
+    },
+    {
+      "id": "topic_1798558487564_fmsc6",
+      "title": "The Derinkuyu Underground City",
+      "headline": "जमीन के नीचे 18 मंजिल का विशाल शहर! 🌍🏙️",
+      "category": "HISTORICAL",
+      "curiosityScore": 92,
+      "audienceRelevanceScore": 90,
+      "uniquenessScore": 89,
+      "factualReliabilityScore": 98,
+      "storytellingPotentialScore": 94,
+      "visualGenerationScore": 96,
+      "trendRelevanceScore": 80,
+      "totalScore": 93,
+      "hookConcept": "अगर मैं कहूँ कि तुर्की की मिट्टी के नीचे एक ऐसा शहर दबा था जहाँ 20,000 लोग सालों तक रह सकते थे, तो क्या आप यकीन करेंगे?",
+      "whyItStopsTheScroll": "The sheer scale—18 levels deep—coupled with the concept of an entire subterranean civilization provides a 'wow' factor that defies conventional architectural logic.",
+      "factCheck": {
+        "verifiedFacts": [
+          "Derinkuyu is the deepest excavated underground city in Cappadocia, Turkey.",
+          "It features ventilation shafts, wells, and massive stone doors to seal levels."
+        ],
+        "scientificTheories": [
+          "It was primarily used as a refuge during the Arab-Byzantine wars.",
+          "Geological stability of the volcanic tuff allowed for such massive excavation."
+        ],
+        "historicalInterpretations": [
+          "Used by early Christians to escape persecution from the Roman Empire and later invasions."
+        ],
+        "unverifiedClaims": [
+          "Speculations that the city was built to survive a global cataclysm or nuclear warfare."
+        ],
+        "speculation": [
+          "The logistical challenges of sanitation and long-term oxygen supply for thousands of residents."
+        ]
+      },
+      "citations": [
+        "Archaeological Institute of America",
+        "UNESCO Cappadocia Research",
+        "Journal of Earth Sciences"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-29T15:34:47.564Z"
     }
   ],
   "totalVideosPublished": 0,
