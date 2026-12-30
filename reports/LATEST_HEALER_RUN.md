@@ -1,25 +1,25 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-30T21:54:26.433Z
-**Trigger Mode:** `MANUAL_DISPATCH`
-**Target Workflow:** Autonomous 8-Hour StoryWeaver Hindi Story Agent
-**Target Run ID:** [#52846977799](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/52846977799)
+**Run Timestamp:** 2026-12-30T22:36:01.758Z
+**Trigger Mode:** `SCHEDULED_SCAN`
+**Target Workflow:** MysteryVerse Hindi Autonomous Mystery & Documentary Agent
+**Target Run ID:** [#52835296111](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/52835296111)
 
 ---
 
 ### 🔍 Failure Diagnosis
 - **Category:** `WORKFLOW_CONFIG`
-- **Summary:** The Google Cloud SDK is failing to authenticate because it is looking for a local `gcloud` configuration file that does not exist in the non-interactive CI runner environment.
-- **Root Cause:** The Google Veo generation failed because the environment assumes `gcloud auth login` is active, but the service account authentication was provided via `GCP_SA_KEY` in the workflow environment variables. The SDK is trying to use a missing local configuration instead of the provided service account key.
-- **Failed Step:** `Run StoryWeaver Hindi Story Agent`
+- **Summary:** The MysteryVerse agent relies on an uninitialized Google Cloud CLI environment for its VideoProvider, which expects local gcloud auth to be configured.
+- **Root Cause:** The Google Veo/Vertex AI provider is failing to authenticate because the GCloud environment in the GitHub Action runner is missing an active configuration or authenticated account, leading to an 'invalid_grant' and missing token error. The current setup only relies on credentials_json, but doesn't initialize the environment for the gcloud CLI tool used internally.
+- **Failed Step:** `Run MysteryVerse Hindi Agent`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
 - **Validation (Build & Tests):** ❌ FAILED
 - **Rerun Triggered:** ❌ NO
-- **Modified Files:** `.github/workflows/storyweaver-agent.yml`, `.github/workflows/storyweaver-agent.yml`
+- **Modified Files:** `.github/workflows/mystery-agent.yml`
 
 ### 📋 Executive Details
-Diagnosed: The Google Cloud SDK is failing to authenticate because it is looking for a local `gcloud` configuration file that does not exist in the non-interactive CI runner environment.. Applied fixes to []. Rerun triggered: false.
+Diagnosed: The MysteryVerse agent relies on an uninitialized Google Cloud CLI environment for its VideoProvider, which expects local gcloud auth to be configured.. Applied fixes to []. Rerun triggered: false.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
