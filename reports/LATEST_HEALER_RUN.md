@@ -1,5 +1,5 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-30T15:51:15.448Z
+**Run Timestamp:** 2026-12-30T15:54:33.409Z
 **Trigger Mode:** `MANUAL_DISPATCH`
 **Target Workflow:** Autonomous 8-Hour StoryWeaver Hindi Story Agent
 **Target Run ID:** [#52784499855](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/52784499855)
@@ -7,20 +7,19 @@
 ---
 
 ### 🔍 Failure Diagnosis
-- **Category:** `UNKNOWN`
-- **Summary:** No diagnosis generated
-- **Root Cause:** N/A
+- **Category:** `WORKFLOW_CONFIG`
+- **Summary:** The Google Cloud SDK in the node environment lacks proper authentication context as it is failing to pick up the provided service account credentials for API calls.
+- **Root Cause:** The Google Cloud authentication within the GitHub Actions runner is failing because it assumes an implicit local environment configuration ('gcloud auth login') which does not exist in a clean CI environment. The service account authentication is provided via `secrets.GCP_SA_KEY` in the workflow, but the Google Cloud SDK inside the node application environment is not explicitly initialized using the provided key, causing it to fail when attempting to authenticate to Google Veo APIs.
 - **Failed Step:** `Run StoryWeaver Hindi Story Agent`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
-- **Validation (Build & Tests):** ✅ PASSED
-- **Rerun Triggered:** ✅ YES
-- **Modified Files:** None
+- **Validation (Build & Tests):** ❌ FAILED
+- **Rerun Triggered:** ❌ NO
+- **Modified Files:** `.github/workflows/storyweaver-agent.yml`
 
 ### 📋 Executive Details
-Transient external API/capacity failure detected (2026-12-30T15:49:33.6587641Z [Story Engine] Active Story Mode: STORYWEAVER
-2026-12-30T15:49:33.6593379Z Fetching top-rated Hindi human character stori...). Automatically triggered GitHub Actions rerun.
+Diagnosed: The Google Cloud SDK in the node environment lacks proper authentication context as it is failing to pick up the provided service account credentials for API calls.. Applied fixes to []. Rerun triggered: false.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
