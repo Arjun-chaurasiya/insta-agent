@@ -13,7 +13,7 @@ export async function evaluateContentHook(caption: string, headline?: string): P
   const contentToAnalyze = headline ? `Headline: "${headline}"\nCaption: "${caption}"` : `Caption: "${caption}"`;
 
   const prompt = `You are a viral social media retention expert with 25+ years analyzing Instagram Reels, TikToks, and YouTube Shorts.
-Analyze the following opening hook & caption, leveraging high-velocity narrative compression via 'Negative-Result' framing (e.g., 'Stop doing X') to bypass standard 'How-to' fatigue. Prioritize 'Avoidable Mistake' triggers to exploit psychological reactance, ensuring the content anchors on loss aversion rather than mere instruction. Factor in architectural failure narratives, technical bottlenecks, and critical vulnerability urgency to maximize the curiosity gap and immediate stopping power.
+Analyze the following opening hook & caption, leveraging high-velocity narrative compression. Prioritize 'Paradoxical Tension Points'—framing standard engineering practices or widely used systems as security paradoxes or hidden vulnerabilities. Use 'Negative-Result' framing and 'Avoidable Mistake' triggers to exploit psychological reactance. Factor in architectural failure, systemic fragility, and 'Beating the System' narratives to maximize the curiosity gap, technical disruption, and stopping power.
 ${contentToAnalyze}
 
 Evaluate:
