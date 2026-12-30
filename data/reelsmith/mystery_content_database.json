@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-30T14:50:54.788Z",
+  "lastUpdated": "2026-12-30T20:38:37.771Z",
   "channelMode": "AUTOPILOT",
   "publishedTopics": [],
   "plannedTopics": [
@@ -1331,6 +1331,48 @@
       ],
       "status": "PLANNED",
       "discoveredAt": "2026-12-29T21:08:13.544Z"
+    },
+    {
+      "id": "topic_1798663117770_a0wa2",
+      "title": "The Placebo Effect: The Biological Magic of Belief",
+      "headline": "दवाई नहीं, सिर्फ आपका 'विश्वास' आपकी जान बचा सकता है? 💊✨",
+      "category": "SCIENCE_PSYCHOLOGY",
+      "curiosityScore": 92,
+      "audienceRelevanceScore": 95,
+      "uniquenessScore": 85,
+      "factualReliabilityScore": 97,
+      "storytellingPotentialScore": 90,
+      "visualGenerationScore": 88,
+      "trendRelevanceScore": 92,
+      "totalScore": 91,
+      "hookConcept": "क्या आप जानते हैं कि बिना किसी सक्रिय दवा के, सिर्फ यह मान लेने से कि आपने इलाज लिया है, आपका शरीर खुद ही दर्द निवारक रसायन बनाना शुरू कर देता है?",
+      "whyItStopsTheScroll": "It challenges the viewer's dependence on traditional medicine and empowers them with the hidden potential of their own biology, creating a 'life-hack' curiosity loop.",
+      "factCheck": {
+        "verifiedFacts": [
+          "Placebo treatments can trigger the release of endogenous opioids in the brain.",
+          "The effect is measurable in brain scans (fMRI) showing reduced pain signaling."
+        ],
+        "scientificTheories": [
+          "Expectancy Theory: The brain predicts relief and initiates physiological changes.",
+          "Classical Conditioning: The ritual of taking a pill triggers a learned response."
+        ],
+        "historicalInterpretations": [
+          "Historical use of 'sugar pills' as a standard medical practice before the 20th century."
+        ],
+        "unverifiedClaims": [
+          "Myth: Placebo effect is 'all in your head' and has no physical basis."
+        ],
+        "speculation": [
+          "Can we 'hack' the placebo effect to treat chronic diseases without pharmaceutical intervention?"
+        ]
+      },
+      "citations": [
+        "The Lancet",
+        "American Psychological Association",
+        "Stanford Medicine"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-30T20:38:37.770Z"
     }
   ],
   "totalVideosPublished": 0,
