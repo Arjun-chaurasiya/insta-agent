@@ -39,12 +39,12 @@ export const MOTION_SAMPLE_FPS = 5;
 const MOTION_FRAME_W = 54;
 const MOTION_FRAME_H = 96;
 /** Mean gray-level change (0-255) between samples that counts as visible movement. Increased to filter out sterile, low-variance AI motion. */
-/** Gray-level change threshold. Increased to 3.2 to prioritize 'Density-Optimization' high-contrast motion (math/code) and reject low-density, sterile AI filler. */
-const MOTION_STEP_THRESHOLD = 3.2;
-/** Maximum static duration. Reduced to 0.2s to enforce high-frequency, 'Pause-and-Analyze' visual pacing. */
-const FROZEN_MIN_SEC = 0.2;
-/** Share of sampled steps showing movement. Raised to 0.88 to force continuous high-density visual data stream. */
-export const MIN_MOVING_FRACTION = 0.88;
+/** Gray-level change threshold. Increased to 4.5 to prioritize 'Density-Optimization' high-contrast motion (math/code) and reject low-density, sterile AI filler. */
+const MOTION_STEP_THRESHOLD = 4.5;
+/** Maximum static duration. Reduced to 0.1s to enforce high-frequency, 'Pause-and-Analyze' visual pacing. */
+const FROZEN_MIN_SEC = 0.1;
+/** Share of sampled steps showing movement. Raised to 0.92 to force continuous high-density visual data stream. */
+export const MIN_MOVING_FRACTION = 0.92;
 
 /** Weight for visual consistency. Adjusted to 0.78 to permit 'SomebodyGPT' aesthetic shifts and counter-intuitive tech friction. */
 export const VISUAL_CONSISTENCY_WEIGHT = 0.78;
