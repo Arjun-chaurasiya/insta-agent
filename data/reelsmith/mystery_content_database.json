@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-30T20:38:37.771Z",
+  "lastUpdated": "2026-12-31T15:01:07.668Z",
   "channelMode": "AUTOPILOT",
   "publishedTopics": [],
   "plannedTopics": [
@@ -1373,6 +1373,48 @@
       ],
       "status": "PLANNED",
       "discoveredAt": "2026-12-30T20:38:37.770Z"
+    },
+    {
+      "id": "topic_1798729267666_jad57",
+      "title": "The Hadal Zone: Secrets of the Mariana Trench",
+      "headline": "इंसान के पहुँच से दूर, समुद्र की अंधेरी दुनिया! 🐙🌑",
+      "category": "OCEAN",
+      "curiosityScore": 90,
+      "audienceRelevanceScore": 95,
+      "uniquenessScore": 85,
+      "factualReliabilityScore": 99,
+      "storytellingPotentialScore": 93,
+      "visualGenerationScore": 98,
+      "trendRelevanceScore": 90,
+      "totalScore": 92,
+      "hookConcept": "पृथ्वी पर एक ऐसी जगह जहाँ दबाव इतना है कि वह एक हाथी को सुई की तरह कुचल सकता है, फिर भी वहां जीवन पनप रहा है!",
+      "whyItStopsTheScroll": "The juxtaposition of extreme, lethal physics and the resilience of life creates a profound sense of wonder and existential curiosity.",
+      "factCheck": {
+        "verifiedFacts": [
+          "Pressure at the bottom is 1,000 times atmospheric pressure",
+          "Temperature ranges between 1 to 4 degrees Celsius"
+        ],
+        "scientificTheories": [
+          "Chemosynthesis as the primary energy source for deep-sea life",
+          "Tectonic plate subduction mechanics"
+        ],
+        "historicalInterpretations": [
+          "Evolutionary biology of xenophyophores"
+        ],
+        "unverifiedClaims": [
+          "Discovery of 'Megalodon' remnants (debunked)"
+        ],
+        "speculation": [
+          "Potential for undiscovered viral or bacterial life forms that could rewrite medicine"
+        ]
+      },
+      "citations": [
+        "Woods Hole Oceanographic Institution",
+        "Nature Ecology & Evolution",
+        "National Geographic Deep Sea Research"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-31T15:01:07.666Z"
     }
   ],
   "totalVideosPublished": 0,
