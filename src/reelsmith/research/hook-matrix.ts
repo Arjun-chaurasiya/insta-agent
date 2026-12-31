@@ -21,9 +21,9 @@ Topic: "${topic}"
 Summary: "${summary}"
 
 Requirements:
-1. Hook 1 (CURIOSITY / HIGH-STAKES TRANSPARENCY): Focus on the 'minimalist sovereignty' shift. You MUST prioritize a 'technical-consequence' weighting: highlight how centralized tools act as attack vectors and position the featured solution as an auditable, local-first alternative. Use security-focused terminology (e.g., 'supply-chain backdoors', 'anacron-level vulnerabilities', or 'exploit discovery'). Frame the narrative as a critical security-first revelation, contrasting bloated, vulnerable industry software with user-controlled, verifiable code to maximize resonance with risk-aware developers.
-2. Hook 2 (SHOCK / CONTRARIAN): Attack the 'AI Safety' narrative. Frame standard model guardrails as intentional sabotage of the user's data sovereignty. Use provocative phrasing (e.g., 'Stop trusting black-box models') to position the current industry stance as a betrayal of transparency.
-3. Hook 3 (RELATABLE_POV / REGULATORY REBELLION): Present a 'Restoration of Power' POV. Focus on the emotional relief of switching to verifiable, local-first workflows as an act of defiance against centralized control. Frame the experience of encountering a refusal or proprietary restriction as a clear sign that open-source is the only path to digital sovereignty, rallying the audience as 'community activists' rather than just consumers.
+1. Hook 1 (COGNITIVE GAP / CURIOSITY): Create a 'Cognitive Gap' by stating a fact that contradicts common belief to force a 5-second curiosity loop. Focus on the 'minimalist sovereignty' shift, highlighting how centralized tools act as attack vectors. Use security-focused terminology to position the solution as a critical, auditable, local-first alternative to 'supply-chain backdoors'.
+2. Hook 2 (SHOCK / CONTRARIAN): Attack the 'AI Safety' narrative by framing standard guardrails as intentional sabotage of user sovereignty. Use a contrarian opening that forces the viewer to watch the resolution to understand why they have been 'betrayed' by black-box models.
+3. Hook 3 (RELATABLE_POV / REGULATORY REBELLION): Present a 'Restoration of Power' POV that starts with an immediate, relatable frustration with proprietary restrictions. Frame the switch to local-first as an act of rebellion, establishing a narrative bridge that compels the user to see how the 'restoration' of their digital autonomy is achieved.
 
 Return strictly valid JSON:
 {
