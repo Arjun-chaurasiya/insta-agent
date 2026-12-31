@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-31T15:01:07.668Z",
+  "lastUpdated": "2026-12-31T20:51:13.345Z",
   "channelMode": "AUTOPILOT",
   "publishedTopics": [],
   "plannedTopics": [
@@ -1415,6 +1415,46 @@
       ],
       "status": "PLANNED",
       "discoveredAt": "2026-12-31T15:01:07.666Z"
+    },
+    {
+      "id": "topic_1798750273344_laig7",
+      "title": "The Brine Pools: The Underwater Lakes",
+      "headline": "समुद्र के अंदर एक और समुद्र! क्या ये मौत का जाल है? 🌊💀",
+      "category": "OCEAN",
+      "curiosityScore": 94,
+      "audienceRelevanceScore": 90,
+      "uniquenessScore": 96,
+      "factualReliabilityScore": 98,
+      "storytellingPotentialScore": 92,
+      "visualGenerationScore": 98,
+      "trendRelevanceScore": 80,
+      "totalScore": 95,
+      "hookConcept": "कल्पना कीजिए कि आप समुद्र की गहराई में तैर रहे हैं और अचानक आपको पानी के नीचे एक झील दिखाई देती है—जो किसी भी जीव के लिए मौत का कुआं है।",
+      "whyItStopsTheScroll": "This triggers curiosity through a 'cognitive dissonance'—the concept of a lake inside an ocean is physically counter-intuitive, forcing the viewer to watch to understand the chemistry behind it.",
+      "factCheck": {
+        "verifiedFacts": [
+          "Brine pools are basins of hyper-saline water on the ocean floor",
+          "They are 3 to 8 times saltier than surrounding seawater and are toxic to most marine life"
+        ],
+        "scientificTheories": [
+          "They are formed by the dissolution of buried salt deposits (halite) from the Jurassic era"
+        ],
+        "historicalInterpretations": [
+          "Historically, these were often mistaken for bottomless pits or portals in ancient folklore"
+        ],
+        "unverifiedClaims": [
+          "None; these are well-documented oceanographic phenomena"
+        ],
+        "speculation": [
+          "Potential for these pools to serve as analogs for life in extreme environments on icy moons like Europa"
+        ]
+      },
+      "citations": [
+        "Ocean Exploration Trust",
+        "Deep Sea Research Part I: Oceanographic Research Papers"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2026-12-31T20:51:13.344Z"
     }
   ],
   "totalVideosPublished": 0,
