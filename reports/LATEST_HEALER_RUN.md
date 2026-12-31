@@ -1,25 +1,25 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-31T05:26:11.160Z
+**Run Timestamp:** 2026-12-31T11:23:50.608Z
 **Trigger Mode:** `MANUAL_DISPATCH`
-**Target Workflow:** Autonomous 6-Hour Kahani & Ramayana Story Agent
-**Target Run ID:** [#52908200340](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/52908200340)
+**Target Workflow:** Daily Instagram News Agent
+**Target Run ID:** [#52955591212](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/52955591212)
 
 ---
 
 ### 🔍 Failure Diagnosis
-- **Category:** `RUNTIME_EXCEPTION`
-- **Summary:** The Google Cloud authentication for the Veo video generation engine is failing due to deprecated credential implementation and lack of an active authorized account configuration on the runner.
-- **Root Cause:** The Google Cloud authentication method in the story agent code relies on the deprecated `credentials` option, which is not being handled correctly in the current environment, leading to an authentication failure. The runner also logs a warning that suggests switching to the `auth` object constructor. Furthermore, the `gcloud` CLI is attempting to authenticate, but because the environment lacks an active service account configuration file on the runner, the `GoogleVeoVideoProvider` fails to resolve credentials.
-- **Failed Step:** `Run StoryWeaver Hindi Story Agent`
+- **Category:** `WORKFLOW_CONFIG`
+- **Summary:** The workflow is missing the 'google-github-actions/auth' step to authenticate the runner, causing the GCP client to fail when attempting to access Vertex AI services.
+- **Root Cause:** The Google Cloud SDK is being initialized in the 'Daily Instagram News Agent' workflow without proper authentication, and the code is currently using a deprecated 'credentials' object in the Google Cloud client libraries, while the execution environment lacks a valid gcloud session.
+- **Failed Step:** `Run Instagram News Agent`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
 - **Validation (Build & Tests):** ❌ FAILED
 - **Rerun Triggered:** ❌ NO
-- **Modified Files:** `src/story/ai-video-provider.js`
+- **Modified Files:** `.github/workflows/insta-news-agent.yml`
 
 ### 📋 Executive Details
-Diagnosed: The Google Cloud authentication for the Veo video generation engine is failing due to deprecated credential implementation and lack of an active authorized account configuration on the runner.. Applied fixes to []. Rerun triggered: false.
+Diagnosed: The workflow is missing the 'google-github-actions/auth' step to authenticate the runner, causing the GCP client to fail when attempting to access Vertex AI services.. Applied fixes to []. Rerun triggered: false.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
