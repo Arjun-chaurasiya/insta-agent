@@ -1,25 +1,25 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2026-12-31T11:23:50.608Z
-**Trigger Mode:** `MANUAL_DISPATCH`
-**Target Workflow:** Daily Instagram News Agent
-**Target Run ID:** [#52955591212](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/52955591212)
+**Run Timestamp:** 2026-12-31T11:46:44.869Z
+**Trigger Mode:** `SCHEDULED_SCAN`
+
+
 
 ---
 
 ### 🔍 Failure Diagnosis
-- **Category:** `WORKFLOW_CONFIG`
-- **Summary:** The workflow is missing the 'google-github-actions/auth' step to authenticate the runner, causing the GCP client to fail when attempting to access Vertex AI services.
-- **Root Cause:** The Google Cloud SDK is being initialized in the 'Daily Instagram News Agent' workflow without proper authentication, and the code is currently using a deprecated 'credentials' object in the Google Cloud client libraries, while the execution environment lacks a valid gcloud session.
-- **Failed Step:** `Run Instagram News Agent`
+- **Category:** `UNKNOWN`
+- **Summary:** No diagnosis generated
+- **Root Cause:** N/A
+- **Failed Step:** `Unknown`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
-- **Validation (Build & Tests):** ❌ FAILED
+- **Validation (Build & Tests):** ✅ PASSED
 - **Rerun Triggered:** ❌ NO
-- **Modified Files:** `.github/workflows/insta-news-agent.yml`
+- **Modified Files:** None
 
 ### 📋 Executive Details
-Diagnosed: The workflow is missing the 'google-github-actions/auth' step to authenticate the runner, causing the GCP client to fail when attempting to access Vertex AI services.. Applied fixes to []. Rerun triggered: false.
+Hourly health check: Zero unhealed failed workflows in repository.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
