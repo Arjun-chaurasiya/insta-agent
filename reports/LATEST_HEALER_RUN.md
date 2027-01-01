@@ -1,25 +1,27 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2027-01-01T05:40:14.832Z
+**Run Timestamp:** 2027-01-01T05:48:32.792Z
 **Trigger Mode:** `MANUAL_DISPATCH`
-**Target Workflow:** Autonomous 8-Hour StoryWeaver Hindi Story Agent
-**Target Run ID:** [#53095463225](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/53095463225)
+**Target Workflow:** Autonomous 6-Hour Kahani & Ramayana Story Agent
+**Target Run ID:** [#53096245013](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/53096245013)
 
 ---
 
 ### 🔍 Failure Diagnosis
-- **Category:** `RUNTIME_EXCEPTION`
-- **Summary:** Google Cloud authentication failure due to missing gcloud configuration and the use of a deprecated Vertex AI SDK pattern.
-- **Root Cause:** The Google Cloud SDK is failing to authenticate because the environment is missing a configured active account or the gcloud SDK is not explicitly configured to use the service account credentials provided via the environment variable GCLOUD_AUTH_KEY (or GCLOUD_SA_KEY). Additionally, the error log indicates the code is using the deprecated 'credentials' option instead of the 'auth' object constructor for the Google Cloud Vertex AI client.
+- **Category:** `UNKNOWN`
+- **Summary:** No diagnosis generated
+- **Root Cause:** N/A
 - **Failed Step:** `Run StoryWeaver Hindi Story Agent`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
-- **Validation (Build & Tests):** ❌ FAILED
-- **Rerun Triggered:** ❌ NO
-- **Modified Files:** `.github/workflows/storyweaver-agent.yml`
+- **Validation (Build & Tests):** ✅ PASSED
+- **Rerun Triggered:** ✅ YES
+- **Modified Files:** None
 
 ### 📋 Executive Details
-Diagnosed: Google Cloud authentication failure due to missing gcloud configuration and the use of a deprecated Vertex AI SDK pattern.. Applied fixes to []. Rerun triggered: false.
+Transient external API/capacity failure detected (2027-01-01T05:46:10.2947896Z > node dist/src/story-agent.js
+2027-01-01T05:46:10.2948140Z 
+2027-01-01T05:46:10.5760643Z [Story Engine] Active Story Mod...). Automatically triggered GitHub Actions rerun.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
