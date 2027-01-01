@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-31T20:51:13.345Z",
+  "lastUpdated": "2027-01-01T15:32:09.984Z",
   "channelMode": "AUTOPILOT",
   "publishedTopics": [],
   "plannedTopics": [
@@ -1455,6 +1455,88 @@
       ],
       "status": "PLANNED",
       "discoveredAt": "2026-12-31T20:51:13.344Z"
+    },
+    {
+      "id": "topic_1798817529983_9qgw6",
+      "title": "The Dyatlov Pass Incident: Beyond Avalanches",
+      "headline": "9 पर्वतारोहियों की मौत का असली राज़? 🏔️💀",
+      "category": "UNSOLVED",
+      "curiosityScore": 96,
+      "audienceRelevanceScore": 94,
+      "uniquenessScore": 88,
+      "factualReliabilityScore": 95,
+      "storytellingPotentialScore": 98,
+      "visualGenerationScore": 95,
+      "trendRelevanceScore": 85,
+      "totalScore": 94,
+      "hookConcept": "माइनस 30 डिग्री तापमान में तंबू फाड़कर भागते हुए नौ लोग—आखिर उन्होंने उस रात क्या देखा था?",
+      "whyItStopsTheScroll": "The juxtaposition of extreme survival skills with inexplicable, irrational behavior creates a 'survival horror' narrative that hooks viewers instantly.",
+      "factCheck": {
+        "verifiedFacts": [
+          "Nine experienced hikers died in the Northern Ural Mountains in 1959",
+          "Some victims suffered internal trauma consistent with high-pressure force without external bruising"
+        ],
+        "scientificTheories": [
+          "Recent 2021 simulation suggests a rare 'slab avalanche' occurred on a non-obvious slope",
+          "Kármán vortex street wind turbulence causing infrasound panic"
+        ],
+        "historicalInterpretations": [
+          "Soviet-era military testing gone wrong"
+        ],
+        "unverifiedClaims": [
+          "Alien encounters, Yeti attacks, or secret government weapons testing"
+        ],
+        "speculation": [
+          "Paradoxical undressing due to hypothermia leading to group hysteria"
+        ]
+      },
+      "citations": [
+        "Communications Earth & Environment Journal 2021",
+        "Dyatlov Pass Foundation Records"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2027-01-01T15:32:09.983Z"
+    },
+    {
+      "id": "topic_1798817529983_t9n73",
+      "title": "The Mary Celeste: The Ghost Ship Mystery",
+      "headline": "बिना किसी के, समुद्र के बीचों-बीच मिली खाली नाव! 🚢👻",
+      "category": "UNSOLVED",
+      "curiosityScore": 92,
+      "audienceRelevanceScore": 88,
+      "uniquenessScore": 90,
+      "factualReliabilityScore": 97,
+      "storytellingPotentialScore": 95,
+      "visualGenerationScore": 94,
+      "trendRelevanceScore": 75,
+      "totalScore": 92,
+      "hookConcept": "अटलांटिक महासागर में तैरती एक ऐसी नाव, जिसमें खाना गर्म था, सामान सुरक्षित था, लेकिन एक भी इंसान नहीं मिला!",
+      "whyItStopsTheScroll": "The 'locked room mystery' on the high seas triggers a visceral sense of unease and intellectual challenge regarding human disappearance.",
+      "factCheck": {
+        "verifiedFacts": [
+          "Found adrift in 1872 with cargo intact and no sign of struggle",
+          "Logbook entries were normal until the final entry 10 days prior"
+        ],
+        "scientificTheories": [
+          "Potential leak of alcohol fumes from cargo leading to fear of explosion and emergency evacuation",
+          "Waterspout or seismic activity causing temporary panic"
+        ],
+        "historicalInterpretations": [
+          "Insurance fraud attempts or pirate interaction"
+        ],
+        "unverifiedClaims": [
+          "Supernatural abduction or giant sea monster attacks"
+        ],
+        "speculation": [
+          "A series of unfortunate events leading to a premature abandonment of the vessel during a storm"
+        ]
+      },
+      "citations": [
+        "Smithsonian Magazine Maritime History",
+        "National Archives of the UK"
+      ],
+      "status": "PLANNED",
+      "discoveredAt": "2027-01-01T15:32:09.983Z"
     }
   ],
   "totalVideosPublished": 0,
