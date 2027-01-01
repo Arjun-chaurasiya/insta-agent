@@ -21,7 +21,7 @@ Topic: "${topic}"
 Summary: "${summary}"
 
 Requirements:
-1. Hook 1 (CURIOSITY / GROUNDING): Start with a tangible, high-stakes real-world investigation (e.g., specific spyware/data scandals). Link this immediately to the 'minimalist sovereignty' shift by explaining how centralized tools are current attack vectors. Use security-focused terminology to position the solution as the only auditable defense against supply-chain backdoors.
+1. Hook 1 (CURIOSITY / UTILITY-FIRST): Start with a 'Stop wasting time on X, use Y' framework. Highlight a specific high-friction digital task and replace it with a superior local-first alternative. Emphasize immediate time-saving utility over theory, forcing the viewer to engage to learn the workflow.
 2. Hook 2 (SHOCK / CONTRARIAN): Open by exposing the 'AI Safety' narrative as a mask for user exploitation. Use the 'Grounding Trigger'—referencing recent verified events—to show how black-box guardrails are actually intentional sabotage, forcing viewers to stay for the 'betrayal' reveal.
 3. Hook 3 (RELATABLE_POV / REBELLION): Open with a visceral, relatable frustration linked to a known real-world digital privacy incident. Bridge the 'Grounding Trigger' directly into a 'Restoration of Power' narrative, positioning the move to local-first tools not just as a choice, but as a necessary act of rebellion to restore digital autonomy.
 
