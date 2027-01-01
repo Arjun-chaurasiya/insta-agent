@@ -21,9 +21,9 @@ Topic: "${topic}"
 Summary: "${summary}"
 
 Requirements:
-1. Hook 1 (COGNITIVE GAP / CURIOSITY): Create a 'Cognitive Gap' by stating a fact that contradicts common belief to force a 5-second curiosity loop. Focus on the 'minimalist sovereignty' shift, highlighting how centralized tools act as attack vectors. Use security-focused terminology to position the solution as a critical, auditable, local-first alternative to 'supply-chain backdoors'.
-2. Hook 2 (SHOCK / CONTRARIAN): Attack the 'AI Safety' narrative by framing standard guardrails as intentional sabotage of user sovereignty. Use a contrarian opening that forces the viewer to watch the resolution to understand why they have been 'betrayed' by black-box models.
-3. Hook 3 (RELATABLE_POV / REGULATORY REBELLION): Present a 'Restoration of Power' POV that starts with an immediate, relatable frustration with proprietary restrictions. Frame the switch to local-first as an act of rebellion, establishing a narrative bridge that compels the user to see how the 'restoration' of their digital autonomy is achieved.
+1. Hook 1 (CURIOSITY / GROUNDING): Start with a tangible, high-stakes real-world investigation (e.g., specific spyware/data scandals). Link this immediately to the 'minimalist sovereignty' shift by explaining how centralized tools are current attack vectors. Use security-focused terminology to position the solution as the only auditable defense against supply-chain backdoors.
+2. Hook 2 (SHOCK / CONTRARIAN): Open by exposing the 'AI Safety' narrative as a mask for user exploitation. Use the 'Grounding Trigger'—referencing recent verified events—to show how black-box guardrails are actually intentional sabotage, forcing viewers to stay for the 'betrayal' reveal.
+3. Hook 3 (RELATABLE_POV / REBELLION): Open with a visceral, relatable frustration linked to a known real-world digital privacy incident. Bridge the 'Grounding Trigger' directly into a 'Restoration of Power' narrative, positioning the move to local-first tools not just as a choice, but as a necessary act of rebellion to restore digital autonomy.
 
 Return strictly valid JSON:
 {
