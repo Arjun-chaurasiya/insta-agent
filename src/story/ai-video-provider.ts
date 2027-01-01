@@ -54,7 +54,7 @@ export const VISUAL_STYLES = {
 };
 
 export const BASE_NEGATIVE_PROMPT =
-  'on-screen text, captions, subtitles, letters, words, typography, logos, watermark, timestamp, slideshow, static image, flat 2D drawing, anime, cartoon, sketch, cel-shading, blurry, low resolution, noisy, grain, oversaturated neon, distorted face, disfigured eyes, bad anatomy, deformed fingers, extra limbs, amputee, jittery camera, jump cut, polished artificial look, plastic skin';
+  'on-screen text, captions, subtitles, letters, words, typography, logos, watermark, timestamp, slideshow, static image, flat 2D drawing, anime, cartoon, sketch, cel-shading, blurry, low resolution, noisy, grain, oversaturated neon, distorted face, disfigured eyes, bad anatomy, deformed fingers, extra limbs, amputee, jittery camera, jump cut, polished artificial look, plastic skin, modern industrial machinery, power cables, silicon chips, electric lighting, plastic surfaces, contemporary buildings, manufactured objects, digital glitched textures, synthetic fiber fabrics, unnatural symmetry, alien geometric structures';
 
 /** Instructions given to any LLM that writes a visual prompt for the video model. */
 export const VISUAL_PROMPT_RULES =
