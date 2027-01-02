@@ -39,10 +39,10 @@ export const MOTION_SAMPLE_FPS = 5;
 const MOTION_FRAME_W = 54;
 const MOTION_FRAME_H = 96;
 /** Mean gray-level change (0-255) between samples that counts as visible movement. Increased to filter out sterile, low-variance AI motion. */
-/** Gray-level change threshold. Increased to 4.5 to prioritize 'Density-Optimization' high-contrast motion (math/code) and reject low-density, sterile AI filler. */
-const MOTION_STEP_THRESHOLD = 4.5;
-/** Maximum static duration. Reduced to 0.1s to enforce high-frequency, 'Pause-and-Analyze' visual pacing. */
-const FROZEN_MIN_SEC = 0.1;
+/** Gray-level change threshold. Decreased to 3.8 to permit low-variance film grain and subtle 'flaw-based' texture motion. */
+const MOTION_STEP_THRESHOLD = 3.8;
+/** Maximum static duration. Increased to 0.25s to accommodate authentic archival pacing and minimize hyper-active artificial jitter. */
+const FROZEN_MIN_SEC = 0.25;
 /** Share of sampled steps showing movement. Raised to 0.92 to force continuous high-density visual data stream. */
 export const MIN_MOVING_FRACTION = 0.92;
 
