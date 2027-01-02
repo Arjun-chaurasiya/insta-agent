@@ -1,5 +1,5 @@
 # 🛡️ Reelsmith Autonomous Workflow Healer Report
-**Run Timestamp:** 2027-01-02T05:02:55.850Z
+**Run Timestamp:** 2027-01-02T05:11:48.217Z
 **Trigger Mode:** `MANUAL_DISPATCH`
 **Target Workflow:** Autonomous 8-Hour StoryWeaver Hindi Story Agent
 **Target Run ID:** [#53251321116](https://github.com/Arjun-chaurasiya/insta-agent/actions/runs/53251321116)
@@ -7,20 +7,19 @@
 ---
 
 ### 🔍 Failure Diagnosis
-- **Category:** `UNKNOWN`
-- **Summary:** No diagnosis generated
-- **Root Cause:** N/A
+- **Category:** `WORKFLOW_CONFIG`
+- **Summary:** The Google Cloud SDK is failing to authenticate because the GCloud CLI wasn't configured to use the authenticated service account before running the application.
+- **Root Cause:** The GitHub Actions runner is lacking valid Google Cloud authentication. While the workflow attempts to use 'google-github-actions/auth@v2', the 'gcloud' CLI is explicitly failing with an 'invalid_grant' error and informing the user that no active account is selected, indicating the gcloud setup step is either not picking up the credentials correctly or the environment is not being initialized after authentication.
 - **Failed Step:** `Run StoryWeaver Hindi Story Agent`
 
 ### 🛠️ Repair Actions
 - **Fix Applied:** ❌ NO
-- **Validation (Build & Tests):** ✅ PASSED
-- **Rerun Triggered:** ✅ YES
-- **Modified Files:** None
+- **Validation (Build & Tests):** ❌ FAILED
+- **Rerun Triggered:** ❌ NO
+- **Modified Files:** `.github/workflows/storyweaver-agent.yml`
 
 ### 📋 Executive Details
-Transient external API/capacity failure detected (2027-01-02T05:00:29.0120647Z Loaded 4 distinct character scene illustrations for video.
-2027-01-02T05:00:29.0122423Z Adapting "आ... छीं.." (target par...). Automatically triggered GitHub Actions rerun.
+Diagnosed: The Google Cloud SDK is failing to authenticate because the GCloud CLI wasn't configured to use the authenticated service account before running the application.. Applied fixes to []. Rerun triggered: false.
 
 ---
 *Generated autonomously by Reelsmith Workflow Healer & Self-Repair Agent.*
